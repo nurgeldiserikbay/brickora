@@ -29,3 +29,20 @@ Check(!game.CanRedo,"new command clears redo");
 Check(Assembly.Equivalent(p.Target.Select(b=>new Brick(b.Part,b.X+1,b.Y,b.Z+1,b.Turn)),p.Target),"translation equivalence");
 Check(Assembly.Equivalent(p.Target.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)),p.Target),"rotation equivalence");
 Check(!Assembly.Equivalent(p.Target.Select((b,i)=>i==0?new Brick(b.Part,b.X,b.Y,b.Z+1,b.Turn):b),p.Target),"different geometry rejected");
+
+foreach(var puzzle in Levels.All) {
+    var original=new Assembly(puzzle);
+    foreach(var b in puzzle.Target.Take(puzzle.Target.Count-1)) Check(original.Place(b),"save fixture "+puzzle.Name);
+    var encoded=AssemblySave.Encode(original.Bricks);
+    Check(AssemblySave.TryDecode(encoded,puzzle,out var decoded),"decode "+puzzle.Name);
+    var restored=new Assembly(puzzle);
+    Check(restored.TryRestore(decoded)&&restored.Bricks.SequenceEqual(original.Bricks),"round trip "+puzzle.Name);
+    Check(!restored.CanUndo&&!restored.CanRedo,"restored history starts clean");
+    Check(restored.Place(puzzle.Target.Last())&&restored.Complete,"resume and complete "+puzzle.Name);
+    Check(!restored.TryRestore(new[]{puzzle.Target.Last()})&&restored.Complete,"failed restore is atomic "+puzzle.Name);
+}
+foreach(var invalid in new[]{"2|","1|999,0,0,0,0,0","1|0,999,0,0,0,0","1|0,0,2147483647,0,0,0","1|0,0,0,2147483647,0,0","1|0,0,0,0,0,2","1|malformed","1|;"}) {
+    Check(!AssemblySave.TryDecode(invalid,p,out _),"invalid save rejected: "+invalid);
+}
+Check(AssemblySave.TryDecode("1|",p,out var empty)&&empty.Length==0,"empty save valid");
+Check(Levels.All.Select(l=>l.Name).Distinct().Count()==Levels.All.Length,"unique save keys");
