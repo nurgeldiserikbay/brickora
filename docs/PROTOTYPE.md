@@ -27,6 +27,12 @@ Settings include effects volume, mute, optional haptics and reduced motion. Thes
 ## Rendering and performance
 The original procedural studio cubemap supplies plastic reflections. Board studs are batched, unchanged bricks are reused between commands, and placement markers are cached until the camera or assembly changes. Both gameplay cameras stop rendering while a full-screen menu is open. The core CI includes a dense 216-brick workload; this does not measure Unity FPS. Runtime changes, appearance and audio still require Unity and physical-device checks.
 
+## Onboarding and inspection
+The first launch shows a short tutorial, which can be reopened through Help. Reference layer controls reveal the model from bottom to top. Hint explicitly chooses a reachable next part consistent with the existing partial assembly, including whole-model rotations and translations. If the partial build does not match, it suggests undo/removal rather than altering the model. Completed models can be opened in a full-screen showcase with optional automatic orbit; reduced motion disables automatic orbit.
+
+## Unity verification
+Run **Brickora > Verify project** or use `Unity -batchmode -quit -projectPath . -executeMethod Brickora.Editor.ProjectVerification.Verify -logFile verify.log` on an activated Unity editor with graphics support. This verifies scene setup, the plastic shader, generated mesh geometry and solvability of built-in and imported level assets. The APK build also invokes this gate. The gate does not replace Play Mode, screenshot, audio or device testing.
+
 ## Release gate
 - [ ] Unity compilation and Play Mode smoke check
 - [ ] Android APK installation and touch usability
