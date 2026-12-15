@@ -55,6 +55,7 @@ namespace Brickora
         bool helpOpen, showcase, autoOrbit;
         int referenceLayer=Assembly.MaxHeight;
         int maxReferenceLayer;
+        int[] referenceLayers=Array.Empty<int>();
         float modelCenterHeight;
         float showcaseYaw;
         readonly List<(Brick brick,GameObject view)> referenceViews=new List<(Brick,GameObject)>();
@@ -253,7 +254,8 @@ namespace Brickora
             referenceViews.Clear();
             foreach(var b in game.Puzzle.Target)referenceViews.Add((b,MakeBrick(b,referenceRoot)));
             modelCenterHeight=Mathf.Max(1.2f,game.Puzzle.Target.Max(b=>b.Top)*LayerHeight*.5f);
-            maxReferenceLayer=game.Puzzle.Target.Max(b=>b.Y);referenceLayer=maxReferenceLayer;
+            referenceLayers=game.Puzzle.Target.Select(b=>b.Y).Distinct().OrderBy(y=>y).ToArray();
+            maxReferenceLayer=referenceLayers[referenceLayers.Length-1];referenceLayer=maxReferenceLayer;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             trayParts=game.Parts.ToArray();
@@ -273,8 +275,13 @@ namespace Brickora
         }
         void SetReferenceLayer(int layer)
         {
-            referenceLayer=Mathf.Clamp(layer,0,maxReferenceLayer);
+            referenceLayer=Mathf.Clamp(layer,referenceLayers[0],maxReferenceLayer);
             foreach(var item in referenceViews)item.view.SetActive(item.brick.Y<=referenceLayer);
+        }
+        void StepReferenceLayer(int delta)
+        {
+            int index=Array.IndexOf(referenceLayers,referenceLayer);
+            SetReferenceLayer(referenceLayers[Mathf.Clamp(index+delta,0,referenceLayers.Length-1)]);
         }
         void ResetView(){yaw=42;pitch=36;zoom=5.2f;showcaseYaw=0;}
         void Persist()
@@ -530,9 +537,9 @@ namespace Brickora
             GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
             GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
             var layerControls=ReferenceControls();float unit=layerControls.width/3;
-            if(Btn(new Rect(layerControls.x,layerControls.y,unit-2,30),"Layer -",referenceLayer>0))SetReferenceLayer(referenceLayer-1);
+            if(Btn(new Rect(layerControls.x,layerControls.y,unit-2,30),"Layer -",referenceLayer>referenceLayers[0]))StepReferenceLayer(-1);
             if(Btn(new Rect(layerControls.x+unit,layerControls.y,unit-2,30),"All",referenceLayer<maxReferenceLayer))SetReferenceLayer(maxReferenceLayer);
-            if(Btn(new Rect(layerControls.x+2*unit,layerControls.y,unit-2,30),"Layer +",referenceLayer<maxReferenceLayer))SetReferenceLayer(referenceLayer+1);
+            if(Btn(new Rect(layerControls.x+2*unit,layerControls.y,unit-2,30),"Layer +",referenceLayer<maxReferenceLayer))StepReferenceLayer(1);
             var controls=BuildControls();if(Btn(new Rect(controls.x,controls.y,controls.width*.5f-2,30),"Reset view"))ResetView();
             if(Btn(new Rect(controls.center.x,controls.y,controls.width*.5f,30),"Hint",!completed))ShowHint();
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){Vector2 p=candidate.point;GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
