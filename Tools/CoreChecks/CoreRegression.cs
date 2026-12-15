@@ -102,6 +102,38 @@ internal static class CoreRegression
         var invalidPart=new Part((Shape)999,Ink.Blue);
         var invalidBrick=new Brick(invalidPart,0,0,0);
         Require(!new Assembly(new Puzzle("Invalid",invalidBrick)).CanPlace(invalidBrick),"invalid part identity rejected");
+        Require(!AssemblyHint.TryNext(new Assembly(new Puzzle("Empty")),out _),"empty hint target");
+        Require(!AssemblyHint.TryNext(new Assembly(new Puzzle("Outside",new Brick(unit,int.MaxValue,0,0))),out _),"invalid hint target");
+        int variants=0;
+        foreach(var puzzle in Levels.All){
+            var rotated=puzzle.Target.ToArray();
+            for(int turn=0;turn<4;turn++){
+                int x0=rotated.Min(b=>b.X),z0=rotated.Min(b=>b.Z);
+                int width=rotated.Max(b=>b.X+b.W)-x0,depth=rotated.Max(b=>b.Z+b.D)-z0;
+                for(int x=0;x<=Assembly.Size-width;x++)for(int z=0;z<=Assembly.Size-depth;z++){
+                    var transformed=rotated.Select(b=>new Brick(b.Part,b.X-x0+x,b.Y,b.Z-z0+z,b.Turn)).ToArray();
+                    var a=new Assembly(puzzle);
+                    var pending=transformed.ToList();
+                    while(pending.Count>0){
+                        var available=pending.Where(a.CanPlace).ToArray();
+                        Require(available.Length>0,"alternate assembly sequence exists");
+                        var chosen=available[rng.Next(available.Length)];
+                        Require(a.Place(chosen),"alternate sequence placement");
+                        pending.Remove(chosen);
+                    }
+                    Require(a.Complete,"all in-bounds rotations/translations accepted");
+                    Require(AssemblySave.TryDecode(AssemblySave.Encode(a.Bricks),puzzle,out var restored)&&a.TryRestore(restored)&&a.Complete,"alternate order survives restore");
+                    variants++;
+                }
+                rotated=rotated.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)).ToArray();
+            }
+        }
+        var asymmetric=new[]{new Brick(new Part(Shape.One,Ink.Red),0,0,0),new Brick(new Part(Shape.One,Ink.Blue),1,0,0),new Brick(new Part(Shape.One,Ink.Green),0,0,2)};
+        var mirrored=asymmetric.Select(b=>new Brick(b.Part,-b.X,b.Y,b.Z,b.Turn)).ToArray();
+        Require(!Assembly.Equivalent(asymmetric,mirrored),"reflection is not a rotation");
+        var changedColor=asymmetric.Select((b,i)=>i==0?new Brick(new Part(b.Part.Shape,Ink.White),b.X,b.Y,b.Z,b.Turn):b).ToArray();
+        Require(!Assembly.Equivalent(asymmetric,changedColor),"different color is not equivalent");
+        Console.WriteLine("PASS alternate assemblies: "+variants);
         Console.WriteLine($"PASS core regression: {commands} seeded commands, {checks} assertions");
     }
 }
