@@ -20,7 +20,7 @@ namespace Brickora.Editor
                 throw new BuildFailedException("Switch to Android in Build Profiles or pass -buildTarget Android in batch mode.");
             if(!Application.isBatchMode&&!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             PrototypeSetup.PrepareForBuild();
-            GeometryAudit.Validate();
+            ProjectVerification.ValidatePreparedProject();
             string path=Environment.GetEnvironmentVariable("BRICKORA_APK_PATH");
             if(string.IsNullOrWhiteSpace(path))path="Builds/Android/Brickora-development.apk";
             if(!path.EndsWith(".apk",StringComparison.OrdinalIgnoreCase))throw new BuildFailedException("Output must have an .apk extension.");
