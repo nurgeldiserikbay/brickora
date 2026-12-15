@@ -341,6 +341,18 @@ namespace Brickora
             var v=buildCamera.WorldToScreenPoint(new Vector3(b.X+b.W*.5f,b.Y*LayerHeight+.09f,b.Z+b.D*.5f));
             return new Vector2(v.x/uiScale,(Screen.height-v.y)/uiScale);
         }
+        bool VisibleCandidate(Brick b)
+        {
+            var world=new Vector3(b.X+b.W*.5f,b.Y*LayerHeight+.09f,b.Z+b.D*.5f);
+            var screen=buildCamera.WorldToScreenPoint(world);
+            var ray=buildCamera.ScreenPointToRay(screen);
+            float distance=Vector3.Dot(world-ray.origin,ray.direction);
+            foreach(var a in game.Bricks){
+                var bounds=new Bounds(new Vector3(a.X+a.W*.5f,a.Y*LayerHeight+a.Part.Height*LayerHeight*.5f,a.Z+a.D*.5f),new Vector3(a.W-.03f,a.Part.Height*LayerHeight-.015f,a.D-.03f));
+                if(bounds.IntersectRay(ray,out float hit)&&hit<distance-.045f)return false;
+            }
+            return distance>0;
+        }
         void HandlePointer(Event e)
         {
             if(pinching||libraryOpen)return;
@@ -354,7 +366,7 @@ namespace Brickora
                 if(!moved&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
                     var p=e.mousePosition;float best=26;Brick? pick=null;
-                    foreach(var b in candidates){float d=Vector2.Distance(p,Project(b));if(d<best){best=d;pick=b;}}
+                    foreach(var b in candidates){if(!VisibleCandidate(b))continue;float d=Vector2.Distance(p,Project(b));if(d<best){best=d;pick=b;}}
                     if(pick.HasValue)Preview(pick.Value);
                 }e.Use();}
         }
@@ -384,14 +396,14 @@ namespace Brickora
             GUI.Label(new Rect(16,35,w-32,25),$"LEVEL {level+1} / {Levels.All.Length}   |   {game.Puzzle.Name}   |   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
             GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
             GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
-            if(!completed&&!removeMode)foreach(var b in candidates){Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
+            if(!completed&&!removeMode)foreach(var b in candidates){if(!VisibleCandidate(b))continue;Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
             if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
             GUI.Box(new Rect(0,h-151,w,151),"",panel);
             GUI.Label(new Rect(10,h-148,w-20,22),message,note);
             var parts=game.Parts.ToArray();float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),72,140);
             scroll=GUI.BeginScrollView(new Rect(10,h-122,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
             for(int i=0;i<parts.Length;i++){
-                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"      x{game.Remaining(p)}";
+                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"       x{game.Remaining(p)}";
                 if(Btn(r,label,!completed&&game.Remaining(p)>0,p.Equals(selected)?selectedButton:button))Select(p);
                 GUI.DrawTexture(new Rect(r.x+3,r.y+1,44,44),thumbnails[p],ScaleMode.ScaleToFit,true);
             }
