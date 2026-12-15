@@ -29,6 +29,7 @@ namespace Brickora
         Brick? preview;
         Brick[] candidates=Array.Empty<Brick>();
         int level, turn;
+        Puzzle[] levels;
         float yaw=42, pitch=36, zoom=5.2f, volume=.65f;
         AudioSource audioSource;
         AudioClip[] clicks;
@@ -42,9 +43,9 @@ namespace Brickora
         bool libraryOpen;
         Vector2 libraryScroll;
         AudioClip victory;
-        int CompletedCount => Enumerable.Range(0,Levels.All.Length).Count(IsCollected);
-        string SaveKey(int index)=>"Brickora.Save.v1."+Levels.All[index].Name;
-        string CollectionKey(int index)=>"Brickora.Collected.v1."+Levels.All[index].Name;
+        int CompletedCount => Enumerable.Range(0,levels.Length).Count(IsCollected);
+        string SaveKey(int index)=>"Brickora.Save.v1."+levels[index].Name;
+        string CollectionKey(int index)=>"Brickora.Collected.v1."+levels[index].Name;
         bool IsCollected(int index)=>PlayerPrefs.GetInt(CollectionKey(index),0)!=0;
         float celebrationStart=-10;
         string message="Choose a brick, then tap a connection.";
@@ -91,12 +92,22 @@ namespace Brickora
             audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false;
             clicks=Enumerable.Range(0,5).Select(MakeClick).ToArray();
             victory=MakeVictory();
-            unlocked=Mathf.Clamp(PlayerPrefs.GetInt("Brickora.Unlocked",0),0,Levels.All.Length-1);
+            levels=LoadCatalog();
+            unlocked=Mathf.Clamp(PlayerPrefs.GetInt("Brickora.Unlocked",0),0,levels.Length-1);
             sound=PlayerPrefs.GetInt("Brickora.Sound",1)!=0;
             haptics=PlayerPrefs.GetInt("Brickora.Haptics",0)!=0;
             LoadLevel(Mathf.Clamp(PlayerPrefs.GetInt("Brickora.ActiveLevel",unlocked),0,unlocked));
         }
 
+        static Puzzle[] LoadCatalog()
+        {
+            var extra=new List<Puzzle>();
+            foreach(var asset in Resources.LoadAll<TextAsset>("BrickoraLevels").OrderBy(a=>a.name,StringComparer.Ordinal)){
+                if(LevelFile.TryDecode(asset.text,out var puzzle,out var error))extra.Add(puzzle);
+                else Debug.LogWarning("Invalid level "+asset.name+": "+error);
+            }
+            return LevelFile.Merge(Levels.All,extra);
+        }
         Camera MakeCamera(string label,int depth)
         {
             var c=new GameObject(label).AddComponent<Camera>();
@@ -198,7 +209,7 @@ namespace Brickora
         }
         void LoadLevel(int index)
         {
-            level=Mathf.Clamp(index,0,Levels.All.Length-1);game=new Assembly(Levels.All[level]);
+            level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
             foreach(Transform t in referenceRoot)Destroy(t.gameObject);
             foreach(var b in game.Puzzle.Target)MakeBrick(b,referenceRoot);
             selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;removeMode=false;removeIndex=-1;
@@ -215,7 +226,7 @@ namespace Brickora
             PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
             if(game.Complete){
                 PlayerPrefs.SetInt(CollectionKey(level),1);
-                unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,Levels.All.Length-1));
+                unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,levels.Length-1));
                 PlayerPrefs.SetInt("Brickora.Unlocked",unlocked);
             }
             PlayerPrefs.Save();
@@ -392,8 +403,8 @@ namespace Brickora
             if(libraryOpen){DrawLibrary(w,h);GUI.matrix=Matrix4x4.identity;return;}
             HandlePointer(Event.current);
             GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,4,w-160,32),"Brickora",title);
-            if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+Levels.All.Length)){libraryOpen=true;dragging=false;}
-            GUI.Label(new Rect(16,35,w-32,25),$"LEVEL {level+1} / {Levels.All.Length}   |   {game.Puzzle.Name}   |   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
+            if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+levels.Length)){libraryOpen=true;dragging=false;}
+            GUI.Label(new Rect(16,35,w-32,25),$"LEVEL {level+1} / {levels.Length}   |   {game.Puzzle.Name}   |   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
             GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
             GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
             if(!completed&&!removeMode)foreach(var b in candidates){if(!VisibleCandidate(b))continue;Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
@@ -419,7 +430,7 @@ namespace Brickora
             if(Btn(new Rect(8+bw*7,h-50,bw-3,39),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             if(completed){
                 var r=new Rect(buildRect.center.x-105,buildRect.yMax-57,210,45);
-                if(Btn(r,level+1<Levels.All.Length?"Next level":"Collection",true,selectedButton)){if(level+1<Levels.All.Length)LoadLevel(level+1);else libraryOpen=true;}
+                if(Btn(r,level+1<levels.Length?"Next level":"Collection",true,selectedButton)){if(level+1<levels.Length)LoadLevel(level+1);else libraryOpen=true;}
                 if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
             }
             GUI.matrix=Matrix4x4.identity;
@@ -429,13 +440,13 @@ namespace Brickora
             GUI.Box(new Rect(0,0,w,h),"",panel);
             GUI.Label(new Rect(20,8,w-180,40),"Your collection",title);
             if(Btn(new Rect(w-120,10,100,36),"Back"))libraryOpen=false;
-            GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+Levels.All.Length+" models collected",note);
+            GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+levels.Length+" models collected",note);
             int cols=w<650?2:3;float cell=(w-52)/cols;float row=82;
-            libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(Levels.All.Length/(float)cols)*row)));
-            for(int i=0;i<Levels.All.Length;i++){
+            libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(levels.Length/(float)cols)*row)));
+            for(int i=0;i<levels.Length;i++){
                 bool open=i<=unlocked;bool collected=IsCollected(i);
                 var box=new Rect((i%cols)*cell+3,(i/cols)*row+3,cell-9,row-8);
-                string label=(i+1)+". "+Levels.All[i].Name+"\n"+(collected?"Collected":open?"Available":"Locked");
+                string label=(i+1)+". "+levels[i].Name+"\n"+(collected?"Collected":open?"Available":"Locked");
                 if(Btn(box,label,open,collected?selectedButton:button)){LoadLevel(i);break;}
             }
             GUI.EndScrollView();
