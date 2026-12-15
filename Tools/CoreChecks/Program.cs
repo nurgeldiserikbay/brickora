@@ -46,3 +46,21 @@ foreach(var invalid in new[]{"2|","1|999,0,0,0,0,0","1|0,999,0,0,0,0","1|0,0,214
 }
 Check(AssemblySave.TryDecode("1|",p,out var empty)&&empty.Length==0,"empty save valid");
 Check(Levels.All.Select(l=>l.Name).Distinct().Count()==Levels.All.Length,"unique save keys");
+
+Check(Levels.All.Length==30,"thirty built-in levels");
+Check(Enum.GetValues<Shape>().Length==20,"twenty shapes");
+var footprints=Enum.GetValues<Shape>().Select(shape=>new Part(shape,Ink.Red)).Select(part=>(part.Width,part.Depth,part.Height)).ToArray();
+Check(footprints.Distinct().Count()==20,"unique shape dimensions");
+foreach(var puzzle in Levels.All) {
+    Check(LevelFile.TryCreate(puzzle.Name,puzzle.Target,out var validated,out _),"valid authoring sequence "+puzzle.Name);
+    Check(LevelFile.TryDecode(LevelFile.Encode(validated),out var parsed,out _)&&parsed.Name==puzzle.Name&&parsed.Target.SequenceEqual(puzzle.Target),"level file round trip "+puzzle.Name);
+}
+Check(!LevelFile.TryCreate("../unsafe",p.Target,out _,out _),"invalid level name");
+Check(!LevelFile.TryCreate("Empty",Array.Empty<Brick>(),out _,out _),"empty level rejected");
+Check(!LevelFile.TryCreate("Unsupported",new[]{p.Target[1]},out _,out _),"unsupported level rejected");
+Check(!LevelFile.TryCreate("Overlap",new[]{p.Target[0],p.Target[0]},out _,out _),"overlapping level rejected");
+Check(!LevelFile.TryDecode("BRICKORA-LEVEL-2\nTest\n1|",out _,out _),"unknown level version rejected");
+Check(!LevelFile.TryDecode("BRICKORA-LEVEL-1\nTest\n1|999,0,0,0,0,0",out _,out _),"unknown shape rejected");
+var added=new Puzzle("Custom Model",p.Target.ToArray());
+var duplicate=new Puzzle(p.Name.ToLowerInvariant(),p.Target.ToArray());
+Check(LevelFile.Merge(Levels.All,new[]{duplicate,added}).Length==31,"custom level merge rejects duplicate name");
