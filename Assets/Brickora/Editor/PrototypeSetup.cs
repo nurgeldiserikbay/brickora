@@ -9,22 +9,40 @@ namespace Brickora.Editor
 {
     public static class PrototypeSetup
     {
-        const string ScenePath="Assets/Brickora/Scenes/Brickora.unity";
+        internal const string ScenePath="Assets/Brickora/Scenes/Brickora.unity";
         [MenuItem("Brickora/Create or open prototype")]
         public static void Create()
         {
             if(EditorApplication.isPlaying) return;
             EnsureMaterial();
+            ConfigurePlayer();
             if(File.Exists(ScenePath)){
-                if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(ScenePath);
+                if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()){EditorSceneManager.OpenScene(ScenePath);RegisterScene();}
                 return;
             }
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+            CreateScene();
+            Debug.Log("Brickora scene ready. Press Play.");
+        }
+        internal static void PrepareForBuild()
+        {
+            EnsureMaterial();ConfigurePlayer();
+            if(File.Exists(ScenePath))EditorSceneManager.OpenScene(ScenePath);else CreateScene();
+            RegisterScene();
+            AssetDatabase.SaveAssets();
+        }
+        static void CreateScene()
+        {
             Directory.CreateDirectory("Assets/Brickora/Scenes");
+            AssetDatabase.Refresh();
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             new GameObject("Brickora").AddComponent<BrickoraGame>();
             EditorSceneManager.SaveScene(scene,ScenePath);
-            EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+            RegisterScene();
+        }
+        static void RegisterScene()=>EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+        static void ConfigurePlayer()
+        {
             PlayerSettings.productName="Brickora";
             PlayerSettings.companyName="The Light Come";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android,"com.thelightcome.brickora");
@@ -34,7 +52,6 @@ namespace Brickora.Editor
             PlayerSettings.allowedAutorotateToPortrait=false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             AssetDatabase.SaveAssets();
-            Debug.Log("Brickora scene ready. Press Play.");
         }
         static void EnsureMaterial()
         {
