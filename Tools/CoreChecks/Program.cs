@@ -64,3 +64,14 @@ Check(!LevelFile.TryDecode("BRICKORA-LEVEL-1\nTest\n1|999,0,0,0,0,0",out _,out _
 var added=new Puzzle("Custom Model",p.Target.ToArray());
 var duplicate=new Puzzle(p.Name.ToLowerInvariant(),p.Target.ToArray());
 Check(LevelFile.Merge(Levels.All,new[]{duplicate,added}).Length==31,"custom level merge rejects duplicate name");
+
+var denseTarget=Enumerable.Range(0,6).SelectMany(layer=>Enumerable.Range(0,6).SelectMany(z=>Enumerable.Range(0,6).Select(x=>new Brick(new Part(Shape.One,Ink.Blue),x,layer*3,z)))).ToArray();
+var dense=new Puzzle("Dense stress fixture",denseTarget);
+var watch=System.Diagnostics.Stopwatch.StartNew();
+var stress=new Assembly(dense);
+foreach(var b in dense.Target) {
+    if(!stress.Candidates(b.Part,b.Turn).Contains(b)||!stress.Place(b))throw new Exception("Dense fixture placement failed.");
+}
+Check(stress.Complete&&stress.Bricks.Count==216,"216-brick dense assembly and candidate stress");
+Check(AssemblySave.TryDecode(AssemblySave.Encode(stress.Bricks),dense,out var denseDecoded)&&denseDecoded.Length==216,"dense assembly save round trip");
+Console.WriteLine("Dense core workload elapsed ms: "+watch.ElapsedMilliseconds+" (diagnostic only; not a rendering benchmark)");
