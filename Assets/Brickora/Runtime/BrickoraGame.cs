@@ -32,7 +32,9 @@ namespace Brickora
         Puzzle[] levels;
         float yaw=42, pitch=36, zoom=5.2f, volume=.65f;
         AudioSource audioSource;
-        AudioClip[] clicks;
+        AudioClip[] clicks, heavyClicks, plateClicks;
+        AudioClip uiClick;
+        int previousClick=-1;
         bool sound=true, haptics=false, dragging, moved, completed, pinching;
         Vector2 startPointer, lastPointer;
         float uiScale=1;
@@ -106,7 +108,10 @@ namespace Brickora
             referenceRoot=new GameObject("Reference model").transform; referenceRoot.position=ReferenceOrigin;referenceRoot.gameObject.layer=8;
             buildRoot=new GameObject("Player model").transform;buildRoot.gameObject.layer=9;
             audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false;
-            clicks=Enumerable.Range(0,5).Select(MakeClick).ToArray();
+            clicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,0)).ToArray();
+            heavyClicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,1)).ToArray();
+            plateClicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,2)).ToArray();
+            uiClick=MakeClick(0,3);
             victory=MakeVictory();
             levels=LoadCatalog();
             unlocked=Mathf.Clamp(PlayerPrefs.GetInt("Brickora.Unlocked",0),0,levels.Length-1);
@@ -287,19 +292,19 @@ namespace Brickora
             if(!preview.HasValue)return;
             var b=preview.Value;
             if(!game.Place(b)){ClearPreview();RefreshCandidates();return;}
-            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform));
+            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform,b.Part));
             completed=game.Complete;Persist();
             if(completed){
                 StartCoroutine(CompletionSound());
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
             }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
-        System.Collections.IEnumerator Snap(Transform t)
+        System.Collections.IEnumerator Snap(Transform t,Part part)
         {
             Vector3 end=t.localPosition;float time=0;
-            if(reducedMotion){Play(true);yield break;}
+            if(reducedMotion){Play(true,part);yield break;}
             while(t!=null&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null){t.localPosition=end;Play(true);}
+            if(t!=null){t.localPosition=end;Play(true,part);}
         }
         System.Collections.IEnumerator CompletionSound()
         {
@@ -329,18 +334,24 @@ namespace Brickora
             removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
             message="Tap Remove again to return this brick.";
         }
-        static AudioClip MakeClick(int variation)
+        static AudioClip MakeClick(int variation,int kind)
         {
-            const int rate=44100; int length=rate/12;var data=new float[length];var random=new System.Random(917+variation);
+            const int rate=44100; int length=rate/12;var data=new float[length];var random=new System.Random(917+variation+kind*100);float filtered=0;
+            float frequency=kind==1?410:kind==2?1120:kind==3?1550:680;
+            float decay=kind==1?85:kind==2?165:kind==3?260:125;
             for(int i=0;i<length;i++){
                 float t=i/(float)rate;
                 float noise=(float)(random.NextDouble()*2-1);
-                float body=Mathf.Sin(2*Mathf.PI*(650+variation*63)*t)*Mathf.Exp(-t*110);
-                float snap=noise*Mathf.Exp(-t*220);
-                float tail=Mathf.Sin(2*Mathf.PI*1900*t)*Mathf.Exp(-t*175);
-                data[i]=(.36f*snap+.30f*body+.10f*tail)*Mathf.Min(1,i/12f);
+                filtered=.65f*filtered+.35f*noise;
+                float body=Mathf.Sin(2*Mathf.PI*(frequency+variation*34)*t)*Mathf.Exp(-t*decay);
+                float snap=(noise-filtered*.45f)*Mathf.Exp(-t*260);
+                float tail=Mathf.Sin(2*Mathf.PI*(frequency*2.73f)*t)*Mathf.Exp(-t*(decay+50));
+                float second=Mathf.Max(0,t-.009f);
+                float contact=t>.009f?Mathf.Sin(2*Mathf.PI*frequency*.82f*second)*Mathf.Exp(-second*280)*.12f:0;
+                float gain=kind==3?.45f:1;
+                data[i]=gain*(.23f*snap+.33f*body+.12f*tail+contact)*Mathf.Min(1,i/18f)*Mathf.Clamp01((length-i)/100f);
             }
-            var c=AudioClip.Create("Plastic click "+variation,length,1,rate,false);c.SetData(data,0);return c;
+            var c=AudioClip.Create("Plastic click "+kind+" / "+variation,length,1,rate,false);c.SetData(data,0);return c;
         }
         static AudioClip MakeVictory()
         {
@@ -352,9 +363,17 @@ namespace Brickora
             }
             var c=AudioClip.Create("Completion chime",data.Length,1,rate,false);c.SetData(data,0);return c;
         }
-        void Play(bool snap)
+        void Play(bool snap,Part part=default)
         {
-            if(sound){audioSource.pitch=snap?1f:1.18f;audioSource.PlayOneShot(clicks[UnityEngine.Random.Range(0,clicks.Length)],volume*(snap?1f:.5f));}
+            if(sound){
+                audioSource.pitch=1f;
+                if(snap){
+                    var bank=part.Height==1?plateClicks:part.Width*part.Depth>=6?heavyClicks:clicks;
+                    int index=UnityEngine.Random.Range(0,bank.Length-1);
+                    if(index>=previousClick&&previousClick>=0)index++;
+                    previousClick=index;audioSource.PlayOneShot(bank[index],volume);
+                }else audioSource.PlayOneShot(uiClick,volume*.4f);
+            }
             if(haptics&&snap)HapticFeedback.Snap();
         }
         void Update()
@@ -555,7 +574,8 @@ namespace Brickora
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
             foreach(var t in thumbnails.Values){t.Release();Destroy(t);}
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
-            foreach(var c in clicks??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
+            foreach(var bank in new[]{clicks,heavyClicks,plateClicks})foreach(var c in bank??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
+            if(uiClick!=null)Destroy(uiClick);
             if(victory!=null)Destroy(victory);
             foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex})if(t!=null)Destroy(t);
         }
