@@ -13,6 +13,12 @@ namespace Brickora
         static readonly Vector3 ReferenceOrigin=new Vector3(-20,0,0);
         readonly Dictionary<Ink,Material> materials=new Dictionary<Ink,Material>();
         readonly Dictionary<Vector3,Mesh> meshes=new Dictionary<Vector3,Mesh>();
+        readonly Dictionary<Vector3Int,Mesh> brickMeshes=new Dictionary<Vector3Int,Mesh>();
+        readonly Dictionary<Part,RenderTexture> thumbnails=new Dictionary<Part,RenderTexture>();
+        Camera thumbnailCamera;
+        int removeIndex=-1;
+        bool removeMode;
+        Material removalMaterial;
         readonly List<GameObject> placed=new List<GameObject>();
         Camera referenceCamera, buildCamera;
         Transform referenceRoot, buildRoot;
@@ -76,7 +82,10 @@ namespace Brickora
             ghostMaterial.DisableKeyword("_ALPHATEST_ON"); ghostMaterial.EnableKeyword("_ALPHABLEND_ON");
             ghostMaterial.renderQueue=3000;
             foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=MakeMaterial(Colour(ink),.54f);
+            removalMaterial=MakeMaterial(new Color(.98f,.48f,.19f),.48f);
             CreateBoard(ReferenceOrigin); CreateBoard(Vector3.zero);
+            thumbnailCamera=MakeCamera("Part preview camera",-1);thumbnailCamera.enabled=false;thumbnailCamera.cullingMask=1<<10;
+            thumbnailCamera.backgroundColor=new Color(0,0,0,0);thumbnailCamera.allowHDR=false;thumbnailCamera.orthographicSize=2.4f;
             referenceRoot=new GameObject("Reference model").transform; referenceRoot.position=ReferenceOrigin;referenceRoot.gameObject.layer=8;
             buildRoot=new GameObject("Player model").transform;buildRoot.gameObject.layer=9;
             audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false;
@@ -99,7 +108,9 @@ namespace Brickora
         }
         Material MakeMaterial(Color c,float smooth)
         {
-            var m=new Material(Shader.Find("Standard")); m.color=c;
+            var template=Resources.Load<Material>("BrickoraPlastic");
+            var m=template!=null?new Material(template):new Material(Shader.Find("Standard")); m.color=c;
+            m.enableInstancing=true;
             m.SetFloat("_Metallic",0); m.SetFloat("_Glossiness",smooth); return m;
         }
         static Color Colour(Ink ink)
@@ -141,12 +152,26 @@ namespace Brickora
         {
             var root=new GameObject(b.Part.ToString()); root.layer=parent.gameObject.layer; root.transform.SetParent(parent,false);
             root.transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);
-            float h=b.Part.Height*LayerHeight;
             var mat=translucent?ghostMaterial:materials[b.Part.Ink];
-            Box(root.transform,new Vector3(b.W*.5f,h*.5f,b.D*.5f),new Vector3(b.W-Gap,h-.014f,b.D-Gap),.038f,mat);
-            for(int x=0;x<b.W;x++)for(int z=0;z<b.D;z++)Stud(root.transform,new Vector3(x+.5f,h-.006f,z+.5f),mat);
+            var key=new Vector3Int(b.W,b.D,b.Part.Height);
+            if(!brickMeshes.TryGetValue(key,out var mesh)){mesh=BrickGeometry.Create(b.W,b.D,b.Part.Height);brickMeshes.Add(key,mesh);}
+            var shell=new GameObject("Molded brick");shell.layer=root.layer;shell.transform.SetParent(root.transform,false);
+            shell.transform.localPosition=new Vector3(b.W*.5f,0,b.D*.5f);
+            shell.AddComponent<MeshFilter>().sharedMesh=mesh;shell.AddComponent<MeshRenderer>().sharedMaterial=mat;
             if(translucent) foreach(var r in root.GetComponentsInChildren<Renderer>()){r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;}
             return root;
+        }
+        RenderTexture Thumbnail(Part part)
+        {
+            if(thumbnails.TryGetValue(part,out var cached))return cached;
+            var stage=new GameObject("Thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
+            var b=new Brick(part,0,0,0);MakeBrick(b,stage.transform);
+            var target=new RenderTexture(128,128,16,RenderTextureFormat.ARGB32){antiAliasing=2,name=part.ToString()};target.Create();
+            var center=stage.transform.position+new Vector3(b.W*.5f,part.Height*LayerHeight*.5f,b.D*.5f);
+            thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-9);
+            thumbnailCamera.transform.LookAt(center);thumbnailCamera.orthographicSize=Mathf.Max(1.0f,Mathf.Max(b.W,b.D)*.73f);
+            thumbnailCamera.targetTexture=target;thumbnailCamera.Render();thumbnailCamera.targetTexture=null;
+            stage.SetActive(false);Destroy(stage);thumbnails.Add(part,target);return target;
         }
         static Mesh RoundedBox(Vector3 size,float radius)
         {
@@ -176,7 +201,8 @@ namespace Brickora
             level=Mathf.Clamp(index,0,Levels.All.Length-1);game=new Assembly(Levels.All[level]);
             foreach(Transform t in referenceRoot)Destroy(t.gameObject);
             foreach(var b in game.Puzzle.Target)MakeBrick(b,referenceRoot);
-            selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;
+            selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;removeMode=false;removeIndex=-1;
+            foreach(var p in game.Parts)Thumbnail(p);
             string raw=PlayerPrefs.GetString(SaveKey(level),"1|");
             bool restored=AssemblySave.TryDecode(raw,game.Puzzle,out var saved)&&game.TryRestore(saved);
             completed=game.Complete;
@@ -198,7 +224,7 @@ namespace Brickora
         {
             foreach(var g in placed)Destroy(g);placed.Clear();
             foreach(var b in game.Bricks)placed.Add(MakeBrick(b,buildRoot));
-            ClearPreview(); RefreshCandidates();
+            removeIndex=-1;removeMode=false;ClearPreview(); RefreshCandidates();
         }
         void ClearPreview(){preview=null;if(ghost!=null)Destroy(ghost);ghost=null;}
         void RefreshCandidates()
@@ -206,8 +232,8 @@ namespace Brickora
             if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;}}
             candidates=game.Candidates(selected,turn).ToArray();
         }
-        void Select(Part p){if(game.Remaining(p)==0)return;selected=p;turn=0;ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
-        void Rotate(){turn=(turn+1)%2;ClearPreview();RefreshCandidates();Play(false);}
+        void Select(Part p){if(game.Remaining(p)==0)return;selected=p;turn=0;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
+        void Rotate(){removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();Play(false);}
         void Preview(Brick b){ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Tap Place to connect.";}
         void Place()
         {
@@ -215,9 +241,9 @@ namespace Brickora
             var b=preview.Value;
             if(!game.Place(b)){ClearPreview();RefreshCandidates();return;}
             Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform));
-            Play(true);completed=game.Complete;Persist();
+            completed=game.Complete;Persist();
             if(completed){
-                if(sound)audioSource.PlayOneShot(victory,volume*.65f);
+                StartCoroutine(CompletionSound());
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
             }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
@@ -225,13 +251,35 @@ namespace Brickora
         {
             Vector3 end=t.localPosition;float time=0;
             while(t!=null&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null)t.localPosition=end;
+            if(t!=null){t.localPosition=end;Play(true);}
+        }
+        System.Collections.IEnumerator CompletionSound()
+        {
+            yield return new WaitForSecondsRealtime(.16f);
+            if(completed&&sound)audioSource.PlayOneShot(victory,volume*.65f);
         }
         void Undo(){if(game.Undo()){completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
         void Redo(){if(game.Redo()){completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
+        void RestoreMaterials(){for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[game.Bricks[i].Part.Ink];}
         void Remove()
         {
-            for(int i=game.Bricks.Count-1;i>=0;i--)if(game.Remove(i)){completed=false;Persist();Rebuild();Play(false);message="Brick returned to the tray.";return;}
+            if(removeIndex>=0&&game.Remove(removeIndex)){completed=false;Persist();Rebuild();Play(false);message="Brick returned to the tray.";return;}
+            removeMode=!removeMode;removeIndex=-1;RestoreMaterials();ClearPreview();message=removeMode?"Tap the brick you want to remove.":"Choose a brick, then tap a connection.";
+        }
+        int PickBrick(Vector2 p)
+        {
+            var ray=buildCamera.ScreenPointToRay(new Vector3(p.x*uiScale,Screen.height-p.y*uiScale,0));int result=-1;float nearest=float.PositiveInfinity;
+            for(int i=0;i<game.Bricks.Count;i++){
+                var b=game.Bricks[i];var bounds=new Bounds(new Vector3(b.X+b.W*.5f,b.Y*LayerHeight+b.Part.Height*LayerHeight*.5f,b.Z+b.D*.5f),new Vector3(b.W,b.Part.Height*LayerHeight+.1f,b.D));
+                if(bounds.IntersectRay(ray,out float d)&&d<nearest){nearest=d;result=i;}
+            }return result;
+        }
+        void SelectRemoval(Vector2 p)
+        {
+            int i=PickBrick(p);RestoreMaterials();removeIndex=-1;
+            if(!game.CanRemove(i)){message="Choose an exposed brick to remove.";return;}
+            removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
+            message="Tap Remove again to return this brick.";
         }
         static AudioClip MakeClick(int variation)
         {
@@ -303,7 +351,8 @@ namespace Brickora
                 if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
                 if(moved){yaw+=d.x*.65f;pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
-                if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
+                if(!moved&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
+                else if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
                     var p=e.mousePosition;float best=26;Brick? pick=null;
                     foreach(var b in candidates){float d=Vector2.Distance(p,Project(b));if(d<best){best=d;pick=b;}}
                     if(pick.HasValue)Preview(pick.Value);
@@ -335,16 +384,16 @@ namespace Brickora
             GUI.Label(new Rect(16,35,w-32,25),$"LEVEL {level+1} / {Levels.All.Length}   |   {game.Puzzle.Name}   |   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
             GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
             GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
-            if(!completed)foreach(var b in candidates){Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
+            if(!completed&&!removeMode)foreach(var b in candidates){Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
             if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
             GUI.Box(new Rect(0,h-151,w,151),"",panel);
             GUI.Label(new Rect(10,h-148,w-20,22),message,note);
             var parts=game.Parts.ToArray();float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),72,140);
             scroll=GUI.BeginScrollView(new Rect(10,h-122,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
             for(int i=0;i<parts.Length;i++){
-                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"{p.Ink} {p.Width}x{p.Depth}"+(p.Height==1?" P":"")+$"  x{game.Remaining(p)}";
+                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"      x{game.Remaining(p)}";
                 if(Btn(r,label,!completed&&game.Remaining(p)>0,p.Equals(selected)?selectedButton:button))Select(p);
-                Color old=GUI.color;GUI.color=Colour(p.Ink);GUI.DrawTexture(new Rect(r.x+3,r.y+3,7,r.height-6),Texture2D.whiteTexture);GUI.color=old;
+                GUI.DrawTexture(new Rect(r.x+3,r.y+1,44,44),thumbnails[p],ScaleMode.ScaleToFit,true);
             }
             GUI.EndScrollView();
             float bw=(w-24)/8;
@@ -352,7 +401,7 @@ namespace Brickora
             if(Btn(new Rect(8+bw,h-50,bw-3,39),"Place",preview.HasValue&&!completed,selectedButton))Place();
             if(Btn(new Rect(8+bw*2,h-50,bw-3,39),"Undo",game.CanUndo))Undo();
             if(Btn(new Rect(8+bw*3,h-50,bw-3,39),"Redo",game.CanRedo))Redo();
-            if(Btn(new Rect(8+bw*4,h-50,bw-3,39),"Remove",game.Bricks.Count>0))Remove();
+            if(Btn(new Rect(8+bw*4,h-50,bw-3,39),removeIndex>=0?"Confirm":removeMode?"Cancel":"Remove",game.Bricks.Count>0))Remove();
             if(Btn(new Rect(8+bw*5,h-50,bw-3,39),sound?"Sound on":"Sound off")){sound=!sound;PlayerPrefs.SetInt("Brickora.Sound",sound?1:0);PlayerPrefs.Save();}
             if(Btn(new Rect(8+bw*6,h-50,bw-3,39),haptics?"Haptic on":"Haptic off")){haptics=!haptics;PlayerPrefs.SetInt("Brickora.Haptics",haptics?1:0);PlayerPrefs.Save();}
             if(Btn(new Rect(8+bw*7,h-50,bw-3,39),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
@@ -383,7 +432,9 @@ namespace Brickora
         {
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
-            foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial})if(m!=null)Destroy(m);
+            foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
+            foreach(var t in thumbnails.Values){t.Release();Destroy(t);}
+            foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
             foreach(var c in clicks??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
             if(victory!=null)Destroy(victory);
             foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex})if(t!=null)Destroy(t);
