@@ -52,6 +52,12 @@ namespace Brickora
         Part[] trayParts=Array.Empty<Part>();
         int unlocked;
         bool libraryOpen, settingsOpen, reducedMotion;
+        bool helpOpen, showcase, autoOrbit;
+        int referenceLayer=Assembly.MaxHeight;
+        int maxReferenceLayer;
+        float modelCenterHeight;
+        float showcaseYaw;
+        readonly List<(Brick brick,GameObject view)> referenceViews=new List<(Brick,GameObject)>();
         Rect safeArea;
         Vector2 uiOrigin;
         GUIStyle secondary, primary, leftNote, smallNote;
@@ -120,6 +126,7 @@ namespace Brickora
             volume=Mathf.Clamp01(PlayerPrefs.GetFloat("Brickora.Volume",.65f));
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
             LoadLevel(Mathf.Clamp(PlayerPrefs.GetInt("Brickora.ActiveLevel",unlocked),0,unlocked));
+            helpOpen=PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0;
         }
 
         static Puzzle[] LoadCatalog()
@@ -242,8 +249,12 @@ namespace Brickora
         void LoadLevel(int index)
         {
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
-            foreach(Transform t in referenceRoot)Destroy(t.gameObject);
-            foreach(var b in game.Puzzle.Target)MakeBrick(b,referenceRoot);
+            foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
+            referenceViews.Clear();
+            foreach(var b in game.Puzzle.Target)referenceViews.Add((b,MakeBrick(b,referenceRoot)));
+            modelCenterHeight=Mathf.Max(1.2f,game.Puzzle.Target.Max(b=>b.Top)*LayerHeight*.5f);
+            maxReferenceLayer=game.Puzzle.Target.Max(b=>b.Y);referenceLayer=maxReferenceLayer;
+            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             trayParts=game.Parts.ToArray();
             foreach(var p in trayParts)Thumbnail(p);
@@ -253,6 +264,19 @@ namespace Brickora
             message=!restored?"Invalid save ignored. Start a new build.":completed?"Model complete.":game.Bricks.Count>0?"Welcome back! Continue your build.":"Choose a brick, then tap a connection.";
             Persist();Rebuild();
         }
+        void ShowHint()
+        {
+            if(completed)return;
+            if(!AssemblyHint.TryNext(game,out var next)){message="Compare your build with the reference. Undo or remove a mismatched brick.";return;}
+            Select(next.Part);turn=next.Turn;RefreshCandidates();Preview(next);
+            message="Hint: this brick fits the model. Tap Place to connect.";
+        }
+        void SetReferenceLayer(int layer)
+        {
+            referenceLayer=Mathf.Clamp(layer,0,maxReferenceLayer);
+            foreach(var item in referenceViews)item.view.SetActive(item.brick.Y<=referenceLayer);
+        }
+        void ResetView(){yaw=42;pitch=36;zoom=5.2f;showcaseYaw=0;}
         void Persist()
         {
             PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
@@ -386,13 +410,15 @@ namespace Brickora
             bool portrait=w<h;
             if(portrait){referenceRect=new Rect(12,78,w-24,(h-230)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-152-referenceRect.yMax-8);}
             else{referenceRect=new Rect(16,78,(w-44)*.42f,h-230);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,h-230);}
-            bool sceneVisible=!libraryOpen&&!settingsOpen;
-            referenceCamera.enabled=sceneVisible;buildCamera.enabled=sceneVisible;
+            bool sceneVisible=!libraryOpen&&!settingsOpen&&!helpOpen;
+            if(showcase&&autoOrbit&&!reducedMotion)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
+            referenceCamera.enabled=sceneVisible&&!showcase;buildCamera.enabled=sceneVisible;
+            if(showcase)buildRect=new Rect(16,78,w-32,h-146);
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
-            if(sceneVisible)UpdateMarkerCache();
+            if(sceneVisible&&!showcase)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
-                if(Input.touchCount>=2&&!settingsOpen&&!libraryOpen){
+                if(Input.touchCount>=2&&!settingsOpen&&!libraryOpen&&!helpOpen){
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
                     if(pinching&&previousPinch>0)zoom=Mathf.Clamp(zoom*previousPinch/Mathf.Max(d,1),2.5f,8f);
                     previousPinch=d;pinching=true;dragging=false;
@@ -403,8 +429,12 @@ namespace Brickora
         {
             c.rect=new Rect((uiOrigin.x+r.x*uiScale)/Screen.width,1-(uiOrigin.y+r.yMax*uiScale)/Screen.height,r.width*uiScale/Screen.width,r.height*uiScale/Screen.height);
             c.orthographicSize=zoom*Mathf.Max(1,1.05f/(r.width/Mathf.Max(r.height,1)));
-            var center=origin+new Vector3(3,1.2f,3);
-            c.transform.position=center+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-13);
+            var center=origin+new Vector3(3,modelCenterHeight,3);
+            if(showcase&&c==buildCamera){
+                var model=game.Bricks;float x0=model.Min(b=>b.X),x1=model.Max(b=>b.X+b.W),z0=model.Min(b=>b.Z),z1=model.Max(b=>b.Z+b.D);
+                center=new Vector3((x0+x1)*.5f,model.Max(b=>b.Top)*LayerHeight*.5f,(z0+z1)*.5f);
+            }
+            c.transform.position=center+Quaternion.Euler(pitch,yaw+(showcase?showcaseYaw:0),0)*new Vector3(0,0,-13);
             c.transform.LookAt(center);
         }
         Vector2 Project(Brick b)
@@ -434,13 +464,15 @@ namespace Brickora
         }
         void HandlePointer(Event e)
         {
-            if(pinching||libraryOpen||settingsOpen)return;
-            bool over=buildRect.Contains(e.mousePosition)||referenceRect.Contains(e.mousePosition);
+            if(pinching||libraryOpen||settingsOpen||helpOpen)return;
+            bool over=buildRect.Contains(e.mousePosition)||(!showcase&&referenceRect.Contains(e.mousePosition));
+            // Leave camera/layer controls to GUI buttons rather than capturing their pointer events.
+            if(!showcase&&(ReferenceControls().Contains(e.mousePosition)||BuildControls().Contains(e.mousePosition)||(completed&&e.mousePosition.y>=buildRect.yMax-57)))over=false;
             if(e.type==EventType.ScrollWheel&&over){zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.Use();}
             if(e.type==EventType.MouseDown&&over&&e.button==0){dragging=true;moved=false;startPointer=lastPointer=e.mousePosition;e.Use();}
             if(e.type==EventType.MouseDrag&&dragging){var d=e.mousePosition-lastPointer;lastPointer=e.mousePosition;
                 if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
-                if(moved){yaw+=d.x*.65f;pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
+                if(moved){autoOrbit=false;yaw+=d.x*.65f;pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
                 if(!moved&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
@@ -477,14 +509,19 @@ namespace Brickora
             panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
         }
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
+        Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
+        Rect BuildControls()=>new Rect(buildRect.x+5,buildRect.y+24,Mathf.Min(buildRect.width-10,140),30);
         void OnGUI()
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
+            if(helpOpen){DrawHelp(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(settingsOpen){DrawSettings(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(libraryOpen){DrawLibrary(w,h);GUI.matrix=Matrix4x4.identity;return;}
             HandlePointer(Event.current);
-            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,4,w-265,32),"Brickora",title);
+            if(showcase){DrawShowcase(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,4,w-335,32),"Brickora",title);
+            if(Btn(new Rect(w-326,5,60,31),"Help",true,secondary)){helpOpen=true;dragging=false;}
             if(Btn(new Rect(w-258,5,94,31),"Settings",true,secondary)){settingsOpen=true;dragging=false;}
             if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+levels.Length)){libraryOpen=true;dragging=false;}
             GUI.Label(new Rect(16,34,w-32,23),$"LEVEL {level+1}   •   {game.Puzzle.Name}   •   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
@@ -492,6 +529,12 @@ namespace Brickora
             GUI.DrawTexture(new Rect(16,60,(w-32)*game.Bricks.Count/(float)game.Puzzle.Target.Count,4),progressTex);
             GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
             GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
+            var layerControls=ReferenceControls();float unit=layerControls.width/3;
+            if(Btn(new Rect(layerControls.x,layerControls.y,unit-2,30),"Layer -",referenceLayer>0))SetReferenceLayer(referenceLayer-1);
+            if(Btn(new Rect(layerControls.x+unit,layerControls.y,unit-2,30),"All",referenceLayer<maxReferenceLayer))SetReferenceLayer(maxReferenceLayer);
+            if(Btn(new Rect(layerControls.x+2*unit,layerControls.y,unit-2,30),"Layer +",referenceLayer<maxReferenceLayer))SetReferenceLayer(referenceLayer+1);
+            var controls=BuildControls();if(Btn(new Rect(controls.x,controls.y,controls.width*.5f-2,30),"Reset view"))ResetView();
+            if(Btn(new Rect(controls.center.x,controls.y,controls.width*.5f,30),"Hint",!completed))ShowHint();
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){Vector2 p=candidate.point;GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
             if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
             GUI.Box(new Rect(0,h-151,w,151),"",panel);
@@ -514,12 +557,33 @@ namespace Brickora
             if(Btn(new Rect(8+bw*6,h-50,bw-3,39),"Zoom -"))zoom=Mathf.Min(8f,zoom+.5f);
             if(Btn(new Rect(8+bw*7,h-50,bw-3,39),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             if(completed){
-                var r=new Rect(buildRect.center.x-105,buildRect.yMax-57,210,45);
-                if(Btn(r,level+1<levels.Length?"Next level":"Collection",true,selectedButton)){if(level+1<levels.Length)LoadLevel(level+1);else libraryOpen=true;}
+                float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
+                var r=new Rect(buildRect.center.x-actionWidth-3,buildRect.yMax-57,actionWidth,45);
+                if(Btn(r,"View model",true,secondary)){showcase=true;autoOrbit=!reducedMotion;dragging=false;}
+                if(Btn(new Rect(r.xMax+6,r.y,actionWidth,r.height),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else libraryOpen=true;}
                 if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
                 if(!reducedMotion)DrawCelebration();
             }
             GUI.matrix=Matrix4x4.identity;
+        }
+        void DrawHelp(float w,float h)
+        {
+            GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-48,40),"How to build",title);
+            float width=Mathf.Min(620,w-48),x=(w-width)*.5f;
+            string[] steps={"1. Look at the reference model. Drag to rotate both views.","2. Pick a brick from the tray. Rotate if needed.","3. Tap a blue connection marker to preview the placement.","4. Tap Place to snap the brick in. Listen for the click.","5. Use Undo or Remove to fix mistakes. Hint is optional."};
+            for(int i=0;i<steps.Length;i++)GUI.Label(new Rect(x,76+i*56,width,48),steps[i],leftNote);
+            GUI.Label(new Rect(x,365,width,30),"Build at your own pace. No timer and no lives.",note);
+            if(Btn(new Rect(x,h-70,width,48),"Let's build",true,primary)){helpOpen=false;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);PlayerPrefs.Save();}
+        }
+        void DrawShowcase(float w,float h)
+        {
+            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,5,w-32,32),game.Puzzle.Name,title);
+            GUI.Label(new Rect(16,36,w-32,24),"MODEL COMPLETE  •  Drag to explore",note);
+            GUI.Box(new Rect(0,h-62,w,62),"",panel);float width=(w-30)/4;
+            if(Btn(new Rect(9,h-51,width-4,41),"Back")){showcase=false;autoOrbit=false;showcaseYaw=0;}
+            if(Btn(new Rect(9+width,h-51,width-4,41),autoOrbit?"Pause":"Orbit",!reducedMotion)){autoOrbit=!autoOrbit;}
+            if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view"))ResetView();
+            if(Btn(new Rect(9+3*width,h-51,width-4,41),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else{showcase=false;libraryOpen=true;}}
         }
         void DrawCelebration()
         {
