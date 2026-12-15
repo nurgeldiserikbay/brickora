@@ -75,3 +75,23 @@ foreach(var b in dense.Target) {
 Check(stress.Complete&&stress.Bricks.Count==216,"216-brick dense assembly and candidate stress");
 Check(AssemblySave.TryDecode(AssemblySave.Encode(stress.Bricks),dense,out var denseDecoded)&&denseDecoded.Length==216,"dense assembly save round trip");
 Console.WriteLine("Dense core workload elapsed ms: "+watch.ElapsedMilliseconds+" (diagnostic only; not a rendering benchmark)");
+
+foreach(var puzzle in Levels.All){
+    var guided=new Assembly(puzzle);
+    for(int i=0;i<puzzle.Target.Count;i++){
+        if(!AssemblyHint.TryNext(guided,out var next)||!guided.Place(next))throw new Exception("Hint path failed: "+puzzle.Name);
+    }
+    Check(guided.Complete&&!AssemblyHint.TryNext(guided,out _),"hint path completes "+puzzle.Name);
+}
+var hintGame=new Assembly(p);
+Check(hintGame.Place(new Brick(first.Part,0,0,0)),"translated hint base");
+Check(AssemblyHint.TryNext(hintGame,out var translatedHint)&&hintGame.Place(translatedHint),"hint follows translated base");
+Check(AssemblyHint.TryNext(hintGame,out var finalHint)&&hintGame.Place(finalHint)&&hintGame.Complete,"translated hint completes");
+var wrong=new Assembly(p);
+Check(wrong.Place(new Brick(p.Target[2].Part,0,0,0))&&!AssemblyHint.TryNext(wrong,out _),"hint refuses incompatible partial build");
+var rotatedPuzzle=Levels.All[2];
+var rotatedTarget=rotatedPuzzle.Target.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)).ToArray();
+int rx=rotatedTarget.Min(b=>b.X),rz=rotatedTarget.Min(b=>b.Z);
+var rotatedGame=new Assembly(rotatedPuzzle);
+foreach(var b in rotatedTarget.Take(5))Check(rotatedGame.Place(new Brick(b.Part,b.X-rx,b.Y,b.Z-rz,b.Turn)),"rotated partial fixture");
+Check(AssemblyHint.TryNext(rotatedGame,out var rotatedHint)&&rotatedGame.Place(rotatedHint)&&rotatedGame.Complete,"hint completes rotated model");
