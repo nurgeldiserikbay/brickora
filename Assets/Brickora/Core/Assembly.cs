@@ -65,7 +65,7 @@ namespace Brickora.Core
         public int Remaining(Part p) => supply.TryGetValue(p, out var n) ? n-bricks.Count(b=>b.Part.Equals(p)) : 0;
         public bool CanPlace(Brick b)
         {
-            if (Remaining(b.Part)<=0 || b.X<0 || b.Z<0 || b.Y<0 || b.X+b.W>Size || b.Z+b.D>Size || b.Top>MaxHeight) return false;
+            if (Remaining(b.Part)<=0 || b.X<0 || b.Z<0 || b.Y<0 || b.X>Size-b.W || b.Z>Size-b.D || b.Y>MaxHeight-b.Part.Height) return false;
             // Vertical insertion must be clear all the way down, not merely at the final position.
             if (bricks.Any(a=>a.OverlapXZ(b) && a.Top>b.Y)) return false;
             return b.Y==0 || bricks.Any(a=>a.Top==b.Y && a.OverlapXZ(b));
@@ -95,6 +95,13 @@ namespace Brickora.Core
         public void Reset() { if(bricks.Count==0) return; Checkpoint(); bricks.Clear(); }
         public bool Undo() { if(!CanUndo) return false; redo.Push(bricks.ToArray()); Restore(undo.Pop()); return true; }
         public bool Redo() { if(!CanRedo) return false; undo.Push(bricks.ToArray()); Restore(redo.Pop()); return true; }
+        public bool TryRestore(IEnumerable<Brick> snapshot)
+        {
+            if(snapshot==null) return false;
+            var staged=new Assembly(Puzzle);
+            foreach(var b in snapshot) if(!staged.Place(b)) return false;
+            Restore(staged.bricks.ToArray()); undo.Clear(); redo.Clear(); return true;
+        }
         void Restore(Brick[] snapshot) { bricks.Clear(); bricks.AddRange(snapshot); }
         public bool Complete => Equivalent(bricks, Puzzle.Target);
         // Relative geometry is invariant to a whole-model translation and quarter-turn about Y.
@@ -121,7 +128,12 @@ namespace Brickora.Core
             new Puzzle("Little Duck", B(Shape.Wide,Ink.Yellow,2,0,1), B(Shape.Square,Ink.Yellow,2,3,1), B(Shape.Two,Ink.Orange,2,3,3,1), B(Shape.One,Ink.Black,2,6,2)),
             new Puzzle("Garden Arch", B(Shape.One,Ink.Green,1,0,2),B(Shape.One,Ink.Green,4,0,2), B(Shape.One,Ink.White,1,3,2),B(Shape.One,Ink.White,4,3,2),B(Shape.Four,Ink.Red,1,6,2,1), B(Shape.PlateTwo,Ink.Yellow,2,9,2,1)),
             new Puzzle("Rocket", B(Shape.Wide,Ink.Blue,2,0,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.Square,Ink.White,2,6,2),B(Shape.PlateSquare,Ink.Red,2,9,2),B(Shape.One,Ink.Orange,2,10,2),B(Shape.One,Ink.Yellow,3,10,3)),
-            new Puzzle("Color Castle", B(Shape.Wide,Ink.Green,1,0,1),B(Shape.Wide,Ink.Green,3,0,1),B(Shape.Two,Ink.Blue,1,3,1),B(Shape.Two,Ink.Blue,4,3,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.Four,Ink.Red,1,6,2,1),B(Shape.One,Ink.Yellow,1,9,2),B(Shape.One,Ink.Yellow,4,9,2))
+            new Puzzle("Color Castle", B(Shape.Wide,Ink.Green,1,0,1),B(Shape.Wide,Ink.Green,3,0,1),B(Shape.Two,Ink.Blue,1,3,1),B(Shape.Two,Ink.Blue,4,3,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.Four,Ink.Red,1,6,2,1),B(Shape.One,Ink.Yellow,1,9,2),B(Shape.One,Ink.Yellow,4,9,2)),
+            new Puzzle("Rainbow Steps", B(Shape.Four,Ink.Blue,1,0,2,1),B(Shape.Three,Ink.Green,1,3,2,1),B(Shape.Two,Ink.Yellow,1,6,2,1),B(Shape.One,Ink.Red,1,9,2)),
+            new Puzzle("Flower Pot", B(Shape.Square,Ink.Orange,2,0,2),B(Shape.Square,Ink.Orange,2,3,2),B(Shape.One,Ink.Green,2,6,2),B(Shape.One,Ink.Green,2,9,2),B(Shape.Four,Ink.Red,1,12,2,1),B(Shape.One,Ink.Yellow,2,15,2)),
+            new Puzzle("Little House", B(Shape.Wide,Ink.Green,2,0,1),B(Shape.Wide,Ink.White,2,3,1),B(Shape.Wide,Ink.White,2,6,1),B(Shape.Wide,Ink.Red,2,9,1),B(Shape.Two,Ink.Red,2,12,2,1),B(Shape.One,Ink.Black,3,12,1)),
+            new Puzzle("Robot", B(Shape.One,Ink.Blue,2,0,2),B(Shape.One,Ink.Blue,3,0,2),B(Shape.Two,Ink.White,2,3,2,1),B(Shape.Four,Ink.White,1,6,2,1),B(Shape.One,Ink.Red,1,9,2),B(Shape.One,Ink.Red,4,9,2),B(Shape.Two,Ink.Yellow,2,9,2,1),B(Shape.Two,Ink.Black,2,12,2,1)),
+            new Puzzle("Bridge", B(Shape.Square,Ink.Blue,0,0,2),B(Shape.Square,Ink.Blue,4,0,2),B(Shape.Square,Ink.White,0,3,2),B(Shape.Square,Ink.White,4,3,2),B(Shape.Four,Ink.Orange,0,6,2,1),B(Shape.Four,Ink.Orange,2,6,3,1),B(Shape.Square,Ink.Yellow,2,9,2))
         };
     }
 }
