@@ -26,4 +26,4 @@ Prototype 20 brick types and 3–5 puzzles with premium visuals, usable snapping
 Single repository for Unity project, source assets, tools, documentation and CI. Proposed package ID: com.thelightcome.brickora.
 
 ## Status
-Product concept only. Implementation, detailed architecture, asset production, device validation and store clearance are pending.
+Initial Unity source prototype and engine checks are committed. Five basic puzzles, discrete assembly rules, synchronized cameras, procedural brick shells, placeholder audio, undo/redo and local unlocks are implemented in source. Unity compilation and device validation have not yet been performed. See [prototype setup and limitations](docs/PROTOTYPE.md).
