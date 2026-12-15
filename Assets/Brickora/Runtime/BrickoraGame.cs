@@ -52,6 +52,7 @@ namespace Brickora
         Part[] trayParts=Array.Empty<Part>();
         int unlocked;
         bool libraryOpen, settingsOpen, reducedMotion;
+        bool homeOpen=true, collectionOnly;
         bool helpOpen, showcase, autoOrbit;
         int referenceLayer=Assembly.MaxHeight;
         int maxReferenceLayer;
@@ -127,7 +128,7 @@ namespace Brickora
             volume=Mathf.Clamp01(PlayerPrefs.GetFloat("Brickora.Volume",.65f));
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
             LoadLevel(Mathf.Clamp(PlayerPrefs.GetInt("Brickora.ActiveLevel",unlocked),0,unlocked));
-            helpOpen=PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0;
+            helpOpen=false;
         }
 
         static Puzzle[] LoadCatalog()
@@ -417,7 +418,7 @@ namespace Brickora
             bool portrait=w<h;
             if(portrait){referenceRect=new Rect(12,78,w-24,(h-230)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-152-referenceRect.yMax-8);}
             else{referenceRect=new Rect(16,78,(w-44)*.42f,h-230);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,h-230);}
-            bool sceneVisible=!libraryOpen&&!settingsOpen&&!helpOpen;
+            bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(showcase&&autoOrbit&&!reducedMotion)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
             referenceCamera.enabled=sceneVisible&&!showcase;buildCamera.enabled=sceneVisible;
             if(showcase)buildRect=new Rect(16,78,w-32,h-146);
@@ -425,7 +426,7 @@ namespace Brickora
             if(sceneVisible&&!showcase)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
-                if(Input.touchCount>=2&&!settingsOpen&&!libraryOpen&&!helpOpen){
+                if(Input.touchCount>=2&&sceneVisible){
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
                     if(pinching&&previousPinch>0)zoom=Mathf.Clamp(zoom*previousPinch/Mathf.Max(d,1),2.5f,8f);
                     previousPinch=d;pinching=true;dragging=false;
@@ -471,7 +472,7 @@ namespace Brickora
         }
         void HandlePointer(Event e)
         {
-            if(pinching||libraryOpen||settingsOpen||helpOpen)return;
+            if(pinching||homeOpen||libraryOpen||settingsOpen||helpOpen)return;
             bool over=buildRect.Contains(e.mousePosition)||(!showcase&&referenceRect.Contains(e.mousePosition));
             // Leave camera/layer controls to GUI buttons rather than capturing their pointer events.
             if(!showcase&&(ReferenceControls().Contains(e.mousePosition)||BuildControls().Contains(e.mousePosition)||(completed&&e.mousePosition.y>=buildRect.yMax-57)))over=false;
@@ -525,12 +526,13 @@ namespace Brickora
             if(helpOpen){DrawHelp(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(settingsOpen){DrawSettings(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(libraryOpen){DrawLibrary(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(homeOpen){DrawHome(w,h);GUI.matrix=Matrix4x4.identity;return;}
             HandlePointer(Event.current);
             if(showcase){DrawShowcase(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,4,w-335,32),"Brickora",title);
+            GUI.Box(new Rect(0,0,w,66),"",panel);if(Btn(new Rect(12,5,100,32),"Home",true,secondary)){homeOpen=true;dragging=false;}
             if(Btn(new Rect(w-326,5,60,31),"Help",true,secondary)){helpOpen=true;dragging=false;}
             if(Btn(new Rect(w-258,5,94,31),"Settings",true,secondary)){settingsOpen=true;dragging=false;}
-            if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+levels.Length)){libraryOpen=true;dragging=false;}
+            if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+levels.Length)){collectionOnly=false;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;}
             GUI.Label(new Rect(16,34,w-32,23),$"LEVEL {level+1}   •   {game.Puzzle.Name}   •   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
             GUI.DrawTexture(new Rect(16,60,w-32,4),trackTex);
             GUI.DrawTexture(new Rect(16,60,(w-32)*game.Bricks.Count/(float)game.Puzzle.Target.Count,4),progressTex);
@@ -572,6 +574,33 @@ namespace Brickora
                 if(!reducedMotion)DrawCelebration();
             }
             GUI.matrix=Matrix4x4.identity;
+        }
+        void EnterBuild()
+        {
+            homeOpen=false;libraryOpen=false;dragging=false;
+            helpOpen=PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0;
+        }
+        void OpenLibrary(bool collectedOnly)
+        {
+            collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;
+        }
+        void DrawHome(float w,float h)
+        {
+            GUI.Box(new Rect(0,0,w,h),"",panel);
+            float width=Mathf.Min(460,w-40),x=(w-width)*.5f;
+            float y=Mathf.Max(20,(h-460)*.5f);
+            GUI.Label(new Rect(x,y,width,45),"BRICKORA",title);
+            GUI.Label(new Rect(x,y+49,width,30),"Build something beautiful.",leftNote);
+            GUI.Box(new Rect(x,y+94,width,100),"",secondary);
+            GUI.Label(new Rect(x+16,y+104,width-32,28),game.Puzzle.Name,leftNote);
+            GUI.Label(new Rect(x+16,y+138,width-32,22),$"{game.Bricks.Count} / {game.Puzzle.Target.Count} bricks  •  Level {level+1}",smallNote);
+            GUI.DrawTexture(new Rect(x+16,y+174,width-32,5),trackTex);
+            GUI.DrawTexture(new Rect(x+16,y+174,(width-32)*game.Bricks.Count/game.Puzzle.Target.Count,5),progressTex);
+            if(Btn(new Rect(x,y+210,width,58),completed?"View build":"Continue building",true,primary))EnterBuild();
+            if(Btn(new Rect(x,y+280,width,52),"Explore levels"))OpenLibrary(false);
+            if(Btn(new Rect(x,y+344,width,52),$"Collection  {CompletedCount}/{levels.Length}"))OpenLibrary(true);
+            if(Btn(new Rect(x,y+408,(width-10)*.5f,44),"Settings",true,secondary))settingsOpen=true;
+            if(Btn(new Rect(x+(width+10)*.5f,y+408,(width-10)*.5f,44),"How to play",true,secondary))helpOpen=true;
         }
         void DrawHelp(float w,float h)
         {
@@ -625,16 +654,19 @@ namespace Brickora
         void DrawLibrary(float w,float h)
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);
-            GUI.Label(new Rect(20,8,w-180,40),"Your collection",title);
+            GUI.Label(new Rect(20,8,w-180,40),collectionOnly?"Your collection":"Explore levels",title);
             if(Btn(new Rect(w-120,10,100,36),"Back"))libraryOpen=false;
             GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+levels.Length+" models collected",note);
-            int cols=w<650?2:3;float cell=(w-52)/cols;float row=82;
-            libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(levels.Length/(float)cols)*row)));
-            for(int i=0;i<levels.Length;i++){
+            var indices=Enumerable.Range(0,levels.Length).Where(i=>!collectionOnly||IsCollected(i)).ToArray();
+            if(indices.Length==0){GUI.Label(new Rect(20,110,w-40,42),"Complete a model to start your collection.",note);return;}
+            int cols=w<650?2:3;float cell=(w-52)/cols;float row=96;
+            libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(indices.Length/(float)cols)*row)));
+            for(int slot=0;slot<indices.Length;slot++){
+                int i=indices[slot];
                 bool open=i<=unlocked;bool collected=IsCollected(i);
-                var box=new Rect((i%cols)*cell+3,(i/cols)*row+3,cell-9,row-8);
+                var box=new Rect((slot%cols)*cell+3,(slot/cols)*row+3,cell-9,row-8);
                 string label=(i+1)+". "+levels[i].Name+"\n"+(collected?"Collected":open?"Available":"Locked");
-                if(Btn(box,label,open,collected?selectedButton:button)){LoadLevel(i);break;}
+                if(Btn(box,label,open,collected?selectedButton:button)){LoadLevel(i);EnterBuild();break;}
             }
             GUI.EndScrollView();
         }
