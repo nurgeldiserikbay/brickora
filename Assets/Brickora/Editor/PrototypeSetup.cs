@@ -14,6 +14,7 @@ namespace Brickora.Editor
         public static void Create()
         {
             if(EditorApplication.isPlaying) return;
+            EnsureMaterial();
             if(File.Exists(ScenePath)){
                 if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(ScenePath);
                 return;
@@ -34,6 +35,17 @@ namespace Brickora.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             AssetDatabase.SaveAssets();
             Debug.Log("Brickora scene ready. Press Play.");
+        }
+        static void EnsureMaterial()
+        {
+            const string folder="Assets/Brickora/Resources";
+            const string path=folder+"/BrickoraPlastic.mat";
+            if(AssetDatabase.LoadAssetAtPath<Material>(path)!=null)return;
+            Directory.CreateDirectory(folder);AssetDatabase.Refresh();
+            var shader=Shader.Find("Standard");
+            if(shader==null)throw new System.InvalidOperationException("Built-in Standard shader not available.");
+            var material=new Material(shader){name="BrickoraPlastic",enableInstancing=true};
+            AssetDatabase.CreateAsset(material,path);AssetDatabase.SaveAssets();
         }
     }
 }
