@@ -71,8 +71,16 @@ namespace Brickora
             var m=new Mesh{name="Rounded shell"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
         }
         static Mesh Tube(float outer,float inner,float height,int segments)
-            =>Lathe(new[]{new Vector2(inner,0),new Vector2(outer,0),new Vector2(outer,height),
-                new Vector2(inner,height),new Vector2(inner,0)},segments);
+            {
+            // Molded lead-in lip on both sides of the open clutch tube.
+            // Preserve the existing outer envelope and minimum bore.
+            float bevel=Mathf.Min(.012f,Mathf.Min((outer-inner)*.24f,height*.2f));
+            return Lathe(new[]{
+                new Vector2(inner+bevel,0),new Vector2(outer-bevel,0),
+                new Vector2(outer,bevel),new Vector2(outer,height),
+                new Vector2(inner,height),new Vector2(inner,bevel),
+                new Vector2(inner+bevel,0)},segments);
+        }
         static Mesh Lathe(Vector2[] profile,int segments)
         {
             var vertices=new List<Vector3>();var normals=new List<Vector3>();var tris=new List<int>();
