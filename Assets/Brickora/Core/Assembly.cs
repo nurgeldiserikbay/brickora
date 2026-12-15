@@ -4,16 +4,23 @@ using System.Linq;
 
 namespace Brickora.Core
 {
-    public enum Shape { One, Two, Three, Four, Square, Wide, PlateTwo, PlateSquare }
+    public enum Shape { One, Two, Three, Four, Square, Wide, PlateTwo, PlateSquare, Five, Six, WideFour, WideFive, WideSix, SquareThree, WideThreeFour, PlateOne, PlateThree, PlateFour, PlateWide, PlateLong }
     public enum Ink { Red, Blue, Yellow, Green, White, Orange, Purple, Black }
     public readonly struct Part : IEquatable<Part>
     {
         public readonly Shape Shape;
         public readonly Ink Ink;
         public Part(Shape shape, Ink ink) { Shape = shape; Ink = ink; }
-        public int Width => Shape == Shape.Square || Shape == Shape.Wide || Shape == Shape.PlateSquare ? 2 : 1;
-        public int Depth => Shape == Shape.One ? 1 : Shape == Shape.Three || Shape == Shape.Wide ? 3 : Shape == Shape.Four ? 4 : 2;
-        public int Height => Shape == Shape.PlateTwo || Shape == Shape.PlateSquare ? 1 : 3;
+        public int Width => Shape switch {
+            Shape.Square or Shape.Wide or Shape.PlateSquare or Shape.WideFour or Shape.WideFive or Shape.WideSix or Shape.PlateWide or Shape.PlateLong => 2,
+            Shape.SquareThree or Shape.WideThreeFour => 3, _ => 1 };
+        public int Depth => Shape switch {
+            Shape.One or Shape.PlateOne => 1,
+            Shape.Three or Shape.Wide or Shape.SquareThree or Shape.PlateThree or Shape.PlateWide => 3,
+            Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong => 4,
+            Shape.Five or Shape.WideFive => 5, Shape.Six or Shape.WideSix => 6, _ => 2 };
+        public int Height => Shape switch {
+            Shape.PlateTwo or Shape.PlateSquare or Shape.PlateOne or Shape.PlateThree or Shape.PlateFour or Shape.PlateWide or Shape.PlateLong => 1, _ => 3 };
         public bool Equals(Part other) => Shape == other.Shape && Ink == other.Ink;
         public override bool Equals(object obj) => obj is Part p && Equals(p);
         public override int GetHashCode() => ((int)Shape * 397) ^ (int)Ink;
@@ -133,7 +140,27 @@ namespace Brickora.Core
             new Puzzle("Flower Pot", B(Shape.Square,Ink.Orange,2,0,2),B(Shape.Square,Ink.Orange,2,3,2),B(Shape.One,Ink.Green,2,6,2),B(Shape.One,Ink.Green,2,9,2),B(Shape.Four,Ink.Red,1,12,2,1),B(Shape.One,Ink.Yellow,2,15,2)),
             new Puzzle("Little House", B(Shape.Wide,Ink.Green,2,0,1),B(Shape.Wide,Ink.White,2,3,1),B(Shape.Wide,Ink.White,2,6,1),B(Shape.Wide,Ink.Red,2,9,1),B(Shape.Two,Ink.Red,2,12,2,1),B(Shape.One,Ink.Black,3,12,1)),
             new Puzzle("Robot", B(Shape.One,Ink.Blue,2,0,2),B(Shape.One,Ink.Blue,3,0,2),B(Shape.Two,Ink.White,2,3,2,1),B(Shape.Four,Ink.White,1,6,2,1),B(Shape.One,Ink.Red,1,9,2),B(Shape.One,Ink.Red,4,9,2),B(Shape.Two,Ink.Yellow,2,9,2,1),B(Shape.Two,Ink.Black,2,12,2,1)),
-            new Puzzle("Bridge", B(Shape.Square,Ink.Blue,0,0,2),B(Shape.Square,Ink.Blue,4,0,2),B(Shape.Square,Ink.White,0,3,2),B(Shape.Square,Ink.White,4,3,2),B(Shape.Four,Ink.Orange,0,6,2,1),B(Shape.Four,Ink.Orange,2,6,3,1),B(Shape.Square,Ink.Yellow,2,9,2))
+            new Puzzle("Bridge", B(Shape.Square,Ink.Blue,0,0,2),B(Shape.Square,Ink.Blue,4,0,2),B(Shape.Square,Ink.White,0,3,2),B(Shape.Square,Ink.White,4,3,2),B(Shape.Four,Ink.Orange,0,6,2,1),B(Shape.Four,Ink.Orange,2,6,3,1),B(Shape.Square,Ink.Yellow,2,9,2)),
+            new Puzzle("Mini Train", B(Shape.WideFour,Ink.Blue,2,0,1),B(Shape.Wide,Ink.Red,2,3,1),B(Shape.Square,Ink.White,2,6,1),B(Shape.One,Ink.Black,2,6,3),B(Shape.One,Ink.Yellow,2,9,1)),
+            new Puzzle("Sailboat", B(Shape.WideFive,Ink.Blue,2,0,0),B(Shape.PlateLong,Ink.White,2,3,0),B(Shape.Four,Ink.White,2,4,0),B(Shape.Three,Ink.Red,2,7,0),B(Shape.Two,Ink.Red,2,10,0),B(Shape.One,Ink.Yellow,2,13,0)),
+            new Puzzle("Beach Chair", B(Shape.WideFour,Ink.Orange,1,0,1,1),B(Shape.PlateLong,Ink.White,1,3,1,1),B(Shape.Two,Ink.Blue,1,4,1,1),B(Shape.Two,Ink.Blue,1,7,1,1),B(Shape.Two,Ink.Blue,1,10,1,1)),
+            new Puzzle("Piano", B(Shape.WideFour,Ink.Black,1,0,2,1),B(Shape.PlateFour,Ink.White,1,3,2,1),B(Shape.PlateFour,Ink.Black,1,3,3,1),B(Shape.PlateOne,Ink.Black,2,4,2),B(Shape.PlateOne,Ink.Black,4,4,2)),
+            new Puzzle("Toy Truck", B(Shape.WideFive,Ink.Blue,2,0,0),B(Shape.Wide,Ink.Red,2,3,0),B(Shape.Square,Ink.Yellow,2,3,3),B(Shape.Square,Ink.White,2,6,3),B(Shape.PlateSquare,Ink.Red,2,9,3)),
+            new Puzzle("Lighthouse", B(Shape.SquareThree,Ink.Green,1,0,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.Square,Ink.Red,2,6,2),B(Shape.Square,Ink.White,2,9,2),B(Shape.PlateSquare,Ink.Black,2,12,2),B(Shape.One,Ink.Yellow,2,13,2),B(Shape.One,Ink.Yellow,3,13,3),B(Shape.PlateSquare,Ink.Red,2,16,2)),
+            new Puzzle("Butterfly", B(Shape.WideThreeFour,Ink.Green,1,0,1),B(Shape.PlateLong,Ink.Purple,1,3,1),B(Shape.One,Ink.Yellow,2,4,2),B(Shape.PlateTwo,Ink.Blue,0,4,2,1),B(Shape.PlateTwo,Ink.Blue,2,4,3,1)),
+            new Puzzle("Stone Gate", B(Shape.WideSix,Ink.Green,2,0,0),B(Shape.Square,Ink.White,2,3,0),B(Shape.Square,Ink.White,2,3,4),B(Shape.Square,Ink.White,2,6,0),B(Shape.Square,Ink.White,2,6,4),B(Shape.Six,Ink.Black,2,9,0),B(Shape.PlateWide,Ink.Red,2,12,0),B(Shape.PlateWide,Ink.Red,2,12,3)),
+            new Puzzle("Space Pod", B(Shape.SquareThree,Ink.Blue,1,0,1),B(Shape.Wide,Ink.White,1,3,1),B(Shape.Three,Ink.White,3,3,1),B(Shape.Square,Ink.Red,1,6,1),B(Shape.One,Ink.Black,3,6,2),B(Shape.PlateSquare,Ink.Yellow,1,9,1)),
+            new Puzzle("Pixel Heart", B(Shape.WideFour,Ink.Red,1,0,2,1),B(Shape.WideSix,Ink.Red,0,3,2,1),B(Shape.Wide,Ink.Red,0,6,2,1),B(Shape.Wide,Ink.Red,3,6,2,1),B(Shape.Square,Ink.Red,0,9,2),B(Shape.Square,Ink.Red,4,9,2)),
+            new Puzzle("Pagoda", B(Shape.WideThreeFour,Ink.Green,1,0,1,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.WideFour,Ink.Red,1,6,2,1),B(Shape.Square,Ink.Yellow,2,9,2),B(Shape.PlateLong,Ink.Red,1,12,2,1),B(Shape.One,Ink.Yellow,2,13,2)),
+            new Puzzle("Giraffe", B(Shape.Wide,Ink.Yellow,2,0,1),B(Shape.One,Ink.Orange,2,3,1),B(Shape.One,Ink.Orange,2,3,3),B(Shape.Three,Ink.Yellow,2,6,1),B(Shape.One,Ink.Yellow,2,9,1),B(Shape.One,Ink.Yellow,2,12,1),B(Shape.Two,Ink.Orange,2,15,1,1)),
+            new Puzzle("Caterpillar", B(Shape.WideSix,Ink.Green,2,0,0),B(Shape.Square,Ink.Yellow,2,3,0),B(Shape.Square,Ink.Green,2,3,2),B(Shape.Square,Ink.Yellow,2,3,4),B(Shape.One,Ink.Black,2,6,0),B(Shape.One,Ink.Black,3,6,0)),
+            new Puzzle("Mountain Cabin", B(Shape.WideThreeFour,Ink.Green,1,0,1),B(Shape.Wide,Ink.White,1,3,1),B(Shape.Wide,Ink.White,2,6,1),B(Shape.PlateLong,Ink.Red,1,9,1),B(Shape.PlateLong,Ink.Red,2,10,1),B(Shape.One,Ink.Black,2,11,1)),
+            new Puzzle("Windmill", B(Shape.SquareThree,Ink.Green,1,0,1),B(Shape.Square,Ink.White,2,3,2),B(Shape.Square,Ink.White,2,6,2),B(Shape.Square,Ink.White,2,9,2),B(Shape.Four,Ink.Red,1,12,2,1),B(Shape.One,Ink.Blue,2,15,2)),
+            new Puzzle("Turtle", B(Shape.WideThreeFour,Ink.Green,1,0,1),B(Shape.Wide,Ink.Green,1,3,1),B(Shape.One,Ink.Yellow,3,3,2),B(Shape.PlateSquare,Ink.Green,1,6,2),B(Shape.One,Ink.Black,3,6,2)),
+            new Puzzle("Double Tower", B(Shape.WideSix,Ink.Blue,2,0,0),B(Shape.Square,Ink.White,2,3,0),B(Shape.Square,Ink.White,2,3,4),B(Shape.Square,Ink.Red,2,6,0),B(Shape.Square,Ink.Blue,2,6,4),B(Shape.Square,Ink.White,2,9,0),B(Shape.Square,Ink.White,2,9,4),B(Shape.PlateSquare,Ink.Yellow,2,12,0),B(Shape.PlateSquare,Ink.Yellow,2,12,4)),
+            new Puzzle("Color Mosaic", B(Shape.WideThreeFour,Ink.White,1,0,1),B(Shape.PlateWide,Ink.Red,1,3,1),B(Shape.PlateThree,Ink.Blue,3,3,1),B(Shape.PlateFour,Ink.Yellow,1,4,1),B(Shape.PlateThree,Ink.Green,2,4,1),B(Shape.PlateTwo,Ink.Purple,3,4,1),B(Shape.PlateOne,Ink.Black,3,4,3)),
+            new Puzzle("Garden Pavilion", B(Shape.WideSix,Ink.Green,0,0,2,1),B(Shape.One,Ink.White,0,3,2),B(Shape.One,Ink.White,5,3,2),B(Shape.One,Ink.White,0,6,2),B(Shape.One,Ink.White,5,6,2),B(Shape.Six,Ink.Red,0,9,2,1),B(Shape.PlateFour,Ink.Yellow,1,12,2,1),B(Shape.PlateTwo,Ink.Red,2,13,2,1)),
+            new Puzzle("Grand Castle", B(Shape.WideSix,Ink.Green,0,0,2,1),B(Shape.Square,Ink.White,0,3,2),B(Shape.Square,Ink.White,4,3,2),B(Shape.Square,Ink.White,0,6,2),B(Shape.Square,Ink.White,4,6,2),B(Shape.Six,Ink.Red,0,9,2,1),B(Shape.PlateSquare,Ink.Blue,0,12,2),B(Shape.PlateSquare,Ink.Blue,4,12,2),B(Shape.One,Ink.Yellow,0,13,2),B(Shape.One,Ink.Yellow,5,13,2))
         };
     }
 }
