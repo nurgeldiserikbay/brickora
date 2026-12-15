@@ -11,6 +11,7 @@ namespace Brickora.Core
         public readonly Shape Shape;
         public readonly Ink Ink;
         public Part(Shape shape, Ink ink) { Shape = shape; Ink = ink; }
+        public bool IsValid => Enum.IsDefined(typeof(Shape),Shape) && Enum.IsDefined(typeof(Ink),Ink);
         public int Width => Shape switch {
             Shape.Square or Shape.Wide or Shape.PlateSquare or Shape.WideFour or Shape.WideFive or Shape.WideSix or Shape.PlateWide or Shape.PlateLong => 2,
             Shape.SquareThree or Shape.WideThreeFour => 3, _ => 1 };
@@ -55,75 +56,137 @@ namespace Brickora.Core
 
     public sealed class Assembly
     {
-        public const int Size = 6, MaxHeight = 18;
+        public const int Size = 6, MaxHeight = 18, HistoryLimit = 256;
         readonly List<Brick> bricks = new List<Brick>();
-        readonly Stack<Brick[]> undo = new Stack<Brick[]>(), redo = new Stack<Brick[]>();
+        readonly IReadOnlyList<Brick> view;
+        readonly List<Brick[]> undo = new List<Brick[]>(), redo = new List<Brick[]>();
         readonly Dictionary<Part,int> supply;
+        readonly Dictionary<Part,int> used = new Dictionary<Part,int>();
+        readonly IReadOnlyList<Part> parts;
+        readonly int[,] top = new int[Size,Size];
+        bool completionDirty=true, complete;
         public Puzzle Puzzle { get; }
-        public IReadOnlyList<Brick> Bricks => bricks.AsReadOnly();
-        public IEnumerable<Part> Parts => supply.Keys.OrderBy(p => p.Shape).ThenBy(p => p.Ink);
+        public IReadOnlyList<Brick> Bricks => view;
+        public IEnumerable<Part> Parts => parts;
         public bool CanUndo => undo.Count != 0;
         public bool CanRedo => redo.Count != 0;
         public Assembly(Puzzle puzzle)
         {
             Puzzle = puzzle ?? throw new ArgumentNullException(nameof(puzzle));
             supply = puzzle.Target.GroupBy(b => b.Part).ToDictionary(g => g.Key, g => g.Count());
+            parts=Array.AsReadOnly(supply.Keys.OrderBy(p => p.Shape).ThenBy(p => p.Ink).ToArray());
+            view=bricks.AsReadOnly();
         }
-        public int Remaining(Part p) => supply.TryGetValue(p, out var n) ? n-bricks.Count(b=>b.Part.Equals(p)) : 0;
-        public bool CanPlace(Brick b)
+        public int Remaining(Part p) => supply.TryGetValue(p,out int n) ? n-(used.TryGetValue(p,out int count)?count:0) : 0;
+        static bool InBounds(Brick b) => b.Part.IsValid && b.X>=0 && b.Z>=0 && b.Y>=0 &&
+            b.X<=Size-b.W && b.Z<=Size-b.D && b.Y<=MaxHeight-b.Part.Height;
+
+        // Vertical insertion: the highest occupied surface under the footprint
+        // is the only possible landing height. A lower position is obstructed;
+        // a higher one is unsupported. The board supports height zero.
+        int LandingHeight(Brick b)
         {
-            if (Remaining(b.Part)<=0 || b.X<0 || b.Z<0 || b.Y<0 || b.X>Size-b.W || b.Z>Size-b.D || b.Y>MaxHeight-b.Part.Height) return false;
-            // Vertical insertion must be clear all the way down, not merely at the final position.
-            if (bricks.Any(a=>a.OverlapXZ(b) && a.Top>b.Y)) return false;
-            return b.Y==0 || bricks.Any(a=>a.Top==b.Y && a.OverlapXZ(b));
+            int height=0;
+            for(int x=b.X;x<b.X+b.W;x++)
+                for(int z=b.Z;z<b.Z+b.D;z++)
+                    height=Math.Max(height,top[x,z]);
+            return height;
         }
-        public IEnumerable<Brick> Candidates(Part p, int turn)
+        public bool CanPlace(Brick b) => Remaining(b.Part)>0 && InBounds(b) && LandingHeight(b)==b.Y;
+        public IEnumerable<Brick> Candidates(Part p,int turn)
         {
-            if (Remaining(p)<=0) yield break;
-            var heights = bricks.Select(b=>b.Top).Append(0).Distinct().OrderBy(y=>y).ToArray();
-            foreach (var y in heights)
-                for(int z=0;z<Size;z++)
-                    for(int x=0;x<Size;x++)
-                    {
-                        var b=new Brick(p,x,y,z,turn);
-                        if(CanPlace(b)) yield return b;
-                    }
+            if(Remaining(p)<=0||!p.IsValid)return Array.Empty<Brick>();
+            var footprint=new Brick(p,0,0,0,turn);
+            var result=new List<Brick>();
+            for(int z=0;z<=Size-footprint.D;z++)
+                for(int x=0;x<=Size-footprint.W;x++){
+                    int y=LandingHeight(new Brick(p,x,0,z,turn));
+                    if(y<=MaxHeight-p.Height)result.Add(new Brick(p,x,y,z,turn));
+                }
+            // Preserve the original deterministic height / z / x ordering.
+            return result.OrderBy(b=>b.Y).ThenBy(b=>b.Z).ThenBy(b=>b.X).ToArray();
         }
-        void Checkpoint() { undo.Push(bricks.ToArray()); redo.Clear(); }
-        public bool Place(Brick b) { if(!CanPlace(b)) return false; Checkpoint(); bricks.Add(b); return true; }
+        void AddUnchecked(Brick b)
+        {
+            bricks.Add(b);
+            used[b.Part]=used.TryGetValue(b.Part,out int count)?count+1:1;
+            for(int x=b.X;x<b.X+b.W;x++)
+                for(int z=b.Z;z<b.Z+b.D;z++)top[x,z]=Math.Max(top[x,z],b.Top);
+            completionDirty=true;
+        }
+        static void Push(List<Brick[]> history,Brick[] snapshot)
+        {
+            if(history.Count>=HistoryLimit)history.RemoveAt(0);
+            history.Add(snapshot);
+        }
+        static Brick[] Pop(List<Brick[]> history)
+        {
+            int last=history.Count-1;var result=history[last];history.RemoveAt(last);return result;
+        }
+        void Checkpoint(){Push(undo,bricks.ToArray());redo.Clear();}
+        public bool Place(Brick b){if(!CanPlace(b))return false;Checkpoint();AddUnchecked(b);return true;}
         public bool CanRemove(int i)
         {
-            if(i<0 || i>=bricks.Count) return false;
+            if(i<0||i>=bricks.Count)return false;
             var b=bricks[i];
-            // Only parts with a clear upward removal path may be detached.
-            return !bricks.Where((_,j)=>j!=i).Any(a=>a.OverlapXZ(b) && a.Top>b.Top);
+            // Any higher brick over this footprint blocks upward extraction,
+            // including overhangs that are supported by a different brick.
+            return LandingHeight(b)==b.Top;
         }
-        public bool Remove(int i) { if(!CanRemove(i)) return false; Checkpoint(); bricks.RemoveAt(i); return true; }
-        public void Reset() { if(bricks.Count==0) return; Checkpoint(); bricks.Clear(); }
-        public bool Undo() { if(!CanUndo) return false; redo.Push(bricks.ToArray()); Restore(undo.Pop()); return true; }
-        public bool Redo() { if(!CanRedo) return false; undo.Push(bricks.ToArray()); Restore(redo.Pop()); return true; }
+        public bool Remove(int i){if(!CanRemove(i))return false;Checkpoint();bricks.RemoveAt(i);Reindex();return true;}
+        public void Reset(){if(bricks.Count==0)return;Checkpoint();bricks.Clear();Reindex();}
+        public bool Undo(){if(!CanUndo)return false;Push(redo,bricks.ToArray());Restore(Pop(undo));return true;}
+        public bool Redo(){if(!CanRedo)return false;Push(undo,bricks.ToArray());Restore(Pop(redo));return true;}
         public bool TryRestore(IEnumerable<Brick> snapshot)
         {
-            if(snapshot==null) return false;
+            if(snapshot==null)return false;
             var staged=new Assembly(Puzzle);
-            foreach(var b in snapshot) if(!staged.Place(b)) return false;
-            Restore(staged.bricks.ToArray()); undo.Clear(); redo.Clear(); return true;
+            foreach(var b in snapshot){if(!staged.CanPlace(b))return false;staged.AddUnchecked(b);}
+            Restore(staged.bricks.ToArray());undo.Clear();redo.Clear();return true;
         }
-        void Restore(Brick[] snapshot) { bricks.Clear(); bricks.AddRange(snapshot); }
-        public bool Complete => Equivalent(bricks, Puzzle.Target);
-        // Relative geometry is invariant to a whole-model translation and quarter-turn about Y.
-        public static bool Equivalent(IEnumerable<Brick> actual, IEnumerable<Brick> target)
+        void Restore(Brick[] snapshot){bricks.Clear();bricks.AddRange(snapshot);Reindex();}
+        void Reindex()
         {
-            var a=actual.ToArray(); var t=target.ToArray();
-            if(a.Length!=t.Length || a.Length==0) return false;
-            var key=Key(t);
-            for(int r=0;r<4;r++) { if(Key(a)==key) return true; a=a.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)).ToArray(); }
+            Array.Clear(top,0,top.Length);used.Clear();
+            foreach(var b in bricks){
+                used[b.Part]=used.TryGetValue(b.Part,out int count)?count+1:1;
+                for(int x=b.X;x<b.X+b.W;x++)
+                    for(int z=b.Z;z<b.Z+b.D;z++)top[x,z]=Math.Max(top[x,z],b.Top);
+            }
+            completionDirty=true;
+        }
+        public bool Complete
+        {
+            get
+            {
+                if(completionDirty){complete=bricks.Count==Puzzle.Target.Count&&Equivalent(bricks,Puzzle.Target);completionDirty=false;}
+                return complete;
+            }
+        }
+        // Compare a multiset of exact part identities and normalized coordinates.
+        // Long arithmetic keeps translation/rotation safe even for external coordinates.
+        public static bool Equivalent(IEnumerable<Brick> actual,IEnumerable<Brick> target)
+        {
+            if(actual==null||target==null)return false;
+            var a=actual.ToArray();var t=target.ToArray();
+            if(a.Length!=t.Length||a.Length==0||a.Any(b=>!b.Part.IsValid)||t.Any(b=>!b.Part.IsValid))return false;
+            var key=Key(t,0);
+            for(int rotation=0;rotation<4;rotation++)if(Key(a,rotation).SequenceEqual(key))return true;
             return false;
         }
-        static string Key(Brick[] set)
+        static (int shape,int ink,long x,int y,long z,int turn)[] Key(Brick[] set,int rotation)
         {
-            var x=set.Min(b=>b.X); var z=set.Min(b=>b.Z);
-            return string.Join(";",set.Select(b=>$"{(int)b.Part.Shape},{(int)b.Part.Ink},{b.X-x},{b.Y},{b.Z-z},{b.Turn}").OrderBy(s=>s,StringComparer.Ordinal));
+            var entries=new (int shape,int ink,long x,int y,long z,int turn)[set.Length];
+            long minX=long.MaxValue,minZ=long.MaxValue;
+            for(int i=0;i<set.Length;i++){
+                var b=set[i];long x=b.X,z=b.Z;int w=b.W,d=b.D;
+                for(int r=0;r<rotation;r++){long nx=-z-d;z=x;x=nx;int old=w;w=d;d=old;}
+                minX=Math.Min(minX,x);minZ=Math.Min(minZ,z);
+                int turn=b.Part.Width==b.Part.Depth?0:(b.Turn+rotation)%2;
+                entries[i]=((int)b.Part.Shape,(int)b.Part.Ink,x,b.Y,z,turn);
+            }
+            for(int i=0;i<entries.Length;i++){entries[i].x-=minX;entries[i].z-=minZ;}
+            Array.Sort(entries);return entries;
         }
     }
 
