@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Brickora.Core;
+
+namespace Brickora
+{
+    public sealed class BrickoraGame : MonoBehaviour
+    {
+        const float LayerHeight=.32f, Gap=.026f;
+        static readonly Vector3 ReferenceOrigin=new Vector3(-20,0,0);
+        readonly Dictionary<Ink,Material> materials=new Dictionary<Ink,Material>();
+        readonly Dictionary<Vector3,Mesh> meshes=new Dictionary<Vector3,Mesh>();
+        readonly List<GameObject> placed=new List<GameObject>();
+        Camera referenceCamera, buildCamera;
+        Transform referenceRoot, buildRoot;
+        GameObject ghost;
+        Material boardMaterial, studMaterial, ghostMaterial;
+        Assembly game;
+        Part selected;
+        Brick? preview;
+        Brick[] candidates=Array.Empty<Brick>();
+        int level, turn;
+        float yaw=42, pitch=36, zoom=5.2f, volume=.65f;
+        AudioSource audioSource;
+        AudioClip[] clicks;
+        bool sound=true, haptics=false, dragging, moved, completed, pinching;
+        Vector2 startPointer, lastPointer;
+        float uiScale=1;
+        Rect referenceRect, buildRect;
+        GUIStyle header, title, note, button, selectedButton, marker, panel;
+        Texture2D buttonTex, selectedTex, panelTex, markerTex;
+        int unlocked;
+        float celebrationStart=-10;
+        string message="Choose a brick, then tap a connection.";
+        float previousPinch;
+        Vector2 scroll;
+        readonly Color backdrop=new Color(.91f,.94f,.97f);
+
+        void Awake()
+        {
+            Application.targetFrameRate=60;
+            QualitySettings.antiAliasing=4;
+            QualitySettings.shadowDistance=45;
+            QualitySettings.shadows=ShadowQuality.All;
+            QualitySettings.shadowResolution=ShadowResolution.High;
+            RenderSettings.ambientMode=AmbientMode.Flat;
+            RenderSettings.ambientLight=new Color(.62f,.65f,.71f);
+            RenderSettings.reflectionIntensity=.6f;
+            var light=new GameObject("Soft key").AddComponent<Light>();
+            light.type=LightType.Directional; light.intensity=1.18f; light.color=new Color(1f,.95f,.88f);
+            light.shadows=LightShadows.Soft; light.shadowStrength=.55f;
+            light.transform.rotation=Quaternion.Euler(48,-38,0);
+            var fill=new GameObject("Fill").AddComponent<Light>();
+            fill.type=LightType.Directional; fill.intensity=.42f; fill.color=new Color(.8f,.88f,1f);
+            fill.transform.rotation=Quaternion.Euler(35,145,0);
+            referenceCamera=MakeCamera("Reference camera",0);
+            buildCamera=MakeCamera("Build camera",1);
+            boardMaterial=MakeMaterial(new Color(.78f,.82f,.87f),.32f);
+            studMaterial=MakeMaterial(new Color(.85f,.88f,.92f),.36f);
+            ghostMaterial=MakeMaterial(new Color(.25f,.72f,1f,.38f),.38f);
+            ghostMaterial.SetFloat("_Mode",3);
+            ghostMaterial.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
+            ghostMaterial.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+            ghostMaterial.SetInt("_ZWrite",0);
+            ghostMaterial.DisableKeyword("_ALPHATEST_ON"); ghostMaterial.EnableKeyword("_ALPHABLEND_ON");
+            ghostMaterial.renderQueue=3000;
+            foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=MakeMaterial(Colour(ink),.54f);
+            CreateBoard(ReferenceOrigin); CreateBoard(Vector3.zero);
+            referenceRoot=new GameObject("Reference model").transform; referenceRoot.position=ReferenceOrigin;
+            buildRoot=new GameObject("Player model").transform;
+            audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false;
+            clicks=Enumerable.Range(0,5).Select(MakeClick).ToArray();
+            unlocked=Mathf.Clamp(PlayerPrefs.GetInt("Brickora.Unlocked",0),0,Levels.All.Length-1);
+            sound=PlayerPrefs.GetInt("Brickora.Sound",1)!=0;
+            haptics=PlayerPrefs.GetInt("Brickora.Haptics",0)!=0;
+            LoadLevel(unlocked);
+        }
+
+        Camera MakeCamera(string label,int depth)
+        {
+            var c=new GameObject(label).AddComponent<Camera>();
+            c.clearFlags=CameraClearFlags.SolidColor; c.backgroundColor=backdrop;
+            c.orthographic=true; c.nearClipPlane=.1f; c.farClipPlane=35; c.depth=depth;
+            c.allowMSAA=true;
+            return c;
+        }
+        Material MakeMaterial(Color c,float smooth)
+        {
+            var m=new Material(Shader.Find("Standard")); m.color=c;
+            m.SetFloat("_Metallic",0); m.SetFloat("_Glossiness",smooth); return m;
+        }
+        static Color Colour(Ink ink)
+        {
+            switch(ink){
+                case Ink.Red:return new Color(.83f,.065f,.085f);
+                case Ink.Blue:return new Color(.055f,.32f,.82f);
+                case Ink.Yellow:return new Color(1f,.72f,.055f);
+                case Ink.Green:return new Color(.10f,.59f,.30f);
+                case Ink.White:return new Color(.95f,.95f,.91f);
+                case Ink.Orange:return new Color(1f,.33f,.06f);
+                case Ink.Purple:return new Color(.53f,.22f,.82f);
+                default:return new Color(.075f,.085f,.105f);
+            }
+        }
+        void CreateBoard(Vector3 origin)
+        {
+            var board=new GameObject("Build surface"); board.transform.position=origin;
+            Box(board.transform,new Vector3(3,-.15f,3),new Vector3(6.22f,.27f,6.22f),.07f,boardMaterial);
+            for(int x=0;x<Assembly.Size;x++) for(int z=0;z<Assembly.Size;z++)
+                Stud(board.transform,new Vector3(x+.5f,-.015f,z+.5f),studMaterial,.15f,.045f);
+        }
+        GameObject Box(Transform parent, Vector3 position,Vector3 size,float radius,Material mat)
+        {
+            var g=new GameObject("Beveled shell"); g.transform.SetParent(parent,false); g.transform.localPosition=position;
+            if(!meshes.TryGetValue(size,out var mesh)){mesh=RoundedBox(size,radius);meshes.Add(size,mesh);}
+            g.AddComponent<MeshFilter>().sharedMesh=mesh; g.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            return g;
+        }
+        void Stud(Transform parent,Vector3 pos,Material mat,float radius=.30f,float height=.15f)
+        {
+            var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder); g.name="Stud";
+            g.transform.SetParent(parent,false);g.transform.localPosition=pos+Vector3.up*height*.5f;
+            g.transform.localScale=new Vector3(radius*2,height*.5f,radius*2);
+            g.GetComponent<Renderer>().sharedMaterial=mat;Destroy(g.GetComponent<Collider>());
+        }
+        GameObject MakeBrick(Brick b,Transform parent,bool translucent=false)
+        {
+            var root=new GameObject(b.Part.ToString()); root.transform.SetParent(parent,false);
+            root.transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);
+            float h=b.Part.Height*LayerHeight;
+            var mat=translucent?ghostMaterial:materials[b.Part.Ink];
+            Box(root.transform,new Vector3(b.W*.5f,h*.5f,b.D*.5f),new Vector3(b.W-Gap,h-.014f,b.D-Gap),.038f,mat);
+            for(int x=0;x<b.W;x++)for(int z=0;z<b.D;z++)Stud(root.transform,new Vector3(x+.5f,h-.006f,z+.5f),mat);
+            if(translucent) foreach(var r in root.GetComponentsInChildren<Renderer>()){r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;}
+            return root;
+        }
+        static Mesh RoundedBox(Vector3 size,float radius)
+        {
+            var vertices=new List<Vector3>(); var normals=new List<Vector3>(); var tris=new List<int>();
+            var half=size*.5f; float r=Mathf.Min(radius,Mathf.Min(half.x,Mathf.Min(half.y,half.z))*.8f);
+            var inner=half-Vector3.one*r;
+            Vector3[] n={Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back};
+            Vector3[] u={Vector3.up,Vector3.forward,Vector3.forward,Vector3.right,Vector3.right,Vector3.up};
+            Vector3[] v={Vector3.forward,Vector3.up,Vector3.right,Vector3.forward,Vector3.up,Vector3.right};
+            float[] Axis(float h)=>new[]{-h,-h+r*.35f,-h+r,h-r,h-r*.35f,h};
+            float Half(Vector3 axis)=>Vector3.Dot(half,new Vector3(Mathf.Abs(axis.x),Mathf.Abs(axis.y),Mathf.Abs(axis.z)));
+            for(int f=0;f<6;f++){
+                var a=Axis(Half(u[f]));var b=Axis(Half(v[f]));int offset=vertices.Count;
+                foreach(float y in b)foreach(float x in a){
+                    Vector3 p=n[f]*Half(n[f])+u[f]*x+v[f]*y;
+                    Vector3 q=new Vector3(Mathf.Clamp(p.x,-inner.x,inner.x),Mathf.Clamp(p.y,-inner.y,inner.y),Mathf.Clamp(p.z,-inner.z,inner.z));
+                    Vector3 normal=(p-q).normalized; vertices.Add(q+normal*r); normals.Add(normal);
+                }
+                for(int y=0;y<5;y++)for(int x=0;x<5;x++){
+                    int i=offset+y*6+x;tris.Add(i);tris.Add(i+1);tris.Add(i+6);tris.Add(i+1);tris.Add(i+7);tris.Add(i+6);
+                }
+            }
+            var m=new Mesh{name="Rounded brick"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
+        }
+        void LoadLevel(int index)
+        {
+            level=Mathf.Clamp(index,0,Levels.All.Length-1);game=new Assembly(Levels.All[level]);
+            foreach(Transform t in referenceRoot)Destroy(t.gameObject);
+            foreach(var b in game.Puzzle.Target)MakeBrick(b,referenceRoot);
+            selected=game.Parts.First();turn=0;completed=false;scroll=Vector2.zero;
+            message="Choose a brick, then tap a connection.";Rebuild();
+        }
+        void Rebuild()
+        {
+            foreach(var g in placed)Destroy(g);placed.Clear();
+            foreach(var b in game.Bricks)placed.Add(MakeBrick(b,buildRoot));
+            ClearPreview(); RefreshCandidates();
+        }
+        void ClearPreview(){preview=null;if(ghost!=null)Destroy(ghost);ghost=null;}
+        void RefreshCandidates()
+        {
+            if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;}}
+            candidates=game.Candidates(selected,turn).ToArray();
+        }
+        void Select(Part p){if(game.Remaining(p)==0)return;selected=p;turn=0;ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
+        void Rotate(){turn=(turn+1)%2;ClearPreview();RefreshCandidates();Play(false);}
+        void Preview(Brick b){ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Tap Place to connect.";}
+        void Place()
+        {
+            if(!preview.HasValue)return;
+            var b=preview.Value;
+            if(!game.Place(b)){ClearPreview();RefreshCandidates();return;}
+            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform));
+            Play(true);completed=game.Complete;
+            if(completed){
+                unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,Levels.All.Length-1));
+                PlayerPrefs.SetInt("Brickora.Unlocked",unlocked);PlayerPrefs.Save();
+                celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
+            }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
+        }
+        System.Collections.IEnumerator Snap(Transform t)
+        {
+            Vector3 end=t.localPosition;float time=0;
+            while(t!=null&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
+            if(t!=null)t.localPosition=end;
+        }
+        void Undo(){if(game.Undo()){completed=game.Complete;Rebuild();Play(false);message="Action undone.";}}
+        void Redo(){if(game.Redo()){completed=game.Complete;Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
+        void Remove()
+        {
+            for(int i=game.Bricks.Count-1;i>=0;i--)if(game.Remove(i)){completed=false;Rebuild();Play(false);message="Brick returned to the tray.";return;}
+        }
+        static AudioClip MakeClick(int variation)
+        {
+            const int rate=44100; int length=rate/12;var data=new float[length];var random=new System.Random(917+variation);
+            for(int i=0;i<length;i++){
+                float t=i/(float)rate;
+                float noise=(float)(random.NextDouble()*2-1);
+                float body=Mathf.Sin(2*Mathf.PI*(650+variation*63)*t)*Mathf.Exp(-t*110);
+                float snap=noise*Mathf.Exp(-t*220);
+                float tail=Mathf.Sin(2*Mathf.PI*1900*t)*Mathf.Exp(-t*175);
+                data[i]=(.36f*snap+.30f*body+.10f*tail)*Mathf.Min(1,i/12f);
+            }
+            var c=AudioClip.Create("Plastic click "+variation,length,1,rate,false);c.SetData(data,0);return c;
+        }
+        void Play(bool snap)
+        {
+            if(sound){audioSource.pitch=snap?1f:1.18f;audioSource.PlayOneShot(clicks[UnityEngine.Random.Range(0,clicks.Length)],volume*(snap?1f:.5f));}
+#if UNITY_ANDROID || UNITY_IOS
+            if(haptics&&snap)Handheld.Vibrate();
+#endif
+        }
+        void Update()
+        {
+            uiScale=Mathf.Max(.6f,Mathf.Min(Screen.width/850f,Screen.height/580f));
+            float w=Screen.width/uiScale,h=Screen.height/uiScale;
+            bool portrait=w<h;
+            if(portrait){referenceRect=new Rect(12,78,w-24,(h-230)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-152-referenceRect.yMax-8);}
+            else{referenceRect=new Rect(16,78,(w-44)*.42f,h-230);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,h-230);}
+            SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
+            // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
+            try{
+                if(Input.touchCount>=2){
+                    var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
+                    if(pinching&&previousPinch>0)zoom=Mathf.Clamp(zoom*previousPinch/Mathf.Max(d,1),2.5f,8f);
+                    previousPinch=d;pinching=true;dragging=false;
+                }else if(pinching&&Input.touchCount==0){pinching=false;previousPinch=0;}
+            }catch(InvalidOperationException){}
+        }
+        void SetCamera(Camera c,Rect r,Vector3 origin)
+        {
+            c.rect=new Rect(r.x*uiScale/Screen.width,1-r.yMax*uiScale/Screen.height,r.width*uiScale/Screen.width,r.height*uiScale/Screen.height);
+            c.orthographicSize=zoom*Mathf.Max(1,1.05f/(r.width/Mathf.Max(r.height,1)));
+            var center=origin+new Vector3(3,1.2f,3);
+            c.transform.position=center+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-13);
+            c.transform.LookAt(center);
+        }
+        Vector2 Project(Brick b)
+        {
+            var v=buildCamera.WorldToScreenPoint(new Vector3(b.X+b.W*.5f,b.Y*LayerHeight+.09f,b.Z+b.D*.5f));
+            return new Vector2(v.x/uiScale,(Screen.height-v.y)/uiScale);
+        }
+        void HandlePointer(Event e)
+        {
+            if(pinching)return;
+            bool over=buildRect.Contains(e.mousePosition)||referenceRect.Contains(e.mousePosition);
+            if(e.type==EventType.ScrollWheel&&over){zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.Use();}
+            if(e.type==EventType.MouseDown&&over&&e.button==0){dragging=true;moved=false;startPointer=lastPointer=e.mousePosition;e.Use();}
+            if(e.type==EventType.MouseDrag&&dragging){var d=e.mousePosition-lastPointer;lastPointer=e.mousePosition;
+                if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
+                if(moved){yaw+=d.x*.65f;pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
+            if(e.type==EventType.MouseUp&&dragging){dragging=false;
+                if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
+                    var p=e.mousePosition;float best=26;Brick? pick=null;
+                    foreach(var b in candidates){float d=Vector2.Distance(p,Project(b));if(d<best){best=d;pick=b;}}
+                    if(pick.HasValue)Preview(pick.Value);
+                }e.Use();}
+        }
+        static Texture2D Texture(Color c){var t=new Texture2D(1,1);t.SetPixel(0,0,c);t.Apply();return t;}
+        void InitGui()
+        {
+            if(header!=null)return;
+            buttonTex=Texture(new Color(.96f,.98f,1));selectedTex=Texture(new Color(.67f,.86f,1));panelTex=Texture(new Color(.10f,.16f,.23f));markerTex=Texture(new Color(.17f,.64f,.92f,.7f));
+            var dark=new Color(.12f,.20f,.30f);
+            title=new GUIStyle(GUI.skin.label){fontSize=23,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};title.normal.textColor=Color.white;
+            header=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};header.normal.textColor=dark;
+            note=new GUIStyle(GUI.skin.label){fontSize=14,alignment=TextAnchor.MiddleCenter};note.normal.textColor=Color.white;
+            button=new GUIStyle(GUI.skin.button){fontSize=14,fontStyle=FontStyle.Bold,wordWrap=true,alignment=TextAnchor.MiddleCenter};button.normal.background=buttonTex;button.normal.textColor=dark;button.hover.background=selectedTex;button.hover.textColor=dark;button.active.background=selectedTex;button.active.textColor=dark;
+            selectedButton=new GUIStyle(button);selectedButton.normal.background=selectedTex;
+            marker=new GUIStyle(GUI.skin.label){fontSize=15,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};marker.normal.textColor=Color.white;marker.normal.background=markerTex;
+            panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
+        }
+        bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
+        void OnGUI()
+        {
+            if(game==null||referenceCamera==null)return;InitGui();GUI.matrix=Matrix4x4.Scale(new Vector3(uiScale,uiScale,1));
+            float w=Screen.width/uiScale,h=Screen.height/uiScale;
+            HandlePointer(Event.current);
+            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,4,w-32,32),"Brickora",title);
+            GUI.Label(new Rect(16,35,w-32,25),$"LEVEL {level+1} / {Levels.All.Length}   |   {game.Puzzle.Name}   |   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
+            GUI.Label(new Rect(referenceRect.x,referenceRect.y-3,referenceRect.width,24),"REFERENCE",header);
+            GUI.Label(new Rect(buildRect.x,buildRect.y-3,buildRect.width,24),"YOUR BUILD",header);
+            if(!completed)foreach(var b in candidates){Vector2 p=Project(b);if(buildRect.Contains(p))GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
+            if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
+            GUI.Box(new Rect(0,h-151,w,151),"",panel);
+            GUI.Label(new Rect(10,h-148,w-20,22),message,note);
+            var parts=game.Parts.ToArray();float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),72,140);
+            scroll=GUI.BeginScrollView(new Rect(10,h-122,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
+            for(int i=0;i<parts.Length;i++){
+                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"{p.Ink} {p.Width}x{p.Depth}"+(p.Height==1?" P":"")+$"  x{game.Remaining(p)}";
+                if(Btn(r,label,!completed&&game.Remaining(p)>0,p.Equals(selected)?selectedButton:button))Select(p);
+                Color old=GUI.color;GUI.color=Colour(p.Ink);GUI.DrawTexture(new Rect(r.x+3,r.y+3,7,r.height-6),Texture2D.whiteTexture);GUI.color=old;
+            }
+            GUI.EndScrollView();
+            float bw=(w-24)/8;
+            if(Btn(new Rect(8,h-50,bw-3,39),"Rotate",!completed))Rotate();
+            if(Btn(new Rect(8+bw,h-50,bw-3,39),"Place",preview.HasValue&&!completed,selectedButton))Place();
+            if(Btn(new Rect(8+bw*2,h-50,bw-3,39),"Undo",game.CanUndo))Undo();
+            if(Btn(new Rect(8+bw*3,h-50,bw-3,39),"Redo",game.CanRedo))Redo();
+            if(Btn(new Rect(8+bw*4,h-50,bw-3,39),"Remove",game.Bricks.Count>0))Remove();
+            if(Btn(new Rect(8+bw*5,h-50,bw-3,39),sound?"Sound on":"Sound off")){sound=!sound;PlayerPrefs.SetInt("Brickora.Sound",sound?1:0);PlayerPrefs.Save();}
+            if(Btn(new Rect(8+bw*6,h-50,bw-3,39),haptics?"Haptic on":"Haptic off")){haptics=!haptics;PlayerPrefs.SetInt("Brickora.Haptics",haptics?1:0);PlayerPrefs.Save();}
+            if(Btn(new Rect(8+bw*7,h-50,bw-3,39),"Restart")){game.Reset();completed=false;Rebuild();message="Fresh start. Undo is available.";}
+            if(completed){
+                var r=new Rect(buildRect.center.x-105,buildRect.yMax-57,210,45);
+                if(Btn(r,level+1<Levels.All.Length?"Next level":"Play again",true,selectedButton))LoadLevel((level+1)%Levels.All.Length);
+                if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
+            }
+            GUI.matrix=Matrix4x4.identity;
+        }
+        void OnDestroy()
+        {
+            foreach(var m in materials.Values)if(m!=null)Destroy(m);
+            foreach(var m in meshes.Values)if(m!=null)Destroy(m);
+            foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial})if(m!=null)Destroy(m);
+            foreach(var c in clicks??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
+            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex})if(t!=null)Destroy(t);
+        }
+    }
+}
