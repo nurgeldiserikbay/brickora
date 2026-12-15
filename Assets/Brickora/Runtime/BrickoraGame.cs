@@ -413,10 +413,11 @@ namespace Brickora
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);
-            uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/850f,safeArea.height/580f));
+            bool portraitScreen=safeArea.width<safeArea.height;
+            uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/(portraitScreen?390f:850f),safeArea.height/(portraitScreen?700f:580f)));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             bool portrait=w<h;
-            if(portrait){referenceRect=new Rect(12,78,w-24,(h-230)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-152-referenceRect.yMax-8);}
+            if(portrait){referenceRect=new Rect(12,78,w-24,(h-278)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-200-referenceRect.yMax-8);}
             else{referenceRect=new Rect(16,78,(w-44)*.42f,h-230);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,h-230);}
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(showcase&&autoOrbit&&!reducedMotion)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
@@ -529,10 +530,10 @@ namespace Brickora
             if(homeOpen){DrawHome(w,h);GUI.matrix=Matrix4x4.identity;return;}
             HandlePointer(Event.current);
             if(showcase){DrawShowcase(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            GUI.Box(new Rect(0,0,w,66),"",panel);if(Btn(new Rect(12,5,100,32),"Home",true,secondary)){homeOpen=true;dragging=false;}
-            if(Btn(new Rect(w-326,5,60,31),"Help",true,secondary)){helpOpen=true;dragging=false;}
-            if(Btn(new Rect(w-258,5,94,31),"Settings",true,secondary)){settingsOpen=true;dragging=false;}
-            if(Btn(new Rect(w-155,5,142,31),"Collection "+CompletedCount+"/"+levels.Length)){collectionOnly=false;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;}
+            GUI.Box(new Rect(0,0,w,66),"",panel);if(Btn(new Rect(12,5,72,32),"Home",true,secondary)){homeOpen=true;dragging=false;}
+            if(Btn(new Rect(w-266,5,56,31),"Help",true,secondary)){helpOpen=true;dragging=false;}
+            if(Btn(new Rect(w-204,5,88,31),"Settings",true,secondary)){settingsOpen=true;dragging=false;}
+            if(Btn(new Rect(w-110,5,98,31),"Levels"))OpenLibrary(false);
             GUI.Label(new Rect(16,34,w-32,23),$"LEVEL {level+1}   •   {game.Puzzle.Name}   •   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",note);
             GUI.DrawTexture(new Rect(16,60,w-32,4),trackTex);
             GUI.DrawTexture(new Rect(16,60,(w-32)*game.Bricks.Count/(float)game.Puzzle.Target.Count,4),progressTex);
@@ -546,30 +547,32 @@ namespace Brickora
             if(Btn(new Rect(controls.center.x,controls.y,controls.width*.5f,30),"Hint",!completed))ShowHint();
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){Vector2 p=candidate.point;GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
             if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
-            GUI.Box(new Rect(0,h-151,w,151),"",panel);
-            GUI.Label(new Rect(10,h-148,w-20,22),message,note);
+            bool narrow=w<600;float trayTop=h-(narrow?199:151);
+            GUI.Box(new Rect(0,trayTop,w,h-trayTop),"",panel);
+            GUI.Label(new Rect(10,trayTop+3,w-20,22),message,note);
             var parts=trayParts;float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),72,140);
-            scroll=GUI.BeginScrollView(new Rect(10,h-122,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
+            scroll=GUI.BeginScrollView(new Rect(10,trayTop+29,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
             for(int i=0;i<parts.Length;i++){
                 var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"       x{game.Remaining(p)}";
                 if(Btn(r,label,!completed&&game.Remaining(p)>0,p.Equals(selected)?selectedButton:button))Select(p);
                 GUI.DrawTexture(new Rect(r.x+3,r.y+1,44,44),thumbnails[p],ScaleMode.ScaleToFit,true);
             }
             GUI.EndScrollView();
-            float bw=(w-24)/8;
-            if(Btn(new Rect(8,h-50,bw-3,39),"Rotate",!completed))Rotate();
-            if(Btn(new Rect(8+bw,h-50,bw-3,39),"Place",preview.HasValue&&!completed,primary))Place();
-            if(Btn(new Rect(8+bw*2,h-50,bw-3,39),"Undo",game.CanUndo))Undo();
-            if(Btn(new Rect(8+bw*3,h-50,bw-3,39),"Redo",game.CanRedo))Redo();
-            if(Btn(new Rect(8+bw*4,h-50,bw-3,39),removeIndex>=0?"Confirm":removeMode?"Cancel":"Remove",game.Bricks.Count>0))Remove();
-            if(Btn(new Rect(8+bw*5,h-50,bw-3,39),"Zoom +"))zoom=Mathf.Max(2.5f,zoom-.5f);
-            if(Btn(new Rect(8+bw*6,h-50,bw-3,39),"Zoom -"))zoom=Mathf.Min(8f,zoom+.5f);
-            if(Btn(new Rect(8+bw*7,h-50,bw-3,39),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+            int columns=narrow?4:8;float bw=(w-24)/columns;
+            Rect ActionRect(int i)=>new Rect(8+(i%columns)*bw,h-(narrow?98:50)+(i/columns)*48,bw-3,43);
+            if(Btn(ActionRect(0),"Rotate",!completed))Rotate();
+            if(Btn(ActionRect(1),"Place",preview.HasValue&&!completed,primary))Place();
+            if(Btn(ActionRect(2),"Undo",game.CanUndo))Undo();
+            if(Btn(ActionRect(3),"Redo",game.CanRedo))Redo();
+            if(Btn(ActionRect(4),removeIndex>=0?"Confirm":removeMode?"Cancel":"Remove",game.Bricks.Count>0))Remove();
+            if(Btn(ActionRect(5),"Zoom +"))zoom=Mathf.Max(2.5f,zoom-.5f);
+            if(Btn(ActionRect(6),"Zoom -"))zoom=Mathf.Min(8f,zoom+.5f);
+            if(Btn(ActionRect(7),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
                 var r=new Rect(buildRect.center.x-actionWidth-3,buildRect.yMax-57,actionWidth,45);
                 if(Btn(r,"View model",true,secondary)){showcase=true;autoOrbit=!reducedMotion;dragging=false;}
-                if(Btn(new Rect(r.xMax+6,r.y,actionWidth,r.height),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else libraryOpen=true;}
+                if(Btn(new Rect(r.xMax+6,r.y,actionWidth,r.height),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else OpenLibrary(true);}
                 if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
                 if(!reducedMotion)DrawCelebration();
             }
@@ -619,7 +622,7 @@ namespace Brickora
             if(Btn(new Rect(9,h-51,width-4,41),"Back")){showcase=false;autoOrbit=false;showcaseYaw=0;}
             if(Btn(new Rect(9+width,h-51,width-4,41),autoOrbit?"Pause":"Orbit",!reducedMotion)){autoOrbit=!autoOrbit;}
             if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view"))ResetView();
-            if(Btn(new Rect(9+3*width,h-51,width-4,41),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else{showcase=false;libraryOpen=true;}}
+            if(Btn(new Rect(9+3*width,h-51,width-4,41),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else{showcase=false;OpenLibrary(true);}}
         }
         void DrawCelebration()
         {
