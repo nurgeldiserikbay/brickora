@@ -12,10 +12,18 @@ namespace Brickora.Core
         public static bool TryDecode(string raw, Puzzle puzzle, out Brick[] bricks)
         {
             bricks=Array.Empty<Brick>();
+            if(puzzle==null||!TryParse(raw,puzzle.Target.Count,out var parsed))return false;
+            var check=new Assembly(puzzle);
+            if(!check.TryRestore(parsed))return false;
+            bricks=parsed;return true;
+        }
+        internal static bool TryParse(string raw,int maxParts,out Brick[] bricks)
+        {
+            bricks=Array.Empty<Brick>();
             if(raw==null || raw.Length>65536 || !raw.StartsWith("1|",StringComparison.Ordinal)) return false;
             if(raw.Length==2)return true;
             var rows=raw.Substring(2).Split(';');
-            if(rows.Length>puzzle.Target.Count)return false;
+            if(rows.Length>maxParts)return false;
             var result=new List<Brick>();
             foreach(var row in rows)
             {
@@ -28,8 +36,6 @@ namespace Brickora.Core
                 if(part.Width==part.Depth && n[5]!=0)return false;
                 result.Add(new Brick(part,n[2],n[3],n[4],n[5]));
             }
-            var check=new Assembly(puzzle);
-            if(!check.TryRestore(result))return false;
             bricks=result.ToArray();return true;
         }
     }
