@@ -369,7 +369,7 @@ namespace Brickora
                 audioSource.pitch=1f;
                 if(snap){
                     var bank=part.Height==1?plateClicks:part.Width*part.Depth>=6?heavyClicks:clicks;
-                    int index=UnityEngine.Random.Range(0,bank.Length-1);
+                    int index=UnityEngine.Random.Range(0,previousClick<0?bank.Length:bank.Length-1);
                     if(index>=previousClick&&previousClick>=0)index++;
                     previousClick=index;audioSource.PlayOneShot(bank[index],volume);
                 }else audioSource.PlayOneShot(uiClick,volume*.4f);
@@ -444,6 +444,7 @@ namespace Brickora
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
                 if(!moved&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
+                    UpdateMarkerCache();
                     var p=e.mousePosition;float best=26;Brick? pick=null;
                     foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
                     if(pick.HasValue)Preview(pick.Value);
