@@ -10,7 +10,7 @@ This is an initial Unity source prototype, not a validated release or APK.
 
 Run license-free core checks with `dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release`.
 
-Current limitations: procedural hollow brick shells, molded studs and clutch tubes; visual fidelity and mesh audit are not yet verified in Unity; built-in rendering pipeline used for initial bring-up (URP conversion pending); synthesized placeholder clicks, optional Android system touch haptics, not yet device-validated; IMGUI prototype UI; basic layer-based editor (not a full 3D editor), no monetization, asset packs or store build. Unity compilation, Android touch, audio quality, frame rates and visuals require real editor/device verification. The first ten models are basic fixtures, not final art.
+Current limitations: procedural hollow brick shells, molded studs and clutch tubes; visual fidelity and mesh audit are not yet verified in Unity; built-in rendering pipeline used for initial bring-up (URP conversion pending); three size-specific banks of synthesized plastic clicks (18 variants, not listening-tested), optional Android system touch haptics, not yet device-validated; IMGUI prototype UI; basic layer-based editor (not a full 3D editor), no monetization, asset packs or store build. Unity compilation, Android touch, audio quality, frame rates and visuals require real editor/device verification. The first ten models are basic fixtures, not final art.
 
 Run **Brickora > Validate brick geometry** in Unity to check footprint bounds, normals and winding for every current shape and rotation. This is separate from the license-free CI; it has not yet been run.
 
@@ -23,6 +23,9 @@ Install Unity 6 with Android Build Support, Android SDK & NDK Tools and OpenJDK 
 Batch mode: `Unity -batchmode -quit -projectPath . -buildTarget Android -executeMethod Brickora.Editor.AndroidBuild.Build -logFile build.log`. Set `BRICKORA_APK_PATH` to override the output location. The command requires an installed, activated Unity editor. No successful Unity build has been verified yet.
 
 Settings include effects volume, mute, optional haptics and reduced motion. These settings persist locally. The UI uses the screen safe area and includes explicit zoom buttons.
+
+## Rendering and performance
+The original procedural studio cubemap supplies plastic reflections. Board studs are batched, unchanged bricks are reused between commands, and placement markers are cached until the camera or assembly changes. Both gameplay cameras stop rendering while a full-screen menu is open. The core CI includes a dense 216-brick workload; this does not measure Unity FPS. Runtime changes, appearance and audio still require Unity and physical-device checks.
 
 ## Release gate
 - [ ] Unity compilation and Play Mode smoke check
