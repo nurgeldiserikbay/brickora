@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Brickora
+{
+    // Original procedural toy geometry. One combined mesh per footprint/height,
+    // shared by every colour and instance. No internal physics bodies.
+    public static class BrickGeometry
+    {
+        public const float Gap=.026f, LayerHeight=.32f;
+        const float Wall=.12f, Roof=.12f;
+        public static Mesh Create(int width,int depth,int layers)
+        {
+            float w=width-Gap,d=depth-Gap,h=layers*LayerHeight-.014f;
+            var result=new List<CombineInstance>();
+            var temporary=new List<Mesh>();
+            void Add(Mesh mesh,Vector3 position)
+            {
+                temporary.Add(mesh);
+                result.Add(new CombineInstance{mesh=mesh,transform=Matrix4x4.Translate(position)});
+            }
+            void Shell(float x,float y,float z,float sx,float sy,float sz,float radius)
+                =>Add(RoundedBox(new Vector3(sx,sy,sz),radius),new Vector3(x,y,z));
+            float wallHeight=h-Roof;
+            // Open bottom, rounded outer lip, structural roof and interior ribs.
+            Shell(0,h-Roof*.5f,0,w,Roof,d,.035f);
+            Shell(-(w-Wall)*.5f,wallHeight*.5f,0,Wall,wallHeight,d,.025f);
+            Shell((w-Wall)*.5f,wallHeight*.5f,0,Wall,wallHeight,d,.025f);
+            Shell(0,wallHeight*.5f,-(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
+            Shell(0,wallHeight*.5f,(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
+            // Solid studs with a curved shoulder instead of primitive cylinders.
+            for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
+                Add(Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
+                    new Vector2(.30f,.112f),new Vector2(.295f,.132f),new Vector2(.278f,.15f),new Vector2(0,.15f)},32),
+                    new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
+            // Clutch tubes between studs. Keep them clear of the incoming studs.
+            if(width>1&&depth>1)
+                for(int x=1;x<width;x++)for(int z=1;z<depth;z++)
+                    Add(Tube(.28f,.205f,wallHeight,24),new Vector3(x-width*.5f,0,z-depth*.5f));
+            else if(depth>1)
+                for(int z=1;z<depth;z++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(0,0,z-depth*.5f));
+            else if(width>1)
+                for(int x=1;x<width;x++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(x-width*.5f,0,0));
+            var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"};
+            mesh.CombineMeshes(result.ToArray(),true,true);
+            mesh.RecalculateBounds();
+            foreach(var m in temporary) Object.Destroy(m);
+            return mesh;
+        }
+        public static Mesh RoundedBox(Vector3 size,float radius)
+        {
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();var tris=new List<int>();
+            var half=size*.5f;float r=Mathf.Min(radius,Mathf.Min(half.x,Mathf.Min(half.y,half.z))*.8f);
+            var inner=half-Vector3.one*r;
+            Vector3[] n={Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back};
+            Vector3[] u={Vector3.up,Vector3.forward,Vector3.forward,Vector3.right,Vector3.right,Vector3.up};
+            Vector3[] v={Vector3.forward,Vector3.up,Vector3.right,Vector3.forward,Vector3.up,Vector3.right};
+            float[] Axis(float h)=>new[]{-h,-h+r*.35f,-h+r,h-r,h-r*.35f,h};
+            float Half(Vector3 axis)=>Vector3.Dot(half,new Vector3(Mathf.Abs(axis.x),Mathf.Abs(axis.y),Mathf.Abs(axis.z)));
+            for(int f=0;f<6;f++){
+                int offset=vertices.Count;
+                foreach(float y in Axis(Half(v[f])))foreach(float x in Axis(Half(u[f]))){
+                    Vector3 p=n[f]*Half(n[f])+u[f]*x+v[f]*y;
+                    Vector3 q=new Vector3(Mathf.Clamp(p.x,-inner.x,inner.x),Mathf.Clamp(p.y,-inner.y,inner.y),Mathf.Clamp(p.z,-inner.z,inner.z));
+                    Vector3 normal=(p-q).normalized;vertices.Add(q+normal*r);normals.Add(normal);
+                }
+                for(int y=0;y<5;y++)for(int x=0;x<5;x++){
+                    int i=offset+y*6+x;tris.Add(i);tris.Add(i+1);tris.Add(i+6);tris.Add(i+1);tris.Add(i+7);tris.Add(i+6);
+                }
+            }
+            var m=new Mesh{name="Rounded shell"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
+        }
+        static Mesh Tube(float outer,float inner,float height,int segments)
+            =>Lathe(new[]{new Vector2(inner,0),new Vector2(outer,0),new Vector2(outer,height),
+                new Vector2(inner,height),new Vector2(inner,0)},segments);
+        static Mesh Lathe(Vector2[] profile,int segments)
+        {
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();var tris=new List<int>();
+            for(int p=0;p<profile.Length-1;p++){
+                var a=profile[p];var b=profile[p+1];var direction=b-a;
+                if(direction.sqrMagnitude<.000001f)continue;
+                var normal=new Vector2(direction.y,-direction.x).normalized;
+                int offset=vertices.Count;
+                for(int j=0;j<=segments;j++){
+                    float angle=2*Mathf.PI*j/segments;
+                    Vector3 radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                    Vector3 n=radial*normal.x+Vector3.up*normal.y;
+                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(n);
+                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(n);
+                }
+                for(int j=0;j<segments;j++){
+                    int i=offset+j*2;
+                    if(a.x>0){tris.Add(i);tris.Add(i+1);tris.Add(i+2);}
+                    if(b.x>0){tris.Add(i+1);tris.Add(i+3);tris.Add(i+2);}
+                }
+            }
+            var m=new Mesh{name="Molded circular detail"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
+        }
+    }
+}
