@@ -44,7 +44,7 @@ namespace Brickora
             var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"};
             mesh.CombineMeshes(result.ToArray(),true,true);
             mesh.RecalculateBounds();
-            foreach(var m in temporary) Object.Destroy(m);
+            foreach(var m in temporary) { if(Application.isPlaying)Object.Destroy(m);else Object.DestroyImmediate(m); }
             return mesh;
         }
         public static Mesh RoundedBox(Vector3 size,float radius)
