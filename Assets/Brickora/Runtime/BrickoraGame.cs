@@ -339,7 +339,7 @@ namespace Brickora
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
-                if(Input.touchCount>=2){
+                if(Input.touchCount>=2&&!settingsOpen&&!libraryOpen){
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
                     if(pinching&&previousPinch>0)zoom=Mathf.Clamp(zoom*previousPinch/Mathf.Max(d,1),2.5f,8f);
                     previousPinch=d;pinching=true;dragging=false;
@@ -417,7 +417,7 @@ namespace Brickora
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         void OnGUI()
         {
-            if(game==null||referenceCamera==null)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
+            if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             if(settingsOpen){DrawSettings(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(libraryOpen){DrawLibrary(w,h);GUI.matrix=Matrix4x4.identity;return;}
