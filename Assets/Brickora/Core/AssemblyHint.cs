@@ -11,7 +11,9 @@ namespace Brickora.Core
         public static bool TryNext(Assembly game,out Brick next)
         {
             next=default;
-            if(game==null||game.Complete)return false;
+            if(game==null||game.Puzzle.Target.Count==0||game.Complete)return false;
+            // Only a valid authored model can be transformed into a playable hint.
+            if(game.Puzzle.Target.Any(b=>!b.Part.IsValid||b.X<0||b.Z<0||b.Y<0||b.X>Assembly.Size-b.W||b.Z>Assembly.Size-b.D||b.Y>Assembly.MaxHeight-b.Part.Height))return false;
             var actual=new HashSet<Brick>(game.Bricks);
             var rotated=game.Puzzle.Target.ToArray();
             for(int turn=0;turn<4;turn++){
