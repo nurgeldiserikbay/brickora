@@ -1,0 +1,23 @@
+# Prototype — run and validate
+
+This is an initial Unity source prototype, not a validated release or APK.
+
+1. Open this repository in Unity 6 (the project version file uses 6000.0.23f1; a compatible Unity 6 editor may upgrade it).
+2. Wait for scripts to import.
+3. Select **Brickora > Create or open prototype**. Press Play.
+4. Select a brick from the tray, tap a blue placement marker, then press Place. Drag either scene to orbit both models; scroll or pinch to zoom. Rotate changes the selected rectangular footprint. Undo, redo, remove and restart are available. Remove currently detaches the last removable brick.
+5. Complete the five models. Whole-model translation and quarter-turn are allowed. The next unlocked level is persisted locally.
+
+Run license-free core checks with `dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release`.
+
+Current limitations: procedural beveled solid brick shells and cylindrical studs, no hollow underside meshes; built-in rendering pipeline used for initial bring-up (URP conversion pending); synthesized placeholder clicks, optional system vibration, no calibrated short haptics; IMGUI prototype UI; no saved in-progress assemblies, production level editor, monetization, asset packs or store build. Unity compilation, Android touch, audio quality, frame rates and visuals require real editor/device verification. The first five models are basic fixtures, not final art.
+
+## Release gate
+- [ ] Unity compilation and Play Mode smoke check
+- [ ] Android APK installation and touch usability
+- [ ] Premium mesh library and URP lighting/materials
+- [ ] Responsive polished UI and per-part removal/selection
+- [ ] Curated sound design, short native haptic patterns, accessibility
+- [ ] Persistent level state and final levels
+- [ ] Device performance benchmarks
+- [ ] Store name clearance and release build
