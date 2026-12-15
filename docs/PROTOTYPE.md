@@ -6,11 +6,11 @@ This is an initial Unity source prototype, not a validated release or APK.
 2. Wait for scripts to import.
 3. Select **Brickora > Create or open prototype**. Press Play.
 4. Select a brick from the tray, tap a blue placement marker, then press Place. Drag either scene to orbit both models; scroll or pinch to zoom. Rotate changes the selected rectangular footprint. Undo, redo, remove and restart are available. Remove currently detaches the last removable brick.
-5. Complete the five models. Whole-model translation and quarter-turn are allowed. The next unlocked level is persisted locally.
+5. Complete the ten models. Whole-model translation and quarter-turn are allowed. Each level's in-progress assembly, the active level, unlocked levels and collected models are persisted locally. Use Collection to revisit any unlocked level.
 
 Run license-free core checks with `dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release`.
 
-Current limitations: procedural beveled solid brick shells and cylindrical studs, no hollow underside meshes; built-in rendering pipeline used for initial bring-up (URP conversion pending); synthesized placeholder clicks, optional system vibration, no calibrated short haptics; IMGUI prototype UI; no saved in-progress assemblies, production level editor, monetization, asset packs or store build. Unity compilation, Android touch, audio quality, frame rates and visuals require real editor/device verification. The first five models are basic fixtures, not final art.
+Current limitations: procedural beveled solid brick shells and cylindrical studs, no hollow underside meshes; built-in rendering pipeline used for initial bring-up (URP conversion pending); synthesized placeholder clicks, optional system vibration, no calibrated short haptics; IMGUI prototype UI; no production level editor, monetization, asset packs or store build. Unity compilation, Android touch, audio quality, frame rates and visuals require real editor/device verification. The first ten models are basic fixtures, not final art.
 
 ## Release gate
 - [ ] Unity compilation and Play Mode smoke check
@@ -18,6 +18,6 @@ Current limitations: procedural beveled solid brick shells and cylindrical studs
 - [ ] Premium mesh library and URP lighting/materials
 - [ ] Responsive polished UI and per-part removal/selection
 - [ ] Curated sound design, short native haptic patterns, accessibility
-- [ ] Persistent level state and final levels
+- [ ] Final levels and device persistence verification
 - [ ] Device performance benchmarks
 - [ ] Store name clearance and release build
