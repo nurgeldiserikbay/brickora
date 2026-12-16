@@ -89,6 +89,27 @@ namespace Brickora
         static Mesh Lathe(Vector2[] profile,int segments)
         {
             var vertices=new List<Vector3>();var normals=new List<Vector3>();var tris=new List<int>();
+            // Reuse rings across smooth profile joins; preserve distinct normals at creases.
+            // No UV seam is needed for these solid-colour meshes.
+            var rings=new Dictionary<(int,Vector2),int>();
+            var directions=new Vector3[segments];
+            for(int j=0;j<segments;j++){
+                float angle=2*Mathf.PI*j/segments;
+                directions[j]=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            }
+            int Ring(int index,Vector2 normal)
+            {
+                var key=(index,normal);
+                if(rings.TryGetValue(key,out int existing))return existing;
+                int start=vertices.Count;
+                var point=profile[index];
+                foreach(var radial in directions){
+                    vertices.Add(radial*point.x+Vector3.up*point.y);
+                    normals.Add(radial*normal.x+Vector3.up*normal.y);
+                }
+                rings.Add(key,start);
+                return start;
+            }
             for(int p=0;p<profile.Length-1;p++){
                 var a=profile[p];var b=profile[p+1];var direction=b-a;
                 if(direction.sqrMagnitude<.000001f)continue;
@@ -104,17 +125,11 @@ namespace Brickora
                     return Vector2.Dot(aNormal,bNormal)>.65f?(aNormal+bNormal).normalized:normal;
                 }
                 var normalA=SmoothNormal(p);var normalB=SmoothNormal(p+1);
-                int offset=vertices.Count;
-                for(int j=0;j<=segments;j++){
-                    float angle=2*Mathf.PI*j/segments;
-                    Vector3 radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(radial*normalA.x+Vector3.up*normalA.y);
-                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(radial*normalB.x+Vector3.up*normalB.y);
-                }
+                int ringA=Ring(p,normalA),ringB=Ring(p+1,normalB);
                 for(int j=0;j<segments;j++){
-                    int i=offset+j*2;
-                    if(a.x>0){tris.Add(i);tris.Add(i+1);tris.Add(i+2);}
-                    if(b.x>0){tris.Add(i+1);tris.Add(i+3);tris.Add(i+2);}
+                    int next=(j+1)%segments;
+                    if(a.x>0){tris.Add(ringA+j);tris.Add(ringB+j);tris.Add(ringA+next);}
+                    if(b.x>0){tris.Add(ringB+j);tris.Add(ringB+next);tris.Add(ringA+next);}
                 }
             }
             var m=new Mesh{name="Molded circular detail"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
