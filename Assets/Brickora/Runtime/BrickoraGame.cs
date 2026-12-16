@@ -334,12 +334,12 @@ namespace Brickora
         }
         void Rebuild()
         {
-            // Preserve unchanged objects across commands, including active snap animations.
+            // Reuse meshes and objects; restore exact positions after interrupted placement animations.
             var old=new Dictionary<Brick,GameObject>();
             for(int i=0;i<displayedBricks.Count;i++)old.Add(displayedBricks[i],placed[i]);
             placed.Clear();displayedBricks.Clear();
             foreach(var b in game.Bricks){
-                if(old.TryGetValue(b,out var g)){old.Remove(b);foreach(var renderer in g.GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[b.Part.Ink];}
+                if(old.TryGetValue(b,out var g)){old.Remove(b);g.transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);foreach(var renderer in g.GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[b.Part.Ink];}
                 else g=MakeBrick(b,buildRoot);
                 placed.Add(g);displayedBricks.Add(b);
             }
@@ -380,12 +380,12 @@ namespace Brickora
             yield return new WaitForSecondsRealtime(.16f);
             if(completed&&sound)audioSource.PlayOneShot(victory,volume*.65f);
         }
-        void Undo(){if(game.Undo()){completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
-        void Redo(){if(game.Redo()){completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
+        void Undo(){if(game.Undo()){StopAllCoroutines();completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
+        void Redo(){if(game.Redo()){StopAllCoroutines();completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
         void RestoreMaterials(){for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[game.Bricks[i].Part.Ink];}
         void Remove()
         {
-            if(removeIndex>=0&&game.Remove(removeIndex)){completed=false;Persist();Rebuild();Play(false);message="Brick returned to the tray.";return;}
+            if(removeIndex>=0&&game.Remove(removeIndex)){StopAllCoroutines();completed=false;Persist();Rebuild();Play(false);message="Brick returned to the tray.";return;}
             removeMode=!removeMode;removeIndex=-1;RestoreMaterials();ClearPreview();message=removeMode?"Tap the brick you want to remove.":"Choose a brick, then tap a connection.";
         }
         int PickBrick(Vector2 p)
@@ -645,7 +645,7 @@ namespace Brickora
             if(Btn(ActionRect(7),preview.HasValue?"Cancel":restartConfirm?"Confirm reset":"Restart",preview.HasValue||game.Bricks.Count>0)){
                 if(preview.HasValue){ClearPreview();restartConfirm=false;message="Choose another connection.";}
                 else if(!restartConfirm){restartConfirm=true;message="Tap Confirm reset to restart, or choose another action.";}
-                else{restartConfirm=false;game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+                else{restartConfirm=false;StopAllCoroutines();game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             }
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
