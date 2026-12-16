@@ -281,6 +281,8 @@ namespace Brickora
         }
         void LoadLevel(int index)
         {
+            StopAllCoroutines();if(audioSource!=null)audioSource.Stop();
+            dragging=false;pinching=false;previousPinch=0;restartConfirm=false;
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             referenceViews.Clear();
@@ -344,7 +346,7 @@ namespace Brickora
             foreach(var g in old.Values){g.SetActive(false);Destroy(g);}
             removeIndex=-1;removeMode=false;ClearPreview(); RefreshCandidates();
         }
-        void ClearPreview(){restartConfirm=false;preview=null;if(ghost!=null)Destroy(ghost);ghost=null;}
+        void ClearPreview(){restartConfirm=false;preview=null;if(ghost!=null){ghost.SetActive(false);Destroy(ghost);}ghost=null;}
         void RefreshCandidates()
         {
             if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;}}
@@ -357,7 +359,7 @@ namespace Brickora
         {
             if(!preview.HasValue)return;
             var b=preview.Value;
-            if(!game.Place(b)){ClearPreview();RefreshCandidates();return;}
+            if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";return;}
             if(tutorialStep>=0){tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);}
             Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform,b.Part));
             completed=game.Complete;Persist();
@@ -370,8 +372,8 @@ namespace Brickora
         {
             Vector3 end=t.localPosition;float time=0;
             if(reducedMotion){Play(true,part);yield break;}
-            while(t!=null&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null){t.localPosition=end;Play(true,part);}
+            while(t!=null&&t.gameObject.activeInHierarchy&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
+            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Play(true,part);}
         }
         System.Collections.IEnumerator CompletionSound()
         {
@@ -399,7 +401,7 @@ namespace Brickora
             int i=PickBrick(p);RestoreMaterials();removeIndex=-1;
             if(!game.CanRemove(i)){message="Choose an exposed brick to remove.";return;}
             removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
-            message="Tap Remove again to return this brick.";
+            message="Tap Confirm to return this brick.";
         }
         static AudioClip MakeClick(int variation,int kind)
         {
@@ -532,13 +534,14 @@ namespace Brickora
             if(pinching||homeOpen||libraryOpen||settingsOpen||helpOpen)return;
             bool over=buildRect.Contains(e.mousePosition)||(!showcase&&referenceRect.Contains(e.mousePosition));
             // Leave camera/layer controls to GUI buttons rather than capturing their pointer events.
-            if(!showcase&&(ReferenceControls().Contains(e.mousePosition)||BuildControls().Contains(e.mousePosition)||(completed&&e.mousePosition.y>=buildRect.yMax-57)))over=false;
+            if(!showcase&&(ReferenceControls().Contains(e.mousePosition)||BuildControls().Contains(e.mousePosition)||(completed&&buildRect.Contains(e.mousePosition)&&e.mousePosition.y>=buildRect.yMax-57)))over=false;
             if(e.type==EventType.ScrollWheel&&over){zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.Use();}
-            if(e.type==EventType.MouseDown&&over&&e.button==0){dragging=true;moved=false;startPointer=lastPointer=e.mousePosition;e.Use();}
+            if(e.type==EventType.MouseDown&&over&&e.button==0){restartConfirm=false;dragging=true;moved=false;startPointer=lastPointer=e.mousePosition;e.Use();}
             if(e.type==EventType.MouseDrag&&dragging){var d=e.mousePosition-lastPointer;lastPointer=e.mousePosition;
                 if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
                 if(moved){autoOrbit=false;if(showcase){yaw+=showcaseYaw;showcaseYaw=0;}yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
+                if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
                 if(!moved&&!showcase&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&!showcase&&buildRect.Contains(e.mousePosition)&&!completed){
                     UpdateMarkerCache();
