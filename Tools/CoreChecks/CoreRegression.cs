@@ -32,8 +32,9 @@ internal static class CoreRegression
                 }
         return result.ToArray();
     }
-    public static void Run(IReadOnlyList<Puzzle> catalog)
+    public static void Run(IReadOnlyList<Puzzle> catalog=null)
     {
+        catalog=catalog??Levels.All;
         checks=0;
         var rng=new Random(59173);
         int commands=0;
