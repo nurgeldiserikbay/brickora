@@ -130,7 +130,8 @@ namespace Brickora
         bool retainedLibraryFailed,libraryDirty=true;
         VisualElement settingsHud,helpHud,settingsContent,helpContent;
         UnityEngine.UIElements.Button soundToggle,hapticToggle,motionToggle,soundTest,helpDone;
-        UnityEngine.UIElements.Slider volumeSlider;
+        UnityEngine.UIElements.Button volumeDown,volumeUp;
+        VisualElement volumeTrack,volumeFill;
         Label volumeLabel;
         bool retainedSettingsFailed,retainedHelpFailed;
         VisualElement showcaseHud,showcaseHeader,showcaseScene,showcaseFooter;
@@ -638,7 +639,7 @@ namespace Brickora
                     var p=e.mousePosition;float best=26;Brick? pick=null;
                     foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
                     if(pick.HasValue){if(!preview.HasValue||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
-                    else if(preview.HasValue){ClearPreview();message="Choose another connection.";}
+                    else if(!preview.HasValue){message="Tap a connection on the board.";}
                 }e.Use();}
         }
         static Texture2D Texture(Color c,int radius=0){
@@ -997,14 +998,14 @@ namespace Brickora
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
                 if(hudPointer!=e.pointerId||!dragging||pinching)return;
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);var d=p-lastPointer;lastPointer=p;
-                if(Vector2.Distance(p,startPointer)>5)moved=true;
+                if(Vector2.Distance(p,startPointer)>9)moved=true;
                 if(moved){yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<PointerUpEvent>(e=>{
                 if(hudPointer!=e.pointerId)return;
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);
-                bool tap=dragging&&!pinching&&!moved&&Vector2.Distance(p,startPointer)<=5;
+                bool tap=dragging&&!pinching&&!moved&&Vector2.Distance(p,startPointer)<=9;
                 CancelHudPointer();
                 p+=buildRect.position;
                 if(tap&&buildRect.Contains(p)&&!BuildControls().Contains(p))PickBuildPosition(p);
@@ -1066,7 +1067,7 @@ namespace Brickora
         {
             if(completed||BuildControls().Contains(p))return;
             if(removeMode){SelectRemoval(p);return;}
-            UpdateMarkerCache();float best=26;Brick? pick=null;
+            UpdateMarkerCache();float best=32;Brick? pick=null;
             foreach(var candidate in visibleMarkers){float distance=Vector2.Distance(p,candidate.point);if(distance<best){best=distance;pick=candidate.brick;}}
             if(pick.HasValue){if(!preview.HasValue||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
             else if(preview.HasValue){ClearPreview();message="Choose another connection.";}
@@ -1294,11 +1295,11 @@ namespace Brickora
         }
         VisualElement SettingCard(VisualElement parent,string heading,string detail)
         {
-            var card=new VisualElement();card.style.backgroundColor=new Color(.19f,.32f,.53f);RoundElement(card,16);
+            var card=new VisualElement();card.style.flexShrink=0;card.style.backgroundColor=new Color(.23f,.39f,.66f);RoundElement(card,18);
             card.style.borderBottomWidth=4;card.style.borderBottomColor=new Color(.06f,.11f,.18f);
             card.style.paddingLeft=14;card.style.paddingRight=12;card.style.paddingTop=10;card.style.paddingBottom=10;card.style.marginBottom=12;
             var label=HomeLabel(heading,17,Color.white,true);label.style.unityTextAlign=TextAnchor.MiddleLeft;label.style.minHeight=24;card.Add(label);
-            if(!string.IsNullOrEmpty(detail)){var description=HomeLabel(detail,13,new Color(.75f,.84f,.91f));description.style.unityTextAlign=TextAnchor.MiddleLeft;description.style.minHeight=32;card.Add(description);}
+            if(!string.IsNullOrEmpty(detail)){var description=HomeLabel(detail,13,new Color(.75f,.84f,.91f));description.style.unityTextAlign=TextAnchor.MiddleLeft;description.style.minHeight=32;description.style.whiteSpace=WhiteSpace.Normal;description.style.flexShrink=0;card.Add(description);}
             parent.Add(card);return card;
         }
         void ToggleMotion()
@@ -1309,34 +1310,47 @@ namespace Brickora
         }
         void CloseSettings(){settingsOpen=false;SaveSettings();}
         void CloseHelp(){helpOpen=false;if(!homeOpen&&!completed&&PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0)tutorialStep=0;}
+        UnityEngine.UIElements.Button SettingSwitch(string heading,string detail,Action toggle)
+        {
+            var card=SettingCard(settingsContent,heading,detail);
+            card.style.flexDirection=FlexDirection.Row;card.style.alignItems=Align.Center;
+            var words=new VisualElement();words.style.flexGrow=1;words.style.flexBasis=0;words.style.minWidth=0;words.style.marginRight=12;
+            while(card.childCount>0){var child=card[0];child.RemoveFromHierarchy();words.Add(child);}
+            card.Add(words);
+            var button=HomeButton("",toggle);button.style.width=76;button.style.height=46;button.style.minHeight=46;button.style.marginBottom=0;button.style.borderBottomWidth=3;button.style.fontSize=15;
+            RoundElement(button,23);card.Add(button);return button;
+        }
+        void ChangeVolume(float next,bool save)
+        {
+            volume=Mathf.Clamp01(next);
+            if(volume<=0&&audioSource!=null)audioSource.Stop();
+            PlayerPrefs.SetFloat("Brickora.Volume",volume);
+            if(save)PlayerPrefs.Save();
+        }
         void CreateRetainedSettings()
         {
             settingsHud=CreateModal("Settings",CloseSettings,out settingsContent);
-            var heading=HomeLabel("SOUND & TOUCH",13,new Color(.75f,.84f,.91f),true);heading.style.height=28;settingsContent.Add(heading);
-            var soundCard=SettingCard(settingsContent,"Brick sounds","Hear the satisfying plastic clicks.");
-            soundToggle=HudButton(soundCard,"",()=>{sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();},true);soundToggle.style.flexGrow=0;
+            var heading=HomeLabel("SOUND & TOUCH",13,new Color(.84f,.92f,1f),true);heading.style.height=28;heading.style.flexShrink=0;settingsContent.Add(heading);
+            soundToggle=SettingSwitch("Brick sounds","Hear the plastic clicks.",()=>{sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();});
             var volumeCard=SettingCard(settingsContent,"Effects volume","");
-            volumeLabel=HomeLabel("",14,Color.white,true);volumeLabel.style.height=23;volumeCard.Add(volumeLabel);
-            var row=HudRow();row.style.alignItems=Align.Center;volumeCard.Add(row);
-            volumeSlider=new UnityEngine.UIElements.Slider(0f,1f);volumeSlider.style.flexGrow=1;volumeSlider.style.flexBasis=0;volumeSlider.style.height=44;volumeSlider.style.minHeight=44;
-            var sliderTrack=volumeSlider.Q<VisualElement>("unity-tracker");if(sliderTrack!=null){sliderTrack.style.height=8;sliderTrack.style.backgroundColor=new Color(.36f,.52f,.76f);RoundElement(sliderTrack,4);}
-            var sliderThumb=volumeSlider.Q<VisualElement>("unity-dragger");if(sliderThumb!=null){sliderThumb.style.width=26;sliderThumb.style.height=26;sliderThumb.style.backgroundColor=new Color(.43f,.89f,.37f);RoundElement(sliderThumb,13);}
-            volumeSlider.SetValueWithoutNotify(volume);
-            volumeSlider.RegisterCallback<UnityEngine.UIElements.ChangeEvent<float>>(e=>{volume=Mathf.Clamp01(e.newValue);if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);});
-            volumeSlider.RegisterCallback<PointerUpEvent>(_=>PlayerPrefs.Save());
-            row.Add(volumeSlider);soundTest=HudButton(row,"Test",()=>Play(false),false,74);
-            var touchCard=SettingCard(settingsContent,"Haptics","Feel each connection on supported phones.");
-            hapticToggle=HudButton(touchCard,"",()=>{haptics=!haptics;SaveSettings();},true);hapticToggle.style.flexGrow=0;
-            var comfort=HomeLabel("COMFORT",13,new Color(.75f,.84f,.91f),true);comfort.style.height=28;settingsContent.Add(comfort);
-            var motionCard=SettingCard(settingsContent,"Reduced motion","Skip decorative movement and effects.");
-            motionToggle=HudButton(motionCard,"",ToggleMotion,true);motionToggle.style.flexGrow=0;
-            var footer=HomeLabel("Your pace. Your creations.",14,new Color(.75f,.84f,.91f));footer.style.height=38;settingsContent.Add(footer);
+            var row=HudRow();row.style.height=48;row.style.flexShrink=0;row.style.alignItems=Align.Center;volumeCard.Add(row);
+            volumeDown=HudButton(row,"−",()=>ChangeVolume(volume-.1f,true),false,44);
+            var meter=new VisualElement();meter.style.flexGrow=1;meter.style.flexBasis=0;meter.style.minWidth=0;meter.style.marginLeft=6;meter.style.marginRight=6;row.Add(meter);
+            volumeLabel=HomeLabel("",14,Color.white,true);volumeLabel.style.height=22;meter.Add(volumeLabel);
+            volumeTrack=new VisualElement();volumeTrack.style.height=12;volumeTrack.style.backgroundColor=new Color(.11f,.23f,.45f);RoundElement(volumeTrack,6);meter.Add(volumeTrack);
+            volumeFill=new VisualElement();volumeFill.style.height=12;volumeFill.style.backgroundColor=new Color(.67f,.95f,.32f);RoundElement(volumeFill,6);volumeTrack.Add(volumeFill);
+            volumeUp=HudButton(row,"+",()=>ChangeVolume(volume+.1f,true),false,44);
+            soundTest=HudButton(volumeCard,"Play test sound",()=>Play(false));soundTest.style.marginTop=8;
+            hapticToggle=SettingSwitch("Haptics","Feel each connection.",()=>{haptics=!haptics;SaveSettings();});
+            var comfort=HomeLabel("COMFORT",13,new Color(.84f,.92f,1f),true);comfort.style.height=28;comfort.style.flexShrink=0;settingsContent.Add(comfort);
+            motionToggle=SettingSwitch("Reduced motion","Skip decorative movement.",ToggleMotion);
         }
         static void UpdateToggle(UnityEngine.UIElements.Button b,bool enabled)
         {
-            b.text=enabled?"On":"Off";b.style.width=92;b.style.alignSelf=Align.FlexEnd;b.style.height=44;b.style.minHeight=44;b.style.flexBasis=44;
-            b.style.backgroundColor=enabled?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
+            b.text=enabled?"On":"Off";
+            b.style.backgroundColor=enabled?new Color(.43f,.89f,.37f):new Color(.16f,.29f,.50f);
             b.style.color=enabled?new Color(.04f,.20f,.16f):Color.white;
+            b.style.borderBottomColor=enabled?new Color(.18f,.53f,.20f):new Color(.08f,.15f,.29f);
         }
         void UpdateRetainedSettings(float w,float h)
         {
@@ -1349,8 +1363,8 @@ namespace Brickora
                 settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 settingsContent.style.width=Mathf.Min(520,w-40);
                 UpdateToggle(soundToggle,sound);UpdateToggle(hapticToggle,haptics);UpdateToggle(motionToggle,reducedMotion);
-                volumeSlider.SetEnabled(sound);volumeSlider.SetValueWithoutNotify(volume);
-                volumeLabel.text=Mathf.RoundToInt(volume*100)+"%";soundTest.SetEnabled(sound&&volume>0);
+                volumeDown.SetEnabled(sound&&volume>.001f);volumeUp.SetEnabled(sound&&volume<.999f);volumeFill.style.width=UnityEngine.UIElements.Length.Percent(volume*100f);volumeTrack.style.opacity=sound?1f:.45f;
+                volumeLabel.text=Mathf.RoundToInt(volume*100)+"%";soundTest.SetEnabled(sound&&volume>0);soundTest.style.opacity=sound&&volume>0?1f:.45f;
             }catch(Exception error){retainedSettingsFailed=true;if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained settings unavailable; using legacy settings. "+error.Message);}
         }
         void CreateRetainedHelp()
