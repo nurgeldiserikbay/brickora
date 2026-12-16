@@ -68,6 +68,10 @@ namespace Brickora
             if(t>=1)Cancel();
         }
         void OnDisable()=>Cancel();
-        void OnDestroy(){if(mesh!=null)Destroy(mesh);}
+        void OnDestroy()
+        {
+            if(ring!=null)Destroy(ring.gameObject);
+            if(mesh!=null)Destroy(mesh);
+        }
     }
 }
