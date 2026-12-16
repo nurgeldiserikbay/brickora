@@ -58,6 +58,7 @@ namespace Brickora
         bool homeOpen=true, collectionOnly;
         int tutorialStep=-1;
         bool pinchRejected;
+        float showcaseReturnZoom=5.2f;
         bool helpOpen, showcase, autoOrbit;
         int referenceLayer=Assembly.MaxHeight;
         int maxReferenceLayer;
@@ -615,7 +616,7 @@ namespace Brickora
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
                 var r=new Rect(buildRect.center.x-actionWidth-3,buildRect.yMax-57,actionWidth,45);
-                if(Btn(r,"View model",true,secondary)){showcase=true;autoOrbit=!reducedMotion;dragging=false;}
+                if(Btn(r,"View model",true,secondary))EnterShowcase();
                 if(Btn(new Rect(r.xMax+6,r.y,actionWidth,r.height),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else OpenLibrary(true);}
                 if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
                 if(!reducedMotion)DrawCelebration();
@@ -659,15 +660,29 @@ namespace Brickora
             GUI.Label(new Rect(x,365,width,30),"Build at your own pace. No timer and no lives.",note);
             if(Btn(new Rect(x,h-70,width,48),"Let's build",true,primary)){helpOpen=false;if(!homeOpen&&!completed&&PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0)tutorialStep=0;}
         }
+        void EnterShowcase()
+        {
+            if(!game.Complete)return;
+            showcaseReturnZoom=zoom;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
+            var model=game.Bricks;
+            float width=model.Max(b=>b.X+b.W)-model.Min(b=>b.X),depth=model.Max(b=>b.Z+b.D)-model.Min(b=>b.Z),height=model.Max(b=>b.Top)*LayerHeight;
+            zoom=Mathf.Clamp(Mathf.Sqrt(width*width+depth*depth+height*height)*.62f,2.5f,8f);
+        }
+        void ExitShowcase()
+        {
+            yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcase=false;autoOrbit=false;showcaseYaw=0;zoom=showcaseReturnZoom;dragging=false;
+        }
         void DrawShowcase(float w,float h)
         {
-            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,5,w-32,32),game.Puzzle.Name,title);
-            GUI.Label(new Rect(16,36,w-32,24),"MODEL COMPLETE  •  Drag to explore",note);
+            GUI.Box(new Rect(0,0,w,66),"",panel);GUI.Label(new Rect(16,5,w-136,32),game.Puzzle.Name,title);
+            GUI.Label(new Rect(16,36,w-136,24),"MODEL COMPLETE",leftNote);
             GUI.Box(new Rect(0,h-62,w,62),"",panel);float width=(w-30)/4;
-            if(Btn(new Rect(9,h-51,width-4,41),"Back")){showcase=false;autoOrbit=false;showcaseYaw=0;}
+            if(Btn(new Rect(9,h-51,width-4,41),"Back"))ExitShowcase();
             if(Btn(new Rect(9+width,h-51,width-4,41),autoOrbit?"Pause":"Orbit",!reducedMotion)){autoOrbit=!autoOrbit;}
+            if(Btn(new Rect(w-110,12,44,40),"+")){zoom=Mathf.Max(2.5f,zoom-.5f);autoOrbit=false;}
+            if(Btn(new Rect(w-60,12,44,40),"-")){zoom=Mathf.Min(8f,zoom+.5f);autoOrbit=false;}
             if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view"))ResetView();
-            if(Btn(new Rect(9+3*width,h-51,width-4,41),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length)LoadLevel(level+1);else{showcase=false;OpenLibrary(true);}}
+            if(Btn(new Rect(9+3*width,h-51,width-4,41),level+1<levels.Length?"Next level":"Collection",true,primary)){ExitShowcase();if(level+1<levels.Length)LoadLevel(level+1);else OpenLibrary(true);}
         }
         void DrawCelebration()
         {
@@ -713,7 +728,7 @@ namespace Brickora
                 int i=indices[slot];
                 bool open=i<=unlocked;bool collected=IsCollected(i);
                 var box=new Rect((slot%cols)*cell+3,(slot/cols)*row+3,cell-9,row-8);
-                if(Btn(box,"",open,collected?selectedButton:button)){LoadLevel(i);EnterBuild();break;}
+                if(Btn(box,"",open,collected?selectedButton:button)){LoadLevel(i);EnterBuild();if(collectionOnly&&game.Complete)EnterShowcase();break;}
                 var art=new Rect(box.x+6,box.y+5,box.width-12,92);
                 bool visible=box.yMax>=libraryScroll.y&&box.y<=libraryScroll.y+h-104;
                 if(open&&modelThumbnails.TryGetValue(i,out var image))GUI.DrawTexture(art,image,ScaleMode.ScaleToFit,true);
