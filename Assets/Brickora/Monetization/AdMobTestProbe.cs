@@ -24,19 +24,21 @@ namespace Brickora.Monetization
         bool destroyed;
         Action<bool> completion;
         bool earned;
-        readonly System.Collections.Concurrent.ConcurrentQueue<Action> mainThread=new System.Collections.Concurrent.ConcurrentQueue<Action>();
+        System.Threading.SynchronizationContext mainThread;
 
         void Awake()
         {
-            if(!Debug.isDebugBuild || owner!=null){enabled=false;return;}
+            mainThread=System.Threading.SynchronizationContext.Current;
+            if(!Debug.isDebugBuild || owner!=null || mainThread==null){enabled=false;return;}
             owner=this;Current=State.Idle;
         }
         void Update()
         {
-            while(mainThread.TryDequeue(out var action))if(!destroyed)action();
             if(Current==State.Ready&&Time.realtimeSinceStartup-loadedAt>=3300){ClearAd();Current=State.Idle;}
         }
-        void Post(Action action)=>mainThread.Enqueue(action);
+        // Dispatch through Unity's captured context even after destruction so a late
+        // load callback can destroy an SDK ad instead of leaving it stranded.
+        void Post(Action action)=>mainThread.Post(_=>action(),null);
         bool Live(int token)=>!destroyed&&owner==this&&token==epoch;
         void ClearAd(){var old=ad;ad=null;old?.Destroy();}
         void Fail(){ClearAd();Current=State.Failed;}
