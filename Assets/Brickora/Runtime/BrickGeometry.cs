@@ -13,7 +13,7 @@ namespace Brickora
         {
             float w=width-Gap,d=depth-Gap,h=layers*LayerHeight-.014f;
             var result=new List<CombineInstance>();
-            var temporary=new List<Mesh>();
+            var temporary=new HashSet<Mesh>();
             void Add(Mesh mesh,Vector3 position)
             {
                 temporary.Add(mesh);
@@ -29,18 +29,23 @@ namespace Brickora
             Shell(0,wallHeight*.5f,-(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
             Shell(0,wallHeight*.5f,(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
             // Solid studs with a curved shoulder instead of primitive cylinders.
+            var stud=Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
+                    new Vector2(.30f,.112f),new Vector2(.298f,.125f),new Vector2(.291f,.137f),
+                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},24);
             for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
-                Add(Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
-                    new Vector2(.30f,.112f),new Vector2(.295f,.132f),new Vector2(.278f,.15f),new Vector2(0,.15f)},32),
-                    new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
+                Add(stud,new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
             // Clutch tubes between studs. Keep them clear of the incoming studs.
-            if(width>1&&depth>1)
+            if(width>1&&depth>1){
+                var tube=Tube(.28f,.205f,wallHeight,24);
                 for(int x=1;x<width;x++)for(int z=1;z<depth;z++)
-                    Add(Tube(.28f,.205f,wallHeight,24),new Vector3(x-width*.5f,0,z-depth*.5f));
-            else if(depth>1)
-                for(int z=1;z<depth;z++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(0,0,z-depth*.5f));
-            else if(width>1)
-                for(int x=1;x<width;x++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(x-width*.5f,0,0));
+                    Add(tube,new Vector3(x-width*.5f,0,z-depth*.5f));
+            }else if(depth>1){
+                var tube=Tube(.13f,.085f,wallHeight,20);
+                for(int z=1;z<depth;z++) Add(tube,new Vector3(0,0,z-depth*.5f));
+            }else if(width>1){
+                var tube=Tube(.13f,.085f,wallHeight,20);
+                for(int x=1;x<width;x++) Add(tube,new Vector3(x-width*.5f,0,0));
+            }
             var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"};
             mesh.CombineMeshes(result.ToArray(),true,true);
             mesh.RecalculateBounds();
@@ -71,8 +76,16 @@ namespace Brickora
             var m=new Mesh{name="Rounded shell"};m.SetVertices(vertices);m.SetNormals(normals);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
         }
         static Mesh Tube(float outer,float inner,float height,int segments)
-            =>Lathe(new[]{new Vector2(inner,0),new Vector2(outer,0),new Vector2(outer,height),
-                new Vector2(inner,height),new Vector2(inner,0)},segments);
+            {
+            // Molded lead-in lip on both sides of the open clutch tube.
+            // Preserve the existing outer envelope and minimum bore.
+            float bevel=Mathf.Min(.012f,Mathf.Min((outer-inner)*.24f,height*.2f));
+            return Lathe(new[]{
+                new Vector2(inner+bevel,0),new Vector2(outer-bevel,0),
+                new Vector2(outer,bevel),new Vector2(outer,height),
+                new Vector2(inner,height),new Vector2(inner,bevel),
+                new Vector2(inner+bevel,0)},segments);
+        }
         static Mesh Lathe(Vector2[] profile,int segments)
         {
             var vertices=new List<Vector3>();var normals=new List<Vector3>();var tris=new List<int>();
@@ -80,13 +93,23 @@ namespace Brickora
                 var a=profile[p];var b=profile[p+1];var direction=b-a;
                 if(direction.sqrMagnitude<.000001f)continue;
                 var normal=new Vector2(direction.y,-direction.x).normalized;
+                Vector2 SmoothNormal(int at)
+                {
+                    // Smooth only gentle transitions; keep the roof and tube lips crisp.
+                    if(at<=0||at>=profile.Length-1||profile[at].x<=0)return normal;
+                    var before=profile[at]-profile[at-1];
+                    var after=profile[at+1]-profile[at];
+                    var aNormal=new Vector2(before.y,-before.x).normalized;
+                    var bNormal=new Vector2(after.y,-after.x).normalized;
+                    return Vector2.Dot(aNormal,bNormal)>.65f?(aNormal+bNormal).normalized:normal;
+                }
+                var normalA=SmoothNormal(p);var normalB=SmoothNormal(p+1);
                 int offset=vertices.Count;
                 for(int j=0;j<=segments;j++){
                     float angle=2*Mathf.PI*j/segments;
                     Vector3 radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                    Vector3 n=radial*normal.x+Vector3.up*normal.y;
-                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(n);
-                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(n);
+                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(radial*normalA.x+Vector3.up*normalA.y);
+                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(radial*normalB.x+Vector3.up*normalB.y);
                 }
                 for(int j=0;j<segments;j++){
                     int i=offset+j*2;

@@ -13,14 +13,17 @@ namespace Brickora
             var key=new Vector3(-.55f,.8f,-.5f).normalized;
             var fill=new Vector3(.8f,.45f,.2f).normalized;
             var rim=new Vector3(.1f,.55f,.9f).normalized;
+            var keyPanel=new Panel(key,.36f,.20f);
+            var fillPanel=new Panel(fill,.30f,.44f);
+            var rimPanel=new Panel(rim,.15f,.42f);
             for(int face=0;face<6;face++){
                 for(int y=0;y<size;y++)for(int x=0;x<size;x++){
                     float u=2*(x+.5f)/size-1,v=2*(y+.5f)/size-1;
                     var dir=Direction((CubemapFace)face,u,v).normalized;
                     var color=Color.Lerp(new Color(.16f,.19f,.23f),new Color(.49f,.56f,.65f),Mathf.Clamp01(dir.y*.5f+.5f));
-                    float a=Mathf.Pow(Mathf.Max(0,Vector3.Dot(dir,key)),28);
-                    float b=Mathf.Pow(Mathf.Max(0,Vector3.Dot(dir,fill)),14);
-                    float c=Mathf.Pow(Mathf.Max(0,Vector3.Dot(dir,rim)),36);
+                    float a=keyPanel.Sample(dir);
+                    float b=fillPanel.Sample(dir);
+                    float c=rimPanel.Sample(dir);
                     color+=new Color(.9f,.84f,.74f)*a+new Color(.47f,.57f,.72f)*b+new Color(.65f,.62f,.56f)*c;
                     pixels[y*size+x]=new Color(Mathf.Clamp01(color.r),Mathf.Clamp01(color.g),Mathf.Clamp01(color.b),1);
                 }
@@ -28,6 +31,30 @@ namespace Brickora
             }
             cube.Apply(true,true);
             return cube;
+        }
+        // Rounded rectangular light panels produce broad, readable plastic highlights.
+        // Width and height are angular half extents expressed in tangent space.
+        readonly struct Panel
+        {
+            readonly Vector3 center,right,up;
+            readonly float width,height;
+            public Panel(Vector3 center,float width,float height)
+            {
+                this.center=center;
+                this.width=width;this.height=height;
+                right=Vector3.Cross(Vector3.up,center).normalized;
+                up=Vector3.Cross(center,right);
+            }
+            public float Sample(Vector3 ray)
+            {
+                float forward=Vector3.Dot(ray,center);
+                if(forward<=0f)return 0f;
+                float x=Vector3.Dot(ray,right)/(forward*width);
+                float y=Vector3.Dot(ray,up)/(forward*height);
+                float xx=x*x,yy=y*y;
+                float edge=xx*xx+yy*yy;
+                return 1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.58f,1.5f,edge));
+            }
         }
         static Vector3 Direction(CubemapFace face,float u,float v)
         {
