@@ -44,6 +44,7 @@ namespace Brickora.Editor
             if(!Application.isBatchMode&&!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             PrototypeSetup.PrepareForBuild();
             ProjectVerification.ValidatePreparedProject();
+            AndroidBranding.Configure(release);
             string extension=release?".aab":".apk";
             string path=Environment.GetEnvironmentVariable(release?"BRICKORA_AAB_PATH":"BRICKORA_APK_PATH");
             if(string.IsNullOrWhiteSpace(path))path=release?"Builds/Android/Brickora-release.aab":"Builds/Android/Brickora-development.apk";

@@ -23,3 +23,7 @@
 
 # Unity Android native build cache
 /.utmp/
+
+# Reproducible local Android launcher textures
+/Assets/Brickora/GeneratedLauncher/
+/Assets/Brickora/GeneratedLauncher.meta
