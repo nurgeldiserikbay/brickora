@@ -79,7 +79,7 @@ namespace Brickora
         readonly List<(Brick brick,GameObject view)> referenceViews=new List<(Brick,GameObject)>();
         Rect safeArea;
         Vector2 uiOrigin;
-        GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote;
+        GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote, cardName, cardCaption, completionTitle;
         Texture2D cardTex, shadowTex, primaryPressedTex, secondaryPressedTex;
         int lastScreen=-1;
         float screenChangedAt;
@@ -311,7 +311,7 @@ namespace Brickora
             if(completed)return;
             if(!AssemblyHint.TryNext(game,out var next)){message="Compare your build with the reference. Undo or remove a mismatched brick.";return;}
             Select(next.Part);turn=next.Turn;RefreshCandidates();Preview(next);
-            message="Hint: this brick fits the model. Tap Place to connect.";
+            message="Hint: this brick fits the model. Tap Connect brick.";
         }
         void SetReferenceLayer(int layer)
         {
@@ -468,7 +468,7 @@ namespace Brickora
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
                     if(!pinching){
                         Vector2 p=TouchToUi(a.position),q=TouchToUi(b.position);
-                        var activeRect=viewingGoal?referenceRect:buildRect;
+                        var activeRect=viewingGoal||collectionPreview?referenceRect:buildRect;
                         pinchRejected=!(activeRect.Contains(p)&&activeRect.Contains(q));
                         previousPinch=0;
                     }
@@ -532,7 +532,7 @@ namespace Brickora
         void HandlePointer(Event e)
         {
             if(pinching||homeOpen||libraryOpen||settingsOpen||helpOpen)return;
-            bool over=(viewingGoal?referenceRect:buildRect).Contains(e.mousePosition);
+            bool over=(viewingGoal||collectionPreview?referenceRect:buildRect).Contains(e.mousePosition);
             // Leave camera/layer controls to GUI buttons rather than capturing their pointer events.
             if(!showcase&&!viewingGoal&&BuildControls().Contains(e.mousePosition))over=false;
             if(e.type==EventType.ScrollWheel&&over){zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.Use();}
@@ -594,6 +594,9 @@ namespace Brickora
             smallNote=new GUIStyle(note){fontSize=12};
             brandTitle=new GUIStyle(title){fontSize=42,alignment=TextAnchor.MiddleCenter};
             mutedNote=new GUIStyle(note){fontSize=13,wordWrap=true};mutedNote.normal.textColor=new Color(.72f,.80f,.86f);
+            cardName=new GUIStyle(note){fontSize=17,fontStyle=FontStyle.Bold,wordWrap=true};
+            cardCaption=new GUIStyle(smallNote);cardCaption.normal.textColor=new Color(.78f,.87f,.94f);
+            completionTitle=new GUIStyle(brandTitle){fontSize=30};
             marker=new GUIStyle(GUI.skin.label){fontSize=15,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};marker.normal.textColor=Color.white;marker.normal.background=markerTex;
             panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
         }
@@ -676,8 +679,10 @@ namespace Brickora
             GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message,note);
             if(completed){
                 if(!reducedMotion)DrawCelebration();
-                if(Btn(new Rect(12,y+40,w-24,64),"View your model",true,primary))EnterShowcase();
-                if(Btn(new Rect(12,y+116,w-24,64),level+1<levels.Length?"Next level":"Collection",true,secondary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                GUI.Label(new Rect(12,y+28,w-24,42),"Creation complete!",completionTitle);
+                GUI.Label(new Rect(12,y+68,w-24,25),"Added to your collection",mutedNote);
+                if(Btn(new Rect(12,y+101,w-24,55),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                if(Btn(new Rect(12,y+162,w-24,43),"Admire your creation",true,secondary))EnterShowcase();
                 return;
             }
             float cell=90;var parts=trayParts;
@@ -816,28 +821,39 @@ namespace Brickora
         void DrawLibrary(float w,float h)
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);
-            GUI.Label(new Rect(20,8,w-180,40),collectionOnly?"Your collection":"Explore levels",title);
-            if(Btn(new Rect(w-120,10,100,36),"Back"))libraryOpen=false;
-            GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+levels.Length+" models collected",note);
+            GUI.Label(new Rect(20,8,w-124,40),collectionOnly?"Your collection":"Choose a level",title);
+            if(Btn(new Rect(w-92,10,76,44),"Back",true,secondary)){libraryOpen=false;return;}
+            float tabWidth=(w-40)*.5f;
+            if(Btn(new Rect(16,59,tabWidth,45),"Levels",true,collectionOnly?secondary:primary)){collectionOnly=false;libraryScroll=Vector2.zero;}
+            if(Btn(new Rect(24+tabWidth,59,tabWidth,45),"Collection",true,collectionOnly?primary:secondary)){collectionOnly=true;libraryScroll=Vector2.zero;}
+            GUI.Label(new Rect(16,110,w-32,24),$"{CompletedCount} of {levels.Length} creations collected",mutedNote);
+            GUI.DrawTexture(new Rect(20,137,w-40,5),trackTex);
+            GUI.DrawTexture(new Rect(20,137,(w-40)*CompletedCount/(float)levels.Length,5),progressTex);
             var indices=Enumerable.Range(0,levels.Length).Where(i=>!collectionOnly||IsCollected(i)).ToArray();
-            if(indices.Length==0){GUI.Label(new Rect(20,110,w-40,42),"Complete a model to start your collection.",note);return;}
-            int cols=w<650?2:3;float cell=(w-52)/cols;float row=172;
-            var cardName=new GUIStyle(header){wordWrap=true,fontSize=14};
-            libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(indices.Length/(float)cols)*row)));
+            if(indices.Length==0){
+                GUI.Label(new Rect(24,170,w-48,54),"Your display shelf is waiting.",completionTitle);
+                GUI.Label(new Rect(24,228,w-48,48),"Finish a level to add your first creation.",mutedNote);
+                if(Btn(new Rect(24,290,w-48,54),"Find a level",true,primary)){collectionOnly=false;libraryScroll=Vector2.zero;}
+                return;
+            }
+            int cols=w<650?2:w<1000?3:4;float cell=(w-52)/cols;
+            float row=Mathf.Clamp(cell+52,185,260),viewHeight=h-166;
+            libraryScroll=GUI.BeginScrollView(new Rect(16,154,w-32,viewHeight),libraryScroll,new Rect(0,0,w-50,Mathf.Max(viewHeight-2,Mathf.CeilToInt(indices.Length/(float)cols)*row)));
             for(int slot=0;slot<indices.Length;slot++){
-                int i=indices[slot];
-                bool open=i<=unlocked;bool collected=IsCollected(i);
-                var box=new Rect((slot%cols)*cell+3,(slot/cols)*row+3,cell-9,row-8);
-                if(Btn(box,"",open,collected?selectedButton:button)){if(collectionOnly)EnterCollectionPreview(i);else{LoadLevel(i);EnterBuild();}break;}
-                var art=new Rect(box.x+6,box.y+5,box.width-12,92);
-                bool visible=box.yMax>=libraryScroll.y&&box.y<=libraryScroll.y+h-104;
+                int i=indices[slot];bool open=i<=unlocked,collected=IsCollected(i);
+                var box=new Rect((slot%cols)*cell+3,(slot/cols)*row+3,cell-9,row-10);
+                bool visible=box.yMax>=libraryScroll.y&&box.y<=libraryScroll.y+viewHeight;
+                if(!visible)continue;
+                if(Btn(box,"",open,secondary)){if(collectionOnly)EnterCollectionPreview(i);else{LoadLevel(i);EnterBuild();}break;}
+                var art=new Rect(box.x+9,box.y+27,box.width-18,box.height-90);
+                GUI.Label(new Rect(box.x+8,box.y+4,box.width-16,22),collected?"COLLECTED":open?$"LEVEL {i+1}":"LOCKED",cardCaption);
                 if(open&&modelThumbnails.TryGetValue(i,out var image))GUI.DrawTexture(art,image,ScaleMode.ScaleToFit,true);
                 else{
-                    if(open&&visible&&!failedModelThumbnails.Contains(i)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
-                    GUI.Label(art,!open?"Locked":failedModelThumbnails.Contains(i)?"Preview unavailable":"Loading model…",header);
+                    if(open&&!failedModelThumbnails.Contains(i)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
+                    GUI.Label(art,!open?"Coming next":failedModelThumbnails.Contains(i)?"Preview unavailable":"Loading creation…",mutedNote);
                 }
-                GUI.Label(new Rect(box.x+4,box.y+96,box.width-8,36),levels[i].Name,cardName);
-                GUI.Label(new Rect(box.x+4,box.y+139,box.width-8,20),collected?"Collected":open?$"Level {i+1}  •  {levels[i].Target.Count} bricks":$"Level {i+1}  •  Locked",header);
+                GUI.Label(new Rect(box.x+6,box.yMax-61,box.width-12,34),levels[i].Name,cardName);
+                GUI.Label(new Rect(box.x+6,box.yMax-25,box.width-12,20),open?$"{levels[i].Target.Count} bricks":$"Level {i+1}",cardCaption);
             }
             GUI.EndScrollView();
         }
