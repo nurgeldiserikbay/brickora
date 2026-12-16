@@ -453,13 +453,12 @@ namespace Brickora
             bool portraitScreen=safeArea.width<safeArea.height;
             uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/(portraitScreen?390f:850f),safeArea.height/(portraitScreen?700f:580f)));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
-            bool portrait=w<h;
             buildRect=new Rect(0,90,w,Mathf.Max(100,h-90-210));
             referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-104));
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(showcase&&autoOrbit&&!reducedMotion&&sceneVisible)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
             referenceCamera.enabled=sceneVisible&&(viewingGoal||collectionPreview);buildCamera.enabled=sceneVisible&&!collectionPreview&&!viewingGoal;
-            menuCamera.enabled=!sceneVisible;
+            menuCamera.enabled=true;
             if(showcase){buildRect=new Rect(16,78,w-32,h-146);if(collectionPreview)referenceRect=buildRect;}
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
@@ -469,7 +468,8 @@ namespace Brickora
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
                     if(!pinching){
                         Vector2 p=TouchToUi(a.position),q=TouchToUi(b.position);
-                        pinchRejected=!(buildRect.Contains(p)&&buildRect.Contains(q))&&!( !showcase&&referenceRect.Contains(p)&&referenceRect.Contains(q));
+                        var activeRect=viewingGoal?referenceRect:buildRect;
+                        pinchRejected=!(activeRect.Contains(p)&&activeRect.Contains(q));
                         previousPinch=0;
                     }
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
@@ -545,7 +545,7 @@ namespace Brickora
                 if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!completed){
                     UpdateMarkerCache();
-                    var p=e.mousePosition;float best=Mathf.Clamp(28/uiScale,18,36);Brick? pick=null;
+                    var p=e.mousePosition;float best=22;Brick? pick=null;
                     foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
                     if(pick.HasValue)Preview(pick.Value);
                     else if(preview.HasValue){ClearPreview();message="Choose another connection.";}
@@ -650,13 +650,13 @@ namespace Brickora
             if(Btn(new Rect(c.x+68,c.y,64,44),"Reset view"))ResetView();
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){
                 bool chosen=preview.HasValue&&preview.Value.Equals(candidate.brick);
-                if(preview.HasValue&&!chosen)continue;
+                if(preview.HasValue&&!chosen)GUI.color=new Color(1,1,1,.25f);
                 var p=candidate.point;float size=chosen?24:9;
-                GUI.Label(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),chosen?"✓":"",marker);
+                GUI.Label(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),chosen?"✓":"",marker);GUI.color=Color.white;
             }
             float y=h-210;
             GUI.Box(new Rect(0,y,w,210),"",panel);
-            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":"Choose a brick and tap a connection",note);
+            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message,note);
             if(completed){
                 if(Btn(new Rect(12,y+40,w-24,64),"View your model",true,primary))EnterShowcase();
                 if(Btn(new Rect(12,y+116,w-24,64),level+1<levels.Length?"Next level":"Collection",true,secondary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
