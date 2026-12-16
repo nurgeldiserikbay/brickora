@@ -19,8 +19,12 @@ namespace Brickora.Editor
         static bool Active=>SessionState.GetBool(Prefix+"active",false);
         static int firstFrame=-1;
         static double started;
-        static StartupSmoke()
+        static StartupSmoke(){if(Active)Attach();}
+        static void Attach()
         {
+            Application.logMessageReceived-=OnLog;
+            EditorApplication.playModeStateChanged-=OnPlayState;
+            EditorApplication.update-=Tick;
             Application.logMessageReceived+=OnLog;
             EditorApplication.playModeStateChanged+=OnPlayState;
             EditorApplication.update+=Tick;
@@ -42,6 +46,7 @@ namespace Brickora.Editor
             SessionState.SetInt(Prefix+"errors",0);
             SessionState.SetBool(Prefix+"passed",false);
             SessionState.SetBool(Prefix+"active",true);
+            Attach();
             // Separate test identity; never clear the production PlayerPrefs store.
             PlayerSettings.companyName="BrickoraSmoke";
             PlayerSettings.productName="Startup-"+Guid.NewGuid().ToString("N");
@@ -101,6 +106,9 @@ namespace Brickora.Editor
             if(!Active)return;
             bool success=SessionState.GetBool(Prefix+"passed",false)&&SessionState.GetInt(Prefix+"errors",0)==0;
             SessionState.SetBool(Prefix+"active",false);
+            Application.logMessageReceived-=OnLog;
+            EditorApplication.playModeStateChanged-=OnPlayState;
+            EditorApplication.update-=Tick;
             PlayerSettings.companyName=SessionState.GetString(Prefix+"company","The Light Come");
             PlayerSettings.productName=SessionState.GetString(Prefix+"product","Brickora");
             EditorSettings.enterPlayModeOptionsEnabled=SessionState.GetBool(Prefix+"reload",false);
