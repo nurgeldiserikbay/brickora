@@ -122,7 +122,7 @@ namespace Brickora
         UnityEngine.UIElements.Button goalPrev,goalAll,goalNext,goalBack;
         int goalPointer=-1;
         bool retainedGoalFailed;
-        VisualElement libraryHud,libraryGrid,libraryFill;
+        VisualElement libraryHud,libraryGrid,libraryFill,libraryContent,showcaseFooterContent;
         Label libraryTitle,libraryProgress;
         UnityEngine.UIElements.Button libraryLevelsTab,libraryCollectionTab;
         UnityEngine.UIElements.ScrollView retainedLibraryScroll;
@@ -698,7 +698,7 @@ namespace Brickora
         }
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;if(active&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(r.x+1,r.y+4,r.width,r.height),shadowTex,ScaleMode.StretchToFill,true);bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
-        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+8,RetainedHudActive?216:276,44);
+        Rect BuildControls()=>completed&&RetainedHudActive?new Rect(0,0,0,0):new Rect(buildRect.x+12,buildRect.y+8,RetainedHudActive?216:276,44);
         void OnGUI()
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
@@ -1040,9 +1040,9 @@ namespace Brickora
             hudConfirmRow=HudRow();hudConfirmRow.style.marginTop=2;hudConfirmRow.style.height=44;hudConfirmRow.style.flexShrink=0;hudFooter.Add(hudConfirmRow);
             hudCancel=HudButton(hudConfirmRow,"Restart",CancelOrRestart,false,100);
             hudConnect=HudButton(hudConfirmRow,"Connect brick",()=>{if(removeIndex>=0)Remove();else Place();},true);
-            hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudFooter.Add(hudCompletion);
-            hudCompleteTitle=HomeLabel("Creation complete!",26,Color.white,true);hudCompleteTitle.style.height=32;hudCompleteTitle.style.flexShrink=0;hudCompletion.Add(hudCompleteTitle);
-            var subtitle=HomeLabel("Added to your collection",13,new Color(.75f,.84f,.91f));subtitle.style.height=20;hudCompletion.Add(subtitle);
+            hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudCompletion.style.alignSelf=Align.Center;hudCompletion.style.paddingLeft=10;hudCompletion.style.paddingRight=10;hudFooter.Add(hudCompletion);
+            hudCompleteTitle=HomeLabel("Level complete!",26,new Color(.79f,1f,.47f),true);hudCompleteTitle.style.height=32;hudCompleteTitle.style.flexShrink=0;hudCompletion.Add(hudCompleteTitle);
+            var subtitle=HomeLabel("A new creation for your collection",13,new Color(.86f,.94f,1f));subtitle.style.height=20;hudCompletion.Add(subtitle);
             hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginBottom=4;hudNext.style.height=44;hudNext.style.minHeight=44;
             hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);hudAdmire.style.height=38;hudAdmire.style.minHeight=38;hudAdmire.style.flexBasis=38;
         }
@@ -1105,7 +1105,7 @@ namespace Brickora
                 hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message;
                 hudHint.SetEnabled(!completed);
                 hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-                hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;
+                hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;hudCompletion.style.width=Mathf.Min(w-24,440);hudTools.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudNext.text=level+1<levels.Length?"Next level":"Collection";
                 if(completed)return;
                 if(hudLevelIndex!=level)RebuildHudTray();
@@ -1190,22 +1190,23 @@ namespace Brickora
         void CreateRetainedLibrary()
         {
             libraryHud=new VisualElement();libraryHud.style.position=Position.Absolute;
-            libraryHud.style.backgroundColor=new Color(.12f,.20f,.38f);homeDocument.rootVisualElement.Add(libraryHud);
-            var top=HudRow();top.style.height=56;top.style.alignItems=Align.Center;top.style.paddingLeft=16;top.style.paddingRight=12;libraryHud.Add(top);
+            libraryHud.style.backgroundColor=new Color(.12f,.20f,.38f);libraryHud.style.alignItems=Align.Center;homeDocument.rootVisualElement.Add(libraryHud);
+            libraryContent=new VisualElement();libraryContent.style.flexGrow=1;libraryContent.style.minHeight=0;libraryContent.style.flexBasis=0;libraryHud.Add(libraryContent);
+            var top=HudRow();top.style.height=62;top.style.flexShrink=0;top.style.alignItems=Align.Center;top.style.paddingLeft=16;top.style.paddingRight=12;libraryContent.Add(top);
             libraryTitle=HomeLabel("Choose a level",24,Color.white,true);libraryTitle.style.flexGrow=1;libraryTitle.style.flexBasis=0;libraryTitle.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(libraryTitle);
             HudButton(top,"Back",()=>libraryOpen=false,false,76);
-            var tabs=HudRow();tabs.style.marginLeft=16;tabs.style.marginRight=12;libraryHud.Add(tabs);
+            var tabs=HudRow();tabs.style.height=48;tabs.style.flexShrink=0;tabs.style.marginLeft=16;tabs.style.marginRight=12;libraryContent.Add(tabs);
             libraryLevelsTab=HudButton(tabs,"Levels",()=>ChangeLibraryMode(false),true);
             libraryCollectionTab=HudButton(tabs,"Collection",()=>ChangeLibraryMode(true));
-            libraryProgress=HomeLabel("",13,new Color(.75f,.84f,.91f));libraryProgress.style.height=29;libraryHud.Add(libraryProgress);
-            var track=new VisualElement();track.style.height=6;track.style.marginLeft=20;track.style.marginRight=20;track.style.backgroundColor=new Color(.23f,.30f,.38f);RoundElement(track,3);libraryHud.Add(track);
-            libraryFill=new VisualElement();libraryFill.style.height=6;libraryFill.style.backgroundColor=new Color(.36f,.85f,.65f);RoundElement(libraryFill,3);track.Add(libraryFill);
+            libraryProgress=HomeLabel("",13,new Color(.75f,.84f,.91f));libraryProgress.style.height=29;libraryProgress.style.flexShrink=0;libraryContent.Add(libraryProgress);
+            var track=new VisualElement();track.style.height=7;track.style.flexShrink=0;track.style.marginLeft=20;track.style.marginRight=20;track.style.backgroundColor=new Color(.23f,.30f,.38f);RoundElement(track,3);libraryContent.Add(track);
+            libraryFill=new VisualElement();libraryFill.style.height=7;libraryFill.style.backgroundColor=new Color(.67f,.95f,.32f);RoundElement(libraryFill,3);track.Add(libraryFill);
             retainedLibraryScroll=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Vertical);
-            retainedLibraryScroll.style.flexGrow=1;retainedLibraryScroll.style.flexBasis=0;retainedLibraryScroll.style.marginTop=10;retainedLibraryScroll.style.marginLeft=12;retainedLibraryScroll.style.marginRight=12;retainedLibraryScroll.style.marginBottom=12;
+            retainedLibraryScroll.style.flexGrow=1;retainedLibraryScroll.style.minHeight=0;retainedLibraryScroll.style.flexBasis=0;retainedLibraryScroll.style.marginTop=10;retainedLibraryScroll.style.marginLeft=12;retainedLibraryScroll.style.marginRight=12;retainedLibraryScroll.style.marginBottom=12;
             retainedLibraryScroll.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
             retainedLibraryScroll.verticalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Auto;
-            libraryHud.Add(retainedLibraryScroll);
-            libraryGrid=new VisualElement();libraryGrid.style.flexDirection=FlexDirection.Row;libraryGrid.style.flexWrap=UnityEngine.UIElements.Wrap.Wrap;retainedLibraryScroll.Add(libraryGrid);
+            libraryContent.Add(retainedLibraryScroll);
+            libraryGrid=new VisualElement();libraryGrid.style.flexDirection=FlexDirection.Row;libraryGrid.style.justifyContent=Justify.Center;libraryGrid.style.flexWrap=UnityEngine.UIElements.Wrap.Wrap;retainedLibraryScroll.Add(libraryGrid);
         }
         void ChangeLibraryMode(bool collected)
         {
@@ -1217,21 +1218,21 @@ namespace Brickora
         {
             libraryGrid.Clear();libraryCards.Clear();
             libraryColumns=columns;libraryWidth=w;libraryUnlocked=unlocked;libraryCollected=collected;libraryMode=collectionOnly;libraryDirty=false;
-            float cardWidth=(w-48)/columns-8;
-            float cardHeight=Mathf.Clamp(cardWidth+50,185,260);
+            float cardWidth=Mathf.Floor((w-44)/columns)-8;
+            float cardHeight=Mathf.Clamp(cardWidth+64,195,290);
             for(int i=0;i<levels.Length;i++){
                 int index=i;bool done=IsCollected(i),open=i<=unlocked||done;
                 if(collectionOnly&&!done)continue;
                 var card=HomeButton("",()=>{if(collectionOnly)EnterCollectionPreview(index);else{LoadLevel(index);EnterBuild();}});
                 card.style.width=cardWidth;card.style.height=cardHeight;card.style.minHeight=cardHeight;card.style.marginLeft=4;card.style.marginRight=4;card.style.marginBottom=10;
                 card.style.paddingLeft=6;card.style.paddingRight=6;card.style.paddingTop=5;card.style.paddingBottom=6;
-                card.SetEnabled(open);
-                var status=HomeLabel(done?"COLLECTED":open?$"LEVEL {i+1}":"LOCKED",12,done?new Color(.50f,.95f,.75f):new Color(.75f,.84f,.91f),true);status.style.height=23;card.Add(status);
-                var stage=new VisualElement();stage.style.flexGrow=1;stage.style.minHeight=0;stage.pickingMode=PickingMode.Ignore;card.Add(stage);
+                card.SetEnabled(open);card.style.alignItems=Align.Stretch;card.style.justifyContent=Justify.FlexStart;card.style.backgroundColor=done?new Color(.24f,.42f,.61f):open?new Color(.25f,.43f,.73f):new Color(.17f,.28f,.48f);card.style.borderTopWidth=2;card.style.borderTopColor=done?new Color(.67f,.95f,.32f):open?new Color(.52f,.70f,.96f):new Color(.26f,.39f,.59f);card.style.borderBottomWidth=5;RoundElement(card,20);
+                var status=HomeLabel(done?"COLLECTED":open?$"LEVEL {i+1}":$"LEVEL {i+1} · LOCKED",11,done?new Color(.79f,1f,.47f):new Color(.84f,.92f,1f),true);status.style.height=25;status.style.flexShrink=0;card.Add(status);
+                var stage=new VisualElement();stage.style.flexGrow=1;stage.style.flexBasis=0;stage.style.minHeight=60;stage.style.marginLeft=4;stage.style.marginRight=4;stage.style.backgroundColor=open?new Color(.18f,.32f,.56f):new Color(.13f,.23f,.41f);RoundElement(stage,12);stage.pickingMode=PickingMode.Ignore;card.Add(stage);
                 var art=new UnityEngine.UIElements.Image();art.scaleMode=ScaleMode.ScaleToFit;art.style.flexGrow=1;art.style.minHeight=0;art.pickingMode=PickingMode.Ignore;stage.Add(art);
                 var placeholder=HomeLabel(open?"Loading creation…":"Coming next",12,new Color(.75f,.84f,.91f));placeholder.style.position=Position.Absolute;placeholder.style.left=0;placeholder.style.right=0;placeholder.style.top=0;placeholder.style.bottom=0;stage.Add(placeholder);
-                var name=HomeLabel(levels[i].Name,16,Color.white,true);name.style.height=38;card.Add(name);
-                var caption=HomeLabel(open?$"{levels[i].Target.Count} bricks":$"Level {i+1}",12,new Color(.75f,.84f,.91f));caption.style.height=20;card.Add(caption);
+                var name=HomeLabel(levels[i].Name,15,Color.white,true);name.style.height=36;name.style.flexShrink=0;name.style.whiteSpace=WhiteSpace.Normal;card.Add(name);
+                var caption=HomeLabel(done?"View creation":open?$"{levels[i].Target.Count} bricks":"Unlock in order",12,new Color(.84f,.92f,1f));caption.style.height=20;caption.style.flexShrink=0;card.Add(caption);
                 libraryGrid.Add(card);libraryCards[i]=(card,art,placeholder);
             }
             if(libraryCards.Count==0){
@@ -1250,10 +1251,11 @@ namespace Brickora
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
                 if(libraryHud==null)CreateRetainedLibrary();
                 libraryHud.style.display=DisplayStyle.Flex;HudPosition(libraryHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
-                int collected=CompletedCount,columns=w<650?2:w<1000?3:4;
+                float galleryWidth=Mathf.Min(w,1000);libraryContent.style.width=galleryWidth;
+                int collected=CompletedCount,columns=galleryWidth<650?2:galleryWidth<900?3:4;
                 bool reset=libraryDirty;
-                if(reset||libraryColumns!=columns||!Mathf.Approximately(libraryWidth,w)||libraryUnlocked!=unlocked||libraryCollected!=collected||libraryMode!=collectionOnly){
-                    RebuildRetainedLibrary(w,columns,collected);
+                if(reset||libraryColumns!=columns||!Mathf.Approximately(libraryWidth,galleryWidth)||libraryUnlocked!=unlocked||libraryCollected!=collected||libraryMode!=collectionOnly){
+                    RebuildRetainedLibrary(galleryWidth,columns,collected);
                     if(reset)retainedLibraryScroll.scrollOffset=Vector2.zero;
                 }
                 libraryTitle.text=collectionOnly?"Your collection":"Choose a level";
@@ -1415,13 +1417,14 @@ namespace Brickora
             showcaseScene.RegisterCallback<PointerCaptureOutEvent>(_=>{showcasePointer=-1;dragging=false;});
             showcaseScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelShowcasePointer());
             showcaseScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{StopShowcaseOrbit();zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
-            showcaseFooter=new VisualElement();showcaseFooter.style.backgroundColor=dark;showcaseFooter.style.paddingLeft=12;showcaseFooter.style.paddingRight=8;showcaseHud.Add(showcaseFooter);
-            var tools=HudRow();tools.style.marginTop=4;showcaseFooter.Add(tools);
+            showcaseFooter=new VisualElement();showcaseFooter.style.backgroundColor=dark;showcaseFooter.style.alignItems=Align.Center;showcaseHud.Add(showcaseFooter);
+            showcaseFooterContent=new VisualElement();showcaseFooterContent.style.paddingLeft=8;showcaseFooterContent.style.paddingRight=8;showcaseFooterContent.style.flexShrink=0;showcaseFooter.Add(showcaseFooterContent);
+            var tools=HudRow();tools.style.marginTop=4;tools.style.height=44;tools.style.flexShrink=0;showcaseFooterContent.Add(tools);
             showcaseOrbitButton=HudButton(tools,"Pause",()=>{if(autoOrbit)StopShowcaseOrbit();else if(!reducedMotion)autoOrbit=true;});
             HudButton(tools,"Reset view",ResetShowcaseView);
             HudButton(tools,"−",()=>{StopShowcaseOrbit();zoom=Mathf.Min(8f,zoom+.5f);},false,44);
             HudButton(tools,"+",()=>{StopShowcaseOrbit();zoom=Mathf.Max(2.5f,zoom-.5f);},false,44);
-            var actions=HudRow();actions.style.marginTop=8;showcaseFooter.Add(actions);
+            var actions=HudRow();actions.style.marginTop=8;actions.style.height=44;actions.style.flexShrink=0;showcaseFooterContent.Add(actions);
             HudButton(actions,"Back",ExitShowcase,false,92);
             showcaseNextButton=HudButton(actions,"Next level",ShowcaseNext,true);
         }
@@ -1439,7 +1442,7 @@ namespace Brickora
                 showcaseHud.style.display=DisplayStyle.Flex;HudPosition(showcaseHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 HudPosition(showcaseHeader,0,0,w,78);
                 HudPosition(showcaseScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-                HudPosition(showcaseFooter,0,h-112,w,112);
+                HudPosition(showcaseFooter,0,h-112,w,112);showcaseFooterContent.style.width=Mathf.Min(w-24,440);
                 showcaseTitle.text=collectionPreview?levels[collectionPreviewIndex].Name:game.Puzzle.Name;
                 showcaseSubtitle.text=collectionPreview?"FROM YOUR COLLECTION":"CREATION COMPLETE";
                 showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
