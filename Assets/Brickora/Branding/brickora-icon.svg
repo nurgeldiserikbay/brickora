@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Brickora icon</title>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#203C48"/><stop offset="1" stop-color="#11232F"/></linearGradient>
+ <linearGradient id="top" x2="0" y2="1"><stop stop-color="#FFDA72"/><stop offset="1" stop-color="#F5AC36"/></linearGradient>
+ <linearGradient id="front" x2="0" y2="1"><stop stop-color="#ED9F30"/><stop offset="1" stop-color="#BD661E"/></linearGradient>
+ <linearGradient id="side" x2="0" y2="1"><stop stop-color="#D98429"/><stop offset="1" stop-color="#985020"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<ellipse cx="512" cy="762" rx="286" ry="90" fill="#0B1921" opacity=".65"/>
+<path d="M246 474 Q246 458 264 449 L508 333 Q522 326 536 333 L776 450 Q794 459 794 475 L794 659 Q794 674 777 683 L535 800 Q522 807 508 800 L263 681 Q246 673 246 656Z" fill="url(#front)"/>
+<path d="M522 565 L794 444 L794 659 Q794 674 777 683 L535 800 Q522 807 522 790Z" fill="url(#side)"/>
+<path d="M264 449 L508 333 Q522 326 536 333 L776 450 Q803 463 776 477 L535 593 Q522 600 508 593 L264 477 Q237 463 264 449Z" fill="url(#top)"/>
+<g fill="#D78B28"><path d="M354 425 V390 H476 V425 A61 30 0 0 1 354 425Z"/><path d="M566 425 V390 H688 V425 A61 30 0 0 1 566 425Z"/><path d="M460 479 V444 H582 V479 A61 30 0 0 1 460 479Z"/><path d="M460 371 V336 H582 V371 A61 30 0 0 1 460 371Z"/></g>
+<g fill="#FFE199" stroke="#F9C55C" stroke-width="3"><ellipse cx="415" cy="390" rx="61" ry="30"/><ellipse cx="627" cy="390" rx="61" ry="30"/><ellipse cx="521" cy="444" rx="61" ry="30"/><ellipse cx="521" cy="336" rx="61" ry="30"/></g>
+<path d="M278 488 L508 600" fill="none" stroke="#FFE0A0" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+<path d="M522 611 V773" stroke="#A75B1D" stroke-width="3" opacity=".4"/>
+</svg>

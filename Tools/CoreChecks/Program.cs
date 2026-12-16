@@ -101,3 +101,7 @@ CoreRegression.Run();
 LevelAssetChecks.Run();
 
 CatalogProgressChecks.Run();
+
+SaveCompatibilityChecks.Run();
+
+LevelDraftChecks.Run();

@@ -49,3 +49,56 @@ From the repository root run `powershell -ExecutionPolicy Bypass -File Tools/Bui
 After merging, optionally register a **dedicated, trusted** Windows x64 self-hosted GitHub Actions runner with the `brickora-unity` label and an activated Unity editor under the runner account. Run `Unity Android build (manual)` from `main` using workflow_dispatch. Do not run untrusted pull-request code on this machine; no automatic PR build is configured. No Unity credentials are stored in this repository. For a public repository, prefer the local script or an isolated runner rather than exposing a personal machine. This workflow has not yet been executed; an activated editor/runner is still required. A successful build is not device validation.
 
 The license-free .NET suite now also discovers all `.txt` assets under `Assets/Brickora/Resources/BrickoraLevels`, checks unique names/resource filenames, legal authored sequence, hint solvability and save round trips. It does not require Unity.
+
+## Signed Android App Bundle (local release only)
+
+After validating a development APK, use `Tools/Build/Build-Android.ps1 -ReleaseBundle` with the following environment variables supplied securely to the local process:
+
+| Variable | Purpose |
+|---|---|
+| BRICKORA_KEYSTORE | Absolute path to the upload keystore, stored outside the repository |
+| BRICKORA_KEY_ALIAS | Upload key alias |
+| BRICKORA_KEYSTORE_PASSWORD | Keystore password |
+| BRICKORA_KEY_PASSWORD | Key password |
+| BRICKORA_VERSION_NAME | Explicit MAJOR.MINOR.PATCH |
+| BRICKORA_VERSION_CODE | Positive, increasing Android version code |
+
+No actual keys or passwords are included. Do not paste credentials into chats, commits, commands saved in shell history, or shared logs. Clear process environment variables after use; keep a secure offline backup of the upload key. The build temporarily applies signing settings and restores them in a finally block. The output is `Builds/Android/Brickora-release.aab`; the script checks expected archive entries and the presence of a signature block (not cryptographic signature validity). Verify the actual signature and expected upload certificate using the JDK jarsigner and validate the bundle with Android bundletool before uploading. Review local logs for sensitive material before sharing. The manual GitHub Actions workflow remains development APK/verification only. Release build, target SDK compliance and Play Console acceptance are not yet tested.
+
+## Device launch smoke and persistence checks
+After building the development APK, connect an authorized ARM64 Android test device, run `adb devices`, then `powershell -File Tools/Build/Test-AndroidDevice.ps1 -Serial YOUR_TEST_DEVICE_SERIAL`. It installs or updates the APK without wiping app data, restarts the package, checks that the process survives the observation interval, scans app-process logs, and captures a local screenshot. Inspect the screenshot and log before sharing (they may contain device information). This is a launch smoke only, not a gameplay, crash-free duration, frame-rate or touch test. The script has not yet been executed against a device.
+
+The .NET compatibility gate checks literal V1 save payloads, fixed numeric part identifiers, legacy built-in names/order, four locale settings and named lookup after catalog insertion. PlayerPrefs migration and real update installation remain runtime checks owned by S1 and device QA respectively.
+
+## Optional AdMob developer probe (not a production ad integration)
+Default builds remain offline and ad-free. `Assets/Brickora/Monetization/AdMobTestProbe.cs` is disabled unless the developer explicitly installs the official Google Mobile Ads Unity plugin, configures its sample/test app ID, and sets `BRICKORA_ADMOB_TEST` for Android development builds. The release bundle entry point rejects this define. Do not add the probe to a production scene. No ad is requested at startup; in an isolated test scene attach one probe and invoke `RequestTestAd()` deliberately, wait for `Current == Ready`, then invoke `TryShowTest(callback)`. If `PrivacyOptionsRequired` is true, expose `ShowPrivacyOptions()` in that test scene. The callback is diagnostic only. Failed consent or network requests leave gameplay unaffected; retry is manual. Test only with Google's sample rewarded unit. No reward economy or live ad units have been selected. Before enabling production ads, confirm target audience, applicable Families requirements, consent/privacy disclosures, ad placement, approved SDK configuration and actual device verification. Keep the first playable release free of mandatory ads.
+
+Official references: https://developers.google.com/admob/unity/quick-start , https://developers.google.com/admob/unity/privacy , https://developers.google.com/admob/unity/rewarded , https://developers.google.com/admob/unity/test-ads . SDK-enabled compilation and device behavior remain unverified.
+
+## Level designer update
+Auto landing height shows each legal anchor with its landing layer; turn it off to author a specific layer. Select a brick in the assembly order to remove it if its extraction path is clear. Undo/redo covers geometry edits, clear and import (not the editable name). Existing exported geometry is immutable under its original name; use a new name for a changed construction. The editor remains a grid-based authoring tool, not a 3D scene editor. License-free tests exercise the draft model; the actual Unity editor window still needs a smoke test.
+
+## Unity startup smoke (isolated test process)
+
+Use an activated Unity editor in a disposable checkout and isolated OS test account. Run `powershell -File Tools/Build/Test-UnityPlayMode.ps1 -IsolatedCheckout` with a graphics device available. The script starts a separate batch-mode editor without -quit/-nographics, verifies the project, uses a temporary unique product identity for PlayerPrefs, enters Play Mode with normal reload, observes at least 30 frames and two seconds, checks the game controller, model roots, cameras and audio scene, and fails on logged errors/exceptions/assertions. It exits with a status and a pass marker, with a launcher timeout. Do not use an existing player's profile or production checkout. Discard the checkout if a timeout interrupts cleanup. This is source-level preparation, not a verified Play Mode result until executed. The hosted .NET job also parses the PowerShell scripts; parsing is not execution.
+
+Manual device acceptance after an APK is available (requested by S1/S2):
+- Cold start and resume offline; complete Tiny Tower without hints; undo/redo, remove, rotate, reset, invalid placement.
+- Complete a level, restart the app, open a collected model preview, return to the active puzzle; compare active puzzle, part inventory and progress before/after.
+- Install an update over an earlier APK with the same signing key; check level names, unlocked progress, per-level partial saves and settings after catalog changes.
+- Check Android Back on settings, help, library, collection preview, active puzzle and home; check pause/resume and interruptions during placement.
+- Check click timing, variant playback, mute/volume, haptics off/on, reduced motion and no stuck effects when changing levels.
+- Review all 20 shapes, rotations, transparent preview and shadow/reflection quality on both mid-range and lower-end devices. Measure frame time and memory during dense models; core benchmark is not FPS.
+- Check launch smoke log and screenshot; review actual visual/audio quality manually before calling the release ready.
+
+## Android release policy gate (December 2026)
+
+Google Play requires target API 36 for new mobile submissions from August 31, 2026. Native-code submissions must support 16 KiB memory pages. Keep the pinned prototype editor for the first development APK; validate an upgrade in a disposable checkout before updating the shared Unity version. Unity 6000.0.60f1 is the minimum accepted patch in the current 6000.0 release policy guard because that line introduced SDK Build Tools 36.0.0; use a current supported final patch in that line and verify its installed SDK platform 36. The release guard intentionally blocks older/unvalidated editor lines. A newer editor alone does not prove compatibility.
+
+The signed release launcher now requires Python 3, Java and an official bundletool JAR (set BUNDLETOOL_JAR). It checks native ELF64 PT_LOAD alignment, archive structure, bundletool validation, manifest target API >=36 and requested PAGE_ALIGNMENT_16K. Synthetic fixture tests run in hosted CI. The actual signed artifact, cryptographic signature, generated APK zip alignment and 16 KiB device behavior remain mandatory independent release checks; do not upload an artifact if any gate fails. Use Android's zipalign -c -P 16 -v 4 on generated APKs, and check adb shell getconf PAGE_SIZE on the 16 KiB test device. No actual APK/AAB has been produced by this change.
+
+Official references:
+- https://support.google.com/googleplay/android-developer/answer/11926878
+- https://developer.android.com/guide/practices/page-sizes
+- https://docs.unity3d.com/6000.0/Documentation/Manual/android-supported-dependency-versions.html
+- https://github.com/google/bundletool/releases

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" width="800" height="200">
+<title>Brickora</title>
+<g transform="translate(14 20)">
+<path d="M8 64 L76 30 L144 64 V116 L76 150 L8 116Z" fill="#D98A2C"/>
+<path d="M76 98 L144 64 V116 L76 150Z" fill="#A75B22"/>
+<path d="M8 64 L76 30 L144 64 L76 98Z" fill="#FFC65D"/>
+<g fill="#FFE19C" stroke="#D88B2D" stroke-width="3"><ellipse cx="52" cy="60" rx="17" ry="9"/><ellipse cx="100" cy="60" rx="17" ry="9"/><ellipse cx="76" cy="77" rx="17" ry="9"/><ellipse cx="76" cy="43" rx="17" ry="9"/></g>
+</g>
+<g fill="none" stroke="#233D49" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" transform="translate(190 57)">
+<path d="M0 86 V0 H31 Q54 0 54 21 Q54 42 31 42 H0 M31 42 Q59 42 59 64 Q59 86 31 86 H0"/>
+<path d="M80 86 V29 M80 48 Q91 27 112 30"/>
+<path d="M132 29 V86 M132 5 V6"/>
+<path d="M207 38 Q196 29 180 29 Q155 29 155 58 Q155 87 180 87 Q196 87 207 78"/>
+<path d="M228 0 V86 M274 29 L228 61 M244 50 L277 86"/>
+<path d="M351 58 Q351 29 323 29 Q295 29 295 58 Q295 87 323 87 Q351 87 351 58Z"/>
+<path d="M373 86 V29 M373 48 Q384 27 405 30"/>
+<path d="M470 86 V29 M470 58 Q470 29 444 29 Q418 29 418 58 Q418 87 444 87 Q470 87 470 58Z"/>
+</g></svg>
