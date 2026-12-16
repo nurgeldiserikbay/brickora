@@ -36,22 +36,29 @@ namespace Brickora
             ring.SetParent(transform,false);
             mesh=new Mesh{name="Contact ring"};
             const int segments=48;
-            var vertices=new Vector3[(segments+1)*2];
-            var normals=new Vector3[vertices.Length];
-            var triangles=new int[segments*6];
-            for(int i=0;i<=segments;i++)
+            // Feather the ring edges using vertex alpha, with no texture or extra pass.
+            const int bands=3;
+            var vertices=new Vector3[segments*bands];
+            var colors=new Color32[vertices.Length];
+            var triangles=new int[segments*(bands-1)*6];
+            for(int i=0;i<segments;i++)
             {
                 float a=i*Mathf.PI*2/segments;
                 var direction=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                vertices[i*2]=direction*.92f;
-                vertices[i*2+1]=direction;
-                normals[i*2]=normals[i*2+1]=Vector3.up;
-                if(i==segments)continue;
-                int v=i*2,t=i*6;
-                triangles[t]=v;triangles[t+1]=v+2;triangles[t+2]=v+1;
-                triangles[t+3]=v+1;triangles[t+4]=v+2;triangles[t+5]=v+3;
+                int v=i*bands,next=((i+1)%segments)*bands;
+                vertices[v]=direction*.92f;
+                vertices[v+1]=direction*.96f;
+                vertices[v+2]=direction;
+                colors[v]=colors[v+2]=new Color32(255,255,255,0);
+                colors[v+1]=new Color32(255,255,255,255);
+                for(int band=0;band<bands-1;band++)
+                {
+                    int t=(i*(bands-1)+band)*6,p=v+band,q=next+band;
+                    triangles[t]=p;triangles[t+1]=q;triangles[t+2]=p+1;
+                    triangles[t+3]=p+1;triangles[t+4]=q;triangles[t+5]=q+1;
+                }
             }
-            mesh.vertices=vertices;mesh.normals=normals;mesh.triangles=triangles;mesh.RecalculateBounds();
+            mesh.vertices=vertices;mesh.colors32=colors;mesh.triangles=triangles;mesh.RecalculateBounds();
             child.AddComponent<MeshFilter>().sharedMesh=mesh;
             visual=child.AddComponent<MeshRenderer>();
             visual.sharedMaterial=material;
