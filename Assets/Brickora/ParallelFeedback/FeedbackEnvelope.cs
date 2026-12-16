@@ -19,9 +19,14 @@ namespace Brickora.ParallelFeedback
             double duration=Duration(cue), t=(double)index/sampleRate;
             if(index<0 || index >= Math.Ceiling(duration*sampleRate)) return 0;
             double fade=Math.Min(1,t/.0015)*Math.Max(0,Math.Min(1,(duration-t)/.008));
-            uint hash;
-            unchecked { hash=(uint)index+seed*747796405u; hash^=hash>>16; hash*=2246822519u; hash^=hash>>13; }
-            double noise=hash/(double)uint.MaxValue*2-1;
+            // Short, sample-rate independent smoothing of the contact noise.
+            // Keep the attack crisp while reducing brittle high-frequency hiss.
+            int stride=Math.Max(1,(int)Math.Round(sampleRate/12000.0));
+            int cell=index/stride;
+            double phase=(index%stride)/(double)stride;
+            double weight=phase*phase*(3-2*phase);
+            double a=Noise(cell,seed),b=Noise(cell+1,seed);
+            double noise=.30*Noise(index,seed^0x9E3779B9u)+.70*(a+(b-a)*weight);
             double shift=((seed%7)-3.0)*19;
             double Tone(double hz)=>Math.Sin(2*Math.PI*(hz+shift)*t);
             double Plastic(double hz,double decay,double gain)
@@ -42,6 +47,12 @@ namespace Brickora.ParallelFeedback
                 default: throw new ArgumentOutOfRangeException(nameof(cue));
             }
             return (float)(fade*value);
+        }
+        static double Noise(int index,uint seed)
+        {
+            uint hash;
+            unchecked { hash=(uint)index+seed*747796405u; hash^=hash>>16; hash*=2246822519u; hash^=hash>>13; }
+            return hash/(double)uint.MaxValue*2-1;
         }
         static double Note(double t,double hz)
         {
