@@ -16,6 +16,8 @@ namespace Brickora
         readonly Dictionary<Vector3Int,Mesh> brickMeshes=new Dictionary<Vector3Int,Mesh>();
         readonly Dictionary<Part,RenderTexture> thumbnails=new Dictionary<Part,RenderTexture>();
         Camera thumbnailCamera;
+        readonly Dictionary<int,RenderTexture> modelThumbnails=new Dictionary<int,RenderTexture>();
+        int pendingModelThumbnail=-1;
         int removeIndex=-1;
         bool removeMode;
         Material removalMaterial;
@@ -225,6 +227,23 @@ namespace Brickora
             thumbnailCamera.targetTexture=target;thumbnailCamera.Render();thumbnailCamera.targetTexture=null;
             stage.SetActive(false);Destroy(stage);thumbnails.Add(part,target);return target;
         }
+        void CreateModelThumbnail(int index)
+        {
+            if(index<0||index>=levels.Length||modelThumbnails.ContainsKey(index))return;
+            var stage=new GameObject("Model thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
+            var model=levels[index].Target;
+            var target=new RenderTexture(160,160,16,RenderTextureFormat.ARGB32){antiAliasing=2,name=levels[index].Name};
+            try{
+                foreach(var b in model)MakeBrick(b,stage.transform);
+                float minX=model.Min(b=>b.X),maxX=model.Max(b=>b.X+b.W),minZ=model.Min(b=>b.Z),maxZ=model.Max(b=>b.Z+b.D),height=model.Max(b=>b.Top)*LayerHeight;
+                var center=stage.transform.position+new Vector3((minX+maxX)*.5f,height*.5f,(minZ+maxZ)*.5f);
+                thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-14);
+                thumbnailCamera.transform.LookAt(center);
+                thumbnailCamera.orthographicSize=Mathf.Max(1.2f,Mathf.Sqrt(Mathf.Pow(maxX-minX,2)+Mathf.Pow(maxZ-minZ,2)+height*height)*.62f);
+                target.Create();thumbnailCamera.targetTexture=target;thumbnailCamera.Render();modelThumbnails.Add(index,target);
+            }catch(Exception e){target.Release();Destroy(target);Debug.LogWarning("Model preview failed: "+e.Message);}
+            finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);}
+        }
         static Mesh RoundedBox(Vector3 size,float radius)
         {
             var vertices=new List<Vector3>(); var normals=new List<Vector3>(); var tris=new List<int>();
@@ -410,6 +429,7 @@ namespace Brickora
         }
         void Update()
         {
+            if(libraryOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);
@@ -675,14 +695,22 @@ namespace Brickora
             GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+levels.Length+" models collected",note);
             var indices=Enumerable.Range(0,levels.Length).Where(i=>!collectionOnly||IsCollected(i)).ToArray();
             if(indices.Length==0){GUI.Label(new Rect(20,110,w-40,42),"Complete a model to start your collection.",note);return;}
-            int cols=w<650?2:3;float cell=(w-52)/cols;float row=96;
+            int cols=w<650?2:3;float cell=(w-52)/cols;float row=158;
             libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(indices.Length/(float)cols)*row)));
             for(int slot=0;slot<indices.Length;slot++){
                 int i=indices[slot];
                 bool open=i<=unlocked;bool collected=IsCollected(i);
                 var box=new Rect((slot%cols)*cell+3,(slot/cols)*row+3,cell-9,row-8);
-                string label=(i+1)+". "+levels[i].Name+"\n"+(collected?"Collected":open?"Available":"Locked");
-                if(Btn(box,label,open,collected?selectedButton:button)){LoadLevel(i);EnterBuild();break;}
+                if(Btn(box,"",open,collected?selectedButton:button)){LoadLevel(i);EnterBuild();break;}
+                var art=new Rect(box.x+6,box.y+5,box.width-12,92);
+                bool visible=box.yMax>=libraryScroll.y&&box.y<=libraryScroll.y+h-104;
+                if(open&&modelThumbnails.TryGetValue(i,out var image))GUI.DrawTexture(art,image,ScaleMode.ScaleToFit,true);
+                else{
+                    if(open&&visible&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
+                    GUI.Label(art,open?"Loading model…":"Locked",header);
+                }
+                GUI.Label(new Rect(box.x+4,box.y+97,box.width-8,25),levels[i].Name,header);
+                GUI.Label(new Rect(box.x+4,box.y+122,box.width-8,20),collected?"Collected":open?$"Level {i+1}  •  {levels[i].Target.Count} bricks":$"Level {i+1}  •  Locked",header);
             }
             GUI.EndScrollView();
         }
@@ -693,6 +721,7 @@ namespace Brickora
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
             foreach(var t in thumbnails.Values){t.Release();Destroy(t);}
+            foreach(var t in modelThumbnails.Values){t.Release();Destroy(t);}
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
             foreach(var bank in new[]{clicks,heavyClicks,plateClicks})foreach(var c in bank??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
             if(uiClick!=null)Destroy(uiClick);
