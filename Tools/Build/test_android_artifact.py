@@ -12,7 +12,7 @@ from check_android_artifact import check_archive, check_elf, check_bundle_policy
 def elf(alignment=16384, machine=183, kind=1, offset=0, vaddr=0):
     ident = b"\x7fELF\x02\x01\x01" + bytes(9)
     return (struct.pack("<16sHHIQQQIHHHHHH", ident, 3, machine, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
-            + struct.pack("<IIQQQQQQ", kind, 5, offset, vaddr, 120, 120, alignment))
+            + struct.pack("<IIQQQQQQ", kind, 5, offset, vaddr, vaddr, 120, 120, alignment))
 
 
 class ArtifactChecks(unittest.TestCase):
