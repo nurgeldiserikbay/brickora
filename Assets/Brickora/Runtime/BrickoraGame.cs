@@ -83,7 +83,9 @@ namespace Brickora
         Rect safeArea;
         Vector2 uiOrigin;
         GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote, cardName, cardCaption, completionTitle;
-        Texture2D cardTex, shadowTex, primaryPressedTex, secondaryPressedTex;
+        Texture2D cardTex, shadowTex, primaryPressedTex, secondaryPressedTex, toggleOnTex, toggleOffTex, toggleKnobTex;
+        Vector2 settingsScroll;
+        GUIStyle settingLabel, settingDetail, instructionStyle;
         int lastScreen=-1;
         float screenChangedAt;
         bool restartConfirm;
@@ -602,12 +604,18 @@ namespace Brickora
             cardName=new GUIStyle(note){fontSize=17,fontStyle=FontStyle.Bold,wordWrap=true};
             cardCaption=new GUIStyle(smallNote);cardCaption.normal.textColor=new Color(.78f,.87f,.94f);
             completionTitle=new GUIStyle(brandTitle){fontSize=30};
+            settingLabel=new GUIStyle(leftNote){fontSize=17,fontStyle=FontStyle.Bold};
+            settingDetail=new GUIStyle(mutedNote){alignment=TextAnchor.MiddleLeft,fontSize=12};
+            instructionStyle=new GUIStyle(note){wordWrap=true,fontSize=13};
+            toggleOnTex=RaisedTexture(new Color(.25f,.78f,.58f),new Color(.08f,.52f,.38f),new Color(.04f,.32f,.24f),16,3);
+            toggleOffTex=RaisedTexture(new Color(.32f,.40f,.49f),new Color(.20f,.28f,.36f),new Color(.09f,.15f,.22f),16,3);
+            toggleKnobTex=RaisedTexture(Color.white,new Color(.82f,.88f,.94f),new Color(.55f,.64f,.73f),20,3);
             marker=new GUIStyle(GUI.skin.label){fontSize=15,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};marker.normal.textColor=Color.white;marker.normal.background=markerTex;
             panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
         }
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;if(active&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(r.x+1,r.y+4,r.width,r.height),shadowTex,ScaleMode.StretchToFill,true);bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
-        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,228,44);
+        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,276,44);
         void OnGUI()
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
@@ -666,7 +674,7 @@ namespace Brickora
             if(Btn(new Rect(12,10,54,46),"Home",true,secondary)){homeOpen=true;dragging=false;}
             if(Btn(new Rect(w-100,10,88,46),"Peek",true,primary))OpenGoal(false);
             GUI.Label(new Rect(70,8,w-174,25),"LEVEL "+(level+1),smallNote);
-            GUI.Label(new Rect(70,32,w-174,28),game.Puzzle.Name,note);
+            GUI.Label(new Rect(70,32,w-174,28),game.Puzzle.Name,cardName);
             GUI.DrawTexture(new Rect(16,66,w-32,5),trackTex);
             GUI.DrawTexture(new Rect(16,66,(w-32)*game.Bricks.Count/(float)game.Puzzle.Target.Count,5),progressTex);
             GUI.Label(new Rect(16,72,w-32,18),$"{game.Bricks.Count} / {game.Puzzle.Target.Count}",smallNote);
@@ -675,6 +683,7 @@ namespace Brickora
             if(Btn(new Rect(c.x+68,c.y,64,44),"Reset view"))ResetView();
             if(Btn(new Rect(c.x+136,c.y,44,44),"−"))zoom=Mathf.Min(8f,zoom+.5f);
             if(Btn(new Rect(c.x+184,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-.5f);
+            if(Btn(new Rect(c.x+232,c.y,44,44),"⚙",true,secondary)){settingsScroll=Vector2.zero;settingsOpen=true;dragging=false;}
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){
                 bool chosen=preview.HasValue&&preview.Value.Equals(candidate.brick);
                 if(preview.HasValue&&!chosen)GUI.color=new Color(1,1,1,.25f);
@@ -683,7 +692,7 @@ namespace Brickora
             }
             float y=h-210;
             GUI.Box(new Rect(0,y,w,210),"",panel);
-            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message,note);
+            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message,instructionStyle);
             if(completed){
                 if(!reducedMotion)DrawCelebration();
                 GUI.Label(new Rect(12,y+28,w-24,42),"Creation complete!",completionTitle);
@@ -816,22 +825,42 @@ namespace Brickora
                 GUI.DrawTexture(new Rect(x,y,5+i%3,5+i%4),Texture2D.whiteTexture);
             }GUI.color=old;
         }
+        bool SettingToggle(Rect r,string name,string detail,bool value)
+        {
+            GUI.DrawTexture(r,cardTex,ScaleMode.StretchToFill,true);
+            GUI.Label(new Rect(r.x+15,r.y+8,r.width-108,28),name,settingLabel);
+            GUI.Label(new Rect(r.x+15,r.y+36,r.width-108,r.height-42),detail,settingDetail);
+            var track=new Rect(r.xMax-78,r.center.y-16,62,32);
+            GUI.DrawTexture(track,value?toggleOnTex:toggleOffTex,ScaleMode.StretchToFill,true);
+            GUI.DrawTexture(new Rect(track.x+(value?31:3),track.y+3,26,26),toggleKnobTex,ScaleMode.StretchToFill,true);
+            return GUI.Button(r,GUIContent.none,GUIStyle.none);
+        }
         void DrawSettings(float w,float h)
         {
-            GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-160,40),"Sound & feedback",title);
-            if(Btn(new Rect(w-122,15,100,36),"Back",true,primary)){settingsOpen=false;PlayerPrefs.Save();}
-            float width=Mathf.Min(540,w-48),x=(w-width)*.5f,y=82;
-            GUI.Label(new Rect(x,y,width,28),"Plastic sounds",leftNote);
-            if(Btn(new Rect(x,y+32,width,44),sound?"Enabled":"Muted",true,sound?selectedButton:button)){sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();}
-            y+=91;GUI.Label(new Rect(x,y,width,26),"Effects volume  "+Mathf.RoundToInt(volume*100)+"%",leftNote);
+            GUI.Box(new Rect(0,0,w,h),"",panel);
+            GUI.Label(new Rect(20,12,w-120,42),"Settings",title);
+            if(Btn(new Rect(w-94,10,78,46),"Done",true,primary)){settingsOpen=false;PlayerPrefs.Save();return;}
+            float width=Mathf.Min(520,w-36),x=(w-width)*.5f;
+            settingsScroll=GUI.BeginScrollView(new Rect(x,70,width,h-82),settingsScroll,new Rect(0,0,width-18,474));
+            float cw=width-20;
+            GUI.Label(new Rect(6,0,cw-12,25),"SOUND & TOUCH",cardCaption);
+            if(SettingToggle(new Rect(2,30,cw-4,78),"Brick sounds","Hear the satisfying plastic clicks.",sound)){
+                sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();
+            }
+            GUI.DrawTexture(new Rect(2,118,cw-4,100),cardTex,ScaleMode.StretchToFill,true);
+            GUI.Label(new Rect(17,124,cw-34,28),"Effects volume  "+Mathf.RoundToInt(volume*100)+"%",settingLabel);
             bool wasEnabled=GUI.enabled;GUI.enabled=wasEnabled&&sound;
-            float value=GUI.HorizontalSlider(new Rect(x,y+34,width-110,30),volume,0,1);GUI.enabled=wasEnabled;
+            float value=GUI.HorizontalSlider(new Rect(18,166,cw-130,32),volume,0,1);GUI.enabled=wasEnabled;
             if(!Mathf.Approximately(value,volume)){volume=value;if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);}
-            if(Btn(new Rect(x+width-100,y+28,100,42),"Test sound",sound))Play(false);
+            if(Btn(new Rect(cw-103,157,86,46),"Test",sound&&volume>0,secondary))Play(false);
             if(Event.current.type==EventType.MouseUp)PlayerPrefs.Save();
-            y+=80;if(Btn(new Rect(x,y,width,44),haptics?"Haptic feedback: on":"Haptic feedback: off",true,haptics?selectedButton:button)){haptics=!haptics;SaveSettings();}
-            y+=56;if(Btn(new Rect(x,y,width,44),reducedMotion?"Reduced motion: on":"Reduced motion: off",true,reducedMotion?selectedButton:button)){reducedMotion=!reducedMotion;if(reducedMotion){SettleSnap(false);if(contactPulse!=null)contactPulse.Cancel();if(completionHalo!=null)completionHalo.Cancel();}SaveSettings();}
-            y+=58;GUI.Label(new Rect(x,y,width,28),"No music or timers. Just you and the bricks.",smallNote);
+            if(SettingToggle(new Rect(2,228,cw-4,78),"Haptics","Feel each connection on supported phones.",haptics)){haptics=!haptics;SaveSettings();}
+            GUI.Label(new Rect(6,316,cw-12,25),"COMFORT",cardCaption);
+            if(SettingToggle(new Rect(2,346,cw-4,78),"Reduced motion","Skip decorative movement and effects.",reducedMotion)){
+                reducedMotion=!reducedMotion;if(reducedMotion){goalOrbit=false;SettleSnap(false);if(contactPulse!=null)contactPulse.Cancel();if(completionHalo!=null)completionHalo.Cancel();}SaveSettings();
+            }
+            GUI.Label(new Rect(6,438,cw-12,28),"Your pace. Your creations.",mutedNote);
+            GUI.EndScrollView();
         }
         void SaveSettings()
         {
@@ -887,7 +916,7 @@ namespace Brickora
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
             CancelEffects();if(audioSource!=null)audioSource.Stop();feedback?.Dispose();
             if(contactMaterial!=null)Destroy(contactMaterial);
-            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex,shadowTex,primaryPressedTex,secondaryPressedTex})if(t!=null)Destroy(t);
+            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex,shadowTex,primaryPressedTex,secondaryPressedTex,toggleOnTex,toggleOffTex,toggleKnobTex})if(t!=null)Destroy(t);
         }
     }
 }
