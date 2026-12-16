@@ -80,7 +80,7 @@ namespace Brickora
         Rect safeArea;
         Vector2 uiOrigin;
         GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote;
-        Texture2D cardTex;
+        Texture2D cardTex, shadowTex, primaryPressedTex, secondaryPressedTex;
         int lastScreen=-1;
         float screenChangedAt;
         bool restartConfirm;
@@ -446,7 +446,7 @@ namespace Brickora
         void Update()
         {
             try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();}catch(InvalidOperationException){}
-            if(libraryOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
+            if((libraryOpen||homeOpen)&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);
@@ -558,21 +558,38 @@ namespace Brickora
                 var color=c;if(radius>0)color.a*=Mathf.Clamp01(radius+.5f-Mathf.Sqrt(dx*dx+dy*dy));t.SetPixel(x,y,color);
             }t.Apply();return t;
         }
+        static Texture2D RaisedTexture(Color top,Color bottom,Color edge,int radius=12,int relief=5)
+        {
+            const int size=64;var t=new Texture2D(size,size,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                float dx=Mathf.Max(radius-x,x-(size-1-radius),0),dy=Mathf.Max(radius-y,y-(size-1-radius),0);
+                float alpha=Mathf.Clamp01(radius+.5f-Mathf.Sqrt(dx*dx+dy*dy));
+                var c=y<relief?edge:Color.Lerp(bottom,top,Mathf.Clamp01((y-relief)/(float)(size-relief-1)));
+                if(y==size-3&&x>radius&&x<size-radius)c=Color.Lerp(c,Color.white,.18f);
+                c.a*=alpha;t.SetPixel(x,y,c);
+            }
+            t.Apply();return t;
+        }
         void InitGui()
         {
             if(header!=null)return;
-            buttonTex=Texture(new Color(.96f,.97f,.98f),10);selectedTex=Texture(new Color(.73f,.89f,.85f),10);panelTex=Texture(new Color(.075f,.115f,.16f));markerTex=Texture(new Color(.12f,.57f,.76f,.94f),16);
-            cardTex=Texture(new Color(.13f,.19f,.25f),12);
-            primaryTex=Texture(new Color(.09f,.42f,.38f),10);progressTex=Texture(new Color(.36f,.85f,.65f));trackTex=Texture(new Color(.23f,.30f,.38f));lightPanelTex=Texture(new Color(.16f,.24f,.31f),12);
+            buttonTex=RaisedTexture(new Color(1,.99f,.98f),new Color(.86f,.90f,.94f),new Color(.61f,.69f,.78f));
+            selectedTex=RaisedTexture(new Color(.84f,1,.93f),new Color(.54f,.85f,.74f),new Color(.23f,.57f,.47f));
+            panelTex=Texture(new Color(.075f,.115f,.16f));markerTex=Texture(new Color(.12f,.57f,.76f,.94f),16);
+            cardTex=RaisedTexture(new Color(.24f,.34f,.44f),new Color(.13f,.19f,.27f),new Color(.045f,.075f,.12f),16,5);
+            shadowTex=Texture(new Color(0,0,0,.24f),12);
+            primaryPressedTex=RaisedTexture(new Color(.12f,.65f,.49f),new Color(.07f,.49f,.36f),new Color(.06f,.36f,.27f),12,2);
+            secondaryPressedTex=RaisedTexture(new Color(.25f,.36f,.46f),new Color(.15f,.24f,.34f),new Color(.09f,.13f,.20f),12,2);
+            primaryTex=RaisedTexture(new Color(.26f,.84f,.63f),new Color(.08f,.58f,.42f),new Color(.04f,.34f,.26f));progressTex=Texture(new Color(.36f,.85f,.65f));trackTex=Texture(new Color(.23f,.30f,.38f));lightPanelTex=RaisedTexture(new Color(.28f,.38f,.48f),new Color(.15f,.24f,.34f),new Color(.07f,.12f,.20f));
             var dark=new Color(.12f,.20f,.30f);
             title=new GUIStyle(GUI.skin.label){fontSize=23,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};title.normal.textColor=Color.white;
             header=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};header.normal.textColor=dark;
             note=new GUIStyle(GUI.skin.label){fontSize=14,alignment=TextAnchor.MiddleCenter};note.normal.textColor=Color.white;
             button=new GUIStyle(GUI.skin.button){fontSize=14,fontStyle=FontStyle.Bold,wordWrap=true,alignment=TextAnchor.MiddleCenter};button.normal.background=buttonTex;button.normal.textColor=dark;button.hover.background=selectedTex;button.hover.textColor=dark;button.active.background=selectedTex;button.active.textColor=dark;
-            button.border=new RectOffset(12,12,12,12);
+            button.border=new RectOffset(16,16,16,16);
             selectedButton=new GUIStyle(button);selectedButton.normal.background=selectedTex;
-            primary=new GUIStyle(button);primary.normal.background=primaryTex;primary.normal.textColor=Color.white;primary.hover.background=primaryTex;primary.hover.textColor=Color.white;primary.active.background=selectedTex;primary.active.textColor=dark;
-            secondary=new GUIStyle(button);secondary.normal.background=lightPanelTex;secondary.normal.textColor=Color.white;secondary.hover.background=lightPanelTex;secondary.hover.textColor=Color.white;secondary.active.background=selectedTex;secondary.active.textColor=dark;
+            primary=new GUIStyle(button);primary.normal.background=primaryTex;primary.normal.textColor=Color.white;primary.hover.background=primaryTex;primary.hover.textColor=Color.white;primary.active.background=primaryPressedTex;primary.active.textColor=Color.white;
+            secondary=new GUIStyle(button);secondary.normal.background=lightPanelTex;secondary.normal.textColor=Color.white;secondary.hover.background=lightPanelTex;secondary.hover.textColor=Color.white;secondary.active.background=secondaryPressedTex;secondary.active.textColor=Color.white;
             leftNote=new GUIStyle(note){alignment=TextAnchor.MiddleLeft,fontSize=15};
             smallNote=new GUIStyle(note){fontSize=12};
             brandTitle=new GUIStyle(title){fontSize=42,alignment=TextAnchor.MiddleCenter};
@@ -580,7 +597,7 @@ namespace Brickora
             marker=new GUIStyle(GUI.skin.label){fontSize=15,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};marker.normal.textColor=Color.white;marker.normal.background=markerTex;
             panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
         }
-        bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
+        bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;if(active&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(r.x+1,r.y+4,r.width,r.height),shadowTex,ScaleMode.StretchToFill,true);bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
         Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,132,44);
         void OnGUI()
@@ -658,6 +675,7 @@ namespace Brickora
             GUI.Box(new Rect(0,y,w,210),"",panel);
             GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message,note);
             if(completed){
+                if(!reducedMotion)DrawCelebration();
                 if(Btn(new Rect(12,y+40,w-24,64),"View your model",true,primary))EnterShowcase();
                 if(Btn(new Rect(12,y+116,w-24,64),level+1<levels.Length?"Next level":"Collection",true,secondary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
                 return;
@@ -692,26 +710,29 @@ namespace Brickora
         void DrawHome(float w,float h)
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);
-            float width=Mathf.Min(460,w-40),x=(w-width)*.5f;
-            float y=Mathf.Max(20,(h-460)*.5f);
-            GUI.Label(new Rect(x,y-6,width,58),"BRICKORA",brandTitle);
-            GUI.Label(new Rect(x,y+52,width,30),"BUILD  •  DISCOVER  •  COLLECT",mutedNote);
-            GUI.DrawTexture(new Rect(x,y+94,width,100),cardTex,ScaleMode.StretchToFill,true);
-            GUI.Label(new Rect(x+16,y+104,width-32,28),game.Puzzle.Name,leftNote);
-            GUI.Label(new Rect(x+16,y+138,width-32,22),$"{game.Bricks.Count} / {game.Puzzle.Target.Count} bricks  •  Level {level+1}",smallNote);
-            GUI.DrawTexture(new Rect(x+16,y+174,width-32,5),trackTex);
-            GUI.DrawTexture(new Rect(x+16,y+174,(width-32)*game.Bricks.Count/game.Puzzle.Target.Count,5),progressTex);
-            if(Btn(new Rect(x,y+210,width,58),completed?"View build":game.Bricks.Count==0?"Start building":"Continue building",true,primary))EnterBuild();
-            if(Btn(new Rect(x,y+280,width,52),"Explore levels",true,secondary))OpenLibrary(false);
-            if(Btn(new Rect(x,y+344,width,52),$"Collection  {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
-            if(Btn(new Rect(x,y+408,(width-10)*.5f,44),"Settings",true,secondary))settingsOpen=true;
-            if(Btn(new Rect(x+(width+10)*.5f,y+408,(width-10)*.5f,44),"How to play",true,secondary))helpOpen=true;
+            float width=Mathf.Min(440,w-40),x=(w-width)*.5f;
+            float y=Mathf.Max(16,(h-620)*.5f),hero=Mathf.Clamp(h-400,145,245);
+            GUI.Label(new Rect(x,y,width,60),"BRICKORA",brandTitle);
+            GUI.Label(new Rect(x,y+54,width,28),"A little creation every day",mutedNote);
+            float top=y+90;
+            GUI.DrawTexture(new Rect(x,top,width,hero),cardTex,ScaleMode.StretchToFill,true);
+            if(modelThumbnails.TryGetValue(level,out var image))
+                GUI.DrawTexture(new Rect(x+10,top+8,width-20,hero-60),image,ScaleMode.ScaleToFit,true);
+            else if(!failedModelThumbnails.Contains(level)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=level;
+            GUI.Label(new Rect(x+12,top+hero-56,width-24,28),game.Puzzle.Name,note);
+            GUI.Label(new Rect(x+12,top+hero-30,width-24,22),$"Level {level+1}   •   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",smallNote);
+            float actions=top+hero+14;
+            if(Btn(new Rect(x,actions,width,62),completed?"View creation":game.Bricks.Count==0?"Play":"Continue",true,primary))EnterBuild();
+            if(Btn(new Rect(x,actions+74,(width-12)*.5f,58),"Levels",true,secondary))OpenLibrary(false);
+            if(Btn(new Rect(x+(width+12)*.5f,actions+74,(width-12)*.5f,58),$"Collection {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
+            if(Btn(new Rect(x,actions+144,(width-12)*.5f,46),"Settings",true,secondary))settingsOpen=true;
+            if(Btn(new Rect(x+(width+12)*.5f,actions+144,(width-12)*.5f,46),"How to play",true,secondary))helpOpen=true;
         }
         void DrawHelp(float w,float h)
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-48,40),"How to build",title);
             float width=Mathf.Min(620,w-48),x=(w-width)*.5f;
-            string[] steps={"1. Look at the reference model. Drag to rotate both views.","2. Pick a brick from the tray. Rotate if needed.","3. Tap a blue connection marker to preview the placement.","4. Tap Place to snap the brick in. Listen for the click.","5. Use Undo or Remove to fix mistakes. Hint is optional."};
+            string[] steps={"1. Study the finished model. Drag to rotate, then start building.","2. Pick a brick from the tray. Rotate if needed.","3. Tap a blue connection marker to preview the placement.","4. Tap Connect brick to snap it in. Use Peek whenever you like.","5. Use Undo or Remove to fix mistakes. Hint is optional."};
             var stepStyle=new GUIStyle(leftNote){wordWrap=true};
             for(int i=0;i<steps.Length;i++)GUI.Label(new Rect(x,76+i*56,width,48),steps[i],stepStyle);
             GUI.Label(new Rect(x,365,width,30),"Build at your own pace. No timer and no lives.",note);
@@ -831,7 +852,7 @@ namespace Brickora
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
             CancelEffects();if(audioSource!=null)audioSource.Stop();feedback?.Dispose();
             if(contactMaterial!=null)Destroy(contactMaterial);
-            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex})if(t!=null)Destroy(t);
+            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex,shadowTex,primaryPressedTex,secondaryPressedTex})if(t!=null)Destroy(t);
         }
     }
 }
