@@ -66,7 +66,7 @@ internal static class HistoryChecks
             for(int i=0;i<Assembly.HistoryLimit+20;i++){
                 var part=game.Parts.First();var candidate=game.Candidates(part,0).ToArray();
                 if(candidate.Length>0){game.Place(candidate[0]);reference.Place(candidate[0]);}
-                else {int index=Enumerable.Range(0,live.Count).Last(game.CanRemove);game.Remove(index);reference.Remove(index);}
+                else {int removableIndex=Enumerable.Range(0,live.Count).Last(game.CanRemove);game.Remove(removableIndex);reference.Remove(removableIndex);}
                 Check();
             }
             while(game.CanUndo){Require(game.Undo()&&reference.Undo(),"Drain undo");Check();}
