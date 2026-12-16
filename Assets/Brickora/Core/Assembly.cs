@@ -60,7 +60,19 @@ namespace Brickora.Core
         public const int Size = 6, MaxHeight = 18, HistoryLimit = 256;
         readonly List<Brick> bricks = new List<Brick>();
         readonly IReadOnlyList<Brick> view;
-        readonly List<Brick[]> undo = new List<Brick[]>(), redo = new List<Brick[]>();
+        // A placement/removal stores one brick and its original list index.
+        // Only Reset needs a full snapshot. The two stacks share edit values.
+        enum EditKind : byte { Place, Remove, Reset }
+        readonly struct Edit
+        {
+            public readonly EditKind Kind;
+            public readonly Brick Brick;
+            public readonly int Index;
+            public readonly Brick[] Snapshot;
+            public Edit(EditKind kind,Brick brick,int index,Brick[] snapshot=null)
+            {Kind=kind;Brick=brick;Index=index;Snapshot=snapshot;}
+        }
+        readonly List<Edit> undo = new List<Edit>(), redo = new List<Edit>();
         readonly Dictionary<Part,int> supply;
         readonly Dictionary<Part,int> used = new Dictionary<Part,int>();
         readonly IReadOnlyList<Part> parts;
@@ -121,17 +133,17 @@ namespace Brickora.Core
                 for(int z=b.Z;z<b.Z+b.D;z++)top[x,z]=Math.Max(top[x,z],b.Top);
             completionDirty=true;
         }
-        static void Push(List<Brick[]> history,Brick[] snapshot)
+        static void Push(List<Edit> history,Edit edit)
         {
             if(history.Count>=HistoryLimit)history.RemoveAt(0);
-            history.Add(snapshot);
+            history.Add(edit);
         }
-        static Brick[] Pop(List<Brick[]> history)
+        static Edit Pop(List<Edit> history)
         {
             int last=history.Count-1;var result=history[last];history.RemoveAt(last);return result;
         }
-        void Checkpoint(){Push(undo,bricks.ToArray());redo.Clear();}
-        public bool Place(Brick b){if(!CanPlace(b))return false;Checkpoint();AddUnchecked(b);return true;}
+        void Checkpoint(Edit edit){Push(undo,edit);redo.Clear();}
+        public bool Place(Brick b){if(!CanPlace(b))return false;Checkpoint(new Edit(EditKind.Place,b,bricks.Count));AddUnchecked(b);return true;}
         public bool CanRemove(int i)
         {
             if(i<0||i>=bricks.Count)return false;
@@ -140,10 +152,30 @@ namespace Brickora.Core
             // including overhangs that are supported by a different brick.
             return LandingHeight(b)==b.Top;
         }
-        public bool Remove(int i){if(!CanRemove(i))return false;Checkpoint();bricks.RemoveAt(i);Reindex();return true;}
-        public void Reset(){if(bricks.Count==0)return;Checkpoint();bricks.Clear();Reindex();}
-        public bool Undo(){if(!CanUndo)return false;Push(redo,bricks.ToArray());Restore(Pop(undo));return true;}
-        public bool Redo(){if(!CanRedo)return false;Push(undo,bricks.ToArray());Restore(Pop(redo));return true;}
+        public bool Remove(int i){if(!CanRemove(i))return false;Checkpoint(new Edit(EditKind.Remove,bricks[i],i));bricks.RemoveAt(i);Reindex();return true;}
+        public void Reset(){if(bricks.Count==0)return;Checkpoint(new Edit(EditKind.Reset,default,0,bricks.ToArray()));bricks.Clear();Reindex();}
+        public bool Undo()
+        {
+            if(!CanUndo)return false;
+            var edit=Pop(undo);
+            switch(edit.Kind){
+                case EditKind.Place:bricks.RemoveAt(edit.Index);break;
+                case EditKind.Remove:bricks.Insert(edit.Index,edit.Brick);break;
+                case EditKind.Reset:bricks.Clear();bricks.AddRange(edit.Snapshot);break;
+            }
+            Reindex();Push(redo,edit);return true;
+        }
+        public bool Redo()
+        {
+            if(!CanRedo)return false;
+            var edit=Pop(redo);
+            switch(edit.Kind){
+                case EditKind.Place:bricks.Insert(edit.Index,edit.Brick);break;
+                case EditKind.Remove:bricks.RemoveAt(edit.Index);break;
+                case EditKind.Reset:bricks.Clear();break;
+            }
+            Reindex();Push(undo,edit);return true;
+        }
         public bool TryRestore(IEnumerable<Brick> snapshot)
         {
             if(snapshot==null)return false;
