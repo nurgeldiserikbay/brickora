@@ -77,6 +77,7 @@ namespace Brickora
         Matrix4x4 previousView,previousProjection;
         Vector2 previousOrigin;
         float previousScale=-1;
+        Rect previousControls;
         Rect previousBuildRect;
         bool markerCacheDirty=true;
         Part[] trayParts=Array.Empty<Part>();
@@ -361,7 +362,7 @@ namespace Brickora
         void LoadLevel(int index)
         {
             CancelEffects();if(audioSource!=null)audioSource.Stop();
-            dragging=false;pinching=false;previousPinch=0;restartConfirm=false;
+            CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;restartConfirm=false;goalOrbit=false;
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             referenceViews.Clear();
@@ -370,7 +371,7 @@ namespace Brickora
             referenceLayers=game.Puzzle.Target.Select(b=>b.Y).Distinct().OrderBy(y=>y).ToArray();
             maxReferenceLayer=referenceLayers[referenceLayers.Length-1];referenceLayer=maxReferenceLayer;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
-            selected=game.Parts.First();turn=0;scroll=Vector2.zero;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
+            selected=game.Parts.First();turn=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             trayParts=game.Parts.ToArray();
             foreach(var p in trayParts)Thumbnail(p);
             string raw=PlayerPrefs.GetString(SaveKey(level),"1|");
@@ -607,10 +608,10 @@ namespace Brickora
         void UpdateMarkerCache()
         {
             var view=buildCamera.worldToCameraMatrix;var projection=buildCamera.projectionMatrix;
-            if(!markerCacheDirty&&view==previousView&&projection==previousProjection&&previousOrigin==uiOrigin&&previousScale==uiScale&&previousBuildRect==buildRect)return;
-            previousView=view;previousProjection=projection;previousOrigin=uiOrigin;previousScale=uiScale;previousBuildRect=buildRect;markerCacheDirty=false;
+            if(!markerCacheDirty&&view==previousView&&projection==previousProjection&&previousOrigin==uiOrigin&&previousScale==uiScale&&previousBuildRect==buildRect&&previousControls==BuildControls())return;
+            previousView=view;previousProjection=projection;previousOrigin=uiOrigin;previousScale=uiScale;previousBuildRect=buildRect;previousControls=BuildControls();markerCacheDirty=false;
             visibleMarkers.Clear();
-            foreach(var b in candidates){var p=Project(b);if(buildRect.Contains(p)&&VisibleCandidate(b))visibleMarkers.Add((b,p));}
+            foreach(var b in candidates){var p=Project(b);if(buildRect.Contains(p)&&!BuildControls().Contains(p)&&VisibleCandidate(b))visibleMarkers.Add((b,p));}
         }
         void HandlePointer(Event e)
         {
@@ -625,8 +626,8 @@ namespace Brickora
                 if(moved){autoOrbit=false;if(showcase){yaw+=showcaseYaw;showcaseYaw=0;}yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
                 if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
-                if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
-                else if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!completed){
+                if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!BuildControls().Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
+                else if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!BuildControls().Contains(e.mousePosition)&&!completed){
                     UpdateMarkerCache();
                     var p=e.mousePosition;float best=26;Brick? pick=null;
                     foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
@@ -980,7 +981,7 @@ namespace Brickora
                 bool tap=dragging&&!pinching&&!moved&&Vector2.Distance(p,startPointer)<=5;
                 CancelHudPointer();
                 p+=buildRect.position;
-                if(tap&&buildRect.Contains(p))PickBuildPosition(p);
+                if(tap&&buildRect.Contains(p)&&!BuildControls().Contains(p))PickBuildPosition(p);
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<PointerCaptureOutEvent>(_=>{hudPointer=-1;dragging=false;});
@@ -1030,7 +1031,7 @@ namespace Brickora
         }
         void PickBuildPosition(Vector2 p)
         {
-            if(completed)return;
+            if(completed||BuildControls().Contains(p))return;
             if(removeMode){SelectRemoval(p);return;}
             UpdateMarkerCache();float best=26;Brick? pick=null;
             foreach(var candidate in visibleMarkers){float distance=Vector2.Distance(p,candidate.point);if(distance<best){best=distance;pick=candidate.brick;}}
