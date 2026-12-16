@@ -59,10 +59,13 @@ namespace Brickora.Editor
             using(new EditorGUI.DisabledScope(!draft.CanRemove(selectedIndex)))if(GUILayout.Button("Remove selected")&&draft.TryRemove(selectedIndex)){selectedIndex=-1;status="Brick removed.";}
             using(new EditorGUI.DisabledScope(bricks.Count==0))if(GUILayout.Button("Clear")&&EditorUtility.DisplayDialog("Clear draft?","Remove all bricks?","Clear","Cancel")){draft.Clear();selectedIndex=-1;status="Draft cleared.";}
             if(GUILayout.Button("Import"))Import();
-            if(GUILayout.Button("Save level"))Export();
+            if(GUILayout.Button("Save level")){
+                try{Export();}catch(IOException e){status=e.Message;}catch(UnauthorizedAccessException e){status=e.Message;}
+            }
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.HelpBox(status,MessageType.Info);
             EditorGUILayout.LabelField("Assembly order",EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Undo/Redo applies to brick geometry, not the level name.",EditorStyles.wordWrappedLabel);
             for(int i=0;i<bricks.Count;i++){
                 var b=bricks[i];
                 if(GUILayout.Toggle(selectedIndex==i,$"{i+1}. {b.Part} ({b.X}, {b.Y}, {b.Z}) / {b.Turn*90}°","Button"))selectedIndex=i;
@@ -86,8 +89,8 @@ namespace Brickora.Editor
             if(Levels.All.Any(p=>string.Equals(p.Name,levelName,StringComparison.OrdinalIgnoreCase))){status="Name already used by a built-in level.";return;}
             const string folder="Assets/Brickora/Resources/BrickoraLevels";
             Directory.CreateDirectory(folder);
-            string path=folder+"/"+levelName.Replace(' ','-')+".txt";
-            foreach(string other in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories).Where(f=>string.Equals(Path.GetExtension(f),".txt",StringComparison.OrdinalIgnoreCase))){
+            string path=Path.GetFullPath(Path.Combine(folder,levelName.Replace(' ','-')+".txt"));
+            foreach(string other in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories).Where(f=>string.Equals(Path.GetExtension(f),".txt",StringComparison.OrdinalIgnoreCase)).Select(Path.GetFullPath)){
                 if(string.Equals(other,path,StringComparison.OrdinalIgnoreCase)&&other!=path){status="Case-insensitive filename conflict.";return;}
                 if(other!=path&&LevelFile.TryDecode(File.ReadAllText(other),out var existing,out _)&&string.Equals(existing.Name,levelName,StringComparison.OrdinalIgnoreCase)){status="Level name already exists.";return;}
             }
