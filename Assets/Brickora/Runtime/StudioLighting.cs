@@ -25,12 +25,26 @@ namespace Brickora
                     float b=fillPanel.Sample(dir);
                     float c=rimPanel.Sample(dir);
                     color+=new Color(.9f,.84f,.74f)*a+new Color(.47f,.57f,.72f)*b+new Color(.65f,.62f,.56f)*c;
-                    pixels[y*size+x]=new Color(Mathf.Clamp01(color.r),Mathf.Clamp01(color.g),Mathf.Clamp01(color.b),1);
+                    pixels[y*size+x]=SoftHighlight(color);
                 }
                 cube.SetPixels(pixels,(CubemapFace)face);
             }
             cube.Apply(true,true);
             return cube;
+        }
+        // Preserve warm/cool panel tint instead of clipping individual RGB channels.
+        // An LDR shoulder keeps the cubemap compatible with mobile RGBA32 sampling.
+        static Color SoftHighlight(Color color)
+        {
+            const float knee=.78f;
+            float peak=Mathf.Max(color.r,Mathf.Max(color.g,color.b));
+            if(peak>knee){
+                float mapped=knee+(1f-knee)*(1f-Mathf.Exp(-(peak-knee)/(1f-knee)));
+                float scale=mapped/peak;
+                color.r*=scale;color.g*=scale;color.b*=scale;
+            }
+            color.a=1f;
+            return color;
         }
         // Rounded rectangular light panels produce broad, readable plastic highlights.
         // Width and height are angular half extents expressed in tangent space.
