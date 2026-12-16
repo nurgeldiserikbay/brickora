@@ -37,6 +37,10 @@ namespace Brickora
         float yaw=42, pitch=36, zoom=5.2f, volume=.65f;
         AudioSource audioSource;
         FeedbackClips feedback;
+        Coroutine activeSnap;
+        Transform snapTransform;
+        Brick snapBrick;
+        Vector3 snapEnd;
         ContactPulse contactPulse;
         CompletionHalo completionHalo;
         Material contactMaterial;
@@ -360,19 +364,33 @@ namespace Brickora
             var b=preview.Value;
             if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";Cue(FeedbackEnvelope.Cue.Invalid);return;}
             if(tutorialStep>=0){tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);}
+            SettleSnap(true);
             Rebuild();var placedObject=placed[placed.Count-1];
             completed=game.Complete;Persist();
-            StartCoroutine(Snap(placedObject.transform,b,completed));
+            if(reducedMotion){Contact(b);if(completed)StartCoroutine(CompletionSound());}
+            else{
+                snapTransform=placedObject.transform;snapBrick=b;snapEnd=snapTransform.localPosition;
+                activeSnap=StartCoroutine(Snap(completed));
+            }
             if(completed){
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
             }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
-        System.Collections.IEnumerator Snap(Transform t,Brick b,bool finishesModel)
+        System.Collections.IEnumerator Snap(bool finishesModel)
         {
-            Vector3 end=t.localPosition;float time=0;
-            if(reducedMotion){Contact(b);if(finishesModel)StartCoroutine(CompletionSound());yield break;}
-            while(t!=null&&t.gameObject.activeInHierarchy&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Contact(b);if(finishesModel)StartCoroutine(CompletionSound());}
+            float time=0;
+            while(snapTransform!=null&&snapTransform.gameObject.activeInHierarchy&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);snapTransform.localPosition=snapEnd+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
+            bool contact=snapTransform!=null&&snapTransform.gameObject.activeInHierarchy;
+            if(contact)snapTransform.localPosition=snapEnd;
+            activeSnap=null;snapTransform=null;
+            if(contact){Contact(snapBrick);if(finishesModel)StartCoroutine(CompletionSound());}
+        }
+        void SettleSnap(bool emitContact)
+        {
+            if(activeSnap!=null)StopCoroutine(activeSnap);
+            activeSnap=null;
+            if(snapTransform!=null){snapTransform.localPosition=snapEnd;if(emitContact&&snapTransform.gameObject.activeInHierarchy)Contact(snapBrick);}
+            snapTransform=null;
         }
         System.Collections.IEnumerator CompletionSound()
         {
@@ -413,7 +431,7 @@ namespace Brickora
         }
         void CancelEffects()
         {
-            StopAllCoroutines();
+            SettleSnap(false);StopAllCoroutines();
             if(contactPulse!=null)contactPulse.Cancel();
             if(completionHalo!=null)completionHalo.Cancel();
         }
@@ -739,15 +757,15 @@ namespace Brickora
             if(Btn(new Rect(w-122,15,100,36),"Back",true,primary)){settingsOpen=false;PlayerPrefs.Save();}
             float width=Mathf.Min(540,w-48),x=(w-width)*.5f,y=82;
             GUI.Label(new Rect(x,y,width,28),"Plastic sounds",leftNote);
-            if(Btn(new Rect(x,y+32,width,44),sound?"Enabled":"Muted",true,sound?selectedButton:button)){sound=!sound;SaveSettings();}
+            if(Btn(new Rect(x,y+32,width,44),sound?"Enabled":"Muted",true,sound?selectedButton:button)){sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();}
             y+=91;GUI.Label(new Rect(x,y,width,26),"Effects volume  "+Mathf.RoundToInt(volume*100)+"%",leftNote);
             bool wasEnabled=GUI.enabled;GUI.enabled=wasEnabled&&sound;
             float value=GUI.HorizontalSlider(new Rect(x,y+34,width-110,30),volume,0,1);GUI.enabled=wasEnabled;
-            if(!Mathf.Approximately(value,volume)){volume=value;PlayerPrefs.SetFloat("Brickora.Volume",volume);}
+            if(!Mathf.Approximately(value,volume)){volume=value;if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);}
             if(Btn(new Rect(x+width-100,y+28,100,42),"Test sound",sound))Play(false);
             if(Event.current.type==EventType.MouseUp)PlayerPrefs.Save();
             y+=80;if(Btn(new Rect(x,y,width,44),haptics?"Haptic feedback: on":"Haptic feedback: off",true,haptics?selectedButton:button)){haptics=!haptics;SaveSettings();}
-            y+=56;if(Btn(new Rect(x,y,width,44),reducedMotion?"Reduced motion: on":"Reduced motion: off",true,reducedMotion?selectedButton:button)){reducedMotion=!reducedMotion;SaveSettings();}
+            y+=56;if(Btn(new Rect(x,y,width,44),reducedMotion?"Reduced motion: on":"Reduced motion: off",true,reducedMotion?selectedButton:button)){reducedMotion=!reducedMotion;if(reducedMotion){SettleSnap(false);if(contactPulse!=null)contactPulse.Cancel();if(completionHalo!=null)completionHalo.Cancel();}SaveSettings();}
             y+=58;GUI.Label(new Rect(x,y,width,28),"No music or timers. Just you and the bricks.",smallNote);
         }
         void SaveSettings()
