@@ -20,3 +20,6 @@
 *.p12
 .env
 .env.*
+
+# Unity Android native build cache
+/.utmp/
