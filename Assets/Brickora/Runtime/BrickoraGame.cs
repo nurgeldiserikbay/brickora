@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
+using PointerCaptureHelper = UnityEngine.UIElements.PointerCaptureHelper;
 using UIDocument = UnityEngine.UIElements.UIDocument;
 using PanelSettings = UnityEngine.UIElements.PanelSettings;
 using PanelScaleMode = UnityEngine.UIElements.PanelScaleMode;
@@ -964,7 +965,7 @@ namespace Brickora
             hudScene=new VisualElement();buildHud.Add(hudScene);
             hudScene.RegisterCallback<PointerDownEvent>(e=>{
                 if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0)return;
-                hudPointer=e.pointerId;hudScene.CapturePointer(e.pointerId);
+                hudPointer=e.pointerId;PointerCaptureHelper.CapturePointer(hudScene,e.pointerId);
                 dragging=true;moved=false;restartConfirm=false;startPointer=lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);
                 e.StopPropagation();
             });
@@ -1027,7 +1028,7 @@ namespace Brickora
         void CancelHudPointer()
         {
             int pointer=hudPointer;hudPointer=-1;dragging=false;
-            if(pointer>=0&&hudScene!=null&&hudScene.HasPointerCapture(pointer))hudScene.ReleasePointer(pointer);
+            if(pointer>=0&&hudScene!=null&&PointerCaptureHelper.HasPointerCapture(hudScene,pointer))PointerCaptureHelper.ReleasePointer(hudScene,pointer);
         }
         void PickBuildPosition(Vector2 p)
         {
@@ -1101,7 +1102,7 @@ namespace Brickora
             goalScene=new VisualElement();goalHud.Add(goalScene);
             goalScene.RegisterCallback<PointerDownEvent>(e=>{
                 if(!RetainedGoalActive||pinching||e.button!=0||goalPointer>=0)return;
-                goalOrbit=false;goalPointer=e.pointerId;goalScene.CapturePointer(e.pointerId);
+                goalOrbit=false;goalPointer=e.pointerId;PointerCaptureHelper.CapturePointer(goalScene,e.pointerId);
                 dragging=true;lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);e.StopPropagation();
             });
             goalScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
@@ -1124,7 +1125,7 @@ namespace Brickora
         void CancelGoalPointer()
         {
             int pointer=goalPointer;goalPointer=-1;dragging=false;
-            if(pointer>=0&&goalScene!=null&&goalScene.HasPointerCapture(pointer))goalScene.ReleasePointer(pointer);
+            if(pointer>=0&&goalScene!=null&&PointerCaptureHelper.HasPointerCapture(goalScene,pointer))PointerCaptureHelper.ReleasePointer(goalScene,pointer);
         }
         void UpdateRetainedGoal(float w,float h)
         {
@@ -1280,7 +1281,7 @@ namespace Brickora
             var row=HudRow();row.style.alignItems=Align.Center;volumeCard.Add(row);
             volumeSlider=new UnityEngine.UIElements.Slider(0f,1f);volumeSlider.style.flexGrow=1;volumeSlider.style.flexBasis=0;volumeSlider.style.height=44;
             volumeSlider.SetValueWithoutNotify(volume);
-            volumeSlider.RegisterValueChangedCallback(e=>{volume=Mathf.Clamp01(e.newValue);if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);});
+            volumeSlider.RegisterCallback<UnityEngine.UIElements.ChangeEvent<float>>(e=>{volume=Mathf.Clamp01(e.newValue);if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);});
             volumeSlider.RegisterCallback<PointerUpEvent>(_=>PlayerPrefs.Save());
             row.Add(volumeSlider);soundTest=HudButton(row,"Test",()=>Play(false),false,74);
             var touchCard=SettingCard(settingsContent,"Haptics","Feel each connection on supported phones.");
@@ -1341,7 +1342,7 @@ namespace Brickora
         void CancelShowcasePointer()
         {
             int pointer=showcasePointer;showcasePointer=-1;dragging=false;
-            if(pointer>=0&&showcaseScene!=null&&showcaseScene.HasPointerCapture(pointer))showcaseScene.ReleasePointer(pointer);
+            if(pointer>=0&&showcaseScene!=null&&PointerCaptureHelper.HasPointerCapture(showcaseScene,pointer))PointerCaptureHelper.ReleasePointer(showcaseScene,pointer);
         }
         void ShowcaseNext()
         {
@@ -1363,7 +1364,7 @@ namespace Brickora
             showcaseScene=new VisualElement();showcaseHud.Add(showcaseScene);
             showcaseScene.RegisterCallback<PointerDownEvent>(e=>{
                 if(!RetainedShowcaseActive||pinching||e.button!=0||showcasePointer>=0)return;
-                StopShowcaseOrbit();showcasePointer=e.pointerId;showcaseScene.CapturePointer(e.pointerId);
+                StopShowcaseOrbit();showcasePointer=e.pointerId;PointerCaptureHelper.CapturePointer(showcaseScene,e.pointerId);
                 dragging=true;lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);e.StopPropagation();
             });
             showcaseScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
