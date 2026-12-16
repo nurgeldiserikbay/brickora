@@ -111,6 +111,12 @@ namespace Brickora
         readonly Dictionary<Part,(UnityEngine.UIElements.Button button,Label count,UnityEngine.UIElements.Image image)> hudParts=new Dictionary<Part,(UnityEngine.UIElements.Button,Label,UnityEngine.UIElements.Image)>();
         int hudLevelIndex=-1, hudPointer=-1;
         bool retainedHudFailed;
+        VisualElement goalHud, goalHeader, goalScene, goalFooter;
+        Label goalTitle, goalSubtitle, goalLayers;
+        UnityEngine.UIElements.Button goalPrev,goalAll,goalNext,goalBack;
+        int goalPointer=-1;
+        bool retainedGoalFailed;
+        bool RetainedGoalActive=>!retainedHomeFailed&&!retainedGoalFailed&&goalHud!=null&&goalHud.panel!=null&&viewingGoal&&!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
         bool RetainedHudActive=>!retainedHomeFailed&&!retainedHudFailed&&buildHud!=null&&buildHud.panel!=null&&!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen&&!showcase&&!viewingGoal;
         Label homeModelName, homeProgress, homeCollection;
         UnityEngine.UIElements.Image homeImage;
@@ -494,7 +500,7 @@ namespace Brickora
             uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/(portraitScreen?390f:850f),safeArea.height/(portraitScreen?700f:580f)));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             buildRect=new Rect(0,90,w,Mathf.Max(100,h-90-210));
-            referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-104));
+            referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-120));
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(viewingGoal&&goalOrbit&&sceneVisible&&!reducedMotion){float elapsed=Time.unscaledTime-goalOrbitStart;if(elapsed<2.4f)yaw=Mathf.Repeat(yaw+Time.unscaledDeltaTime*25,360);else goalOrbit=false;}
             if(showcase&&autoOrbit&&!reducedMotion&&sceneVisible)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
@@ -504,6 +510,7 @@ namespace Brickora
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
             UpdateRetainedHome();
             UpdateRetainedHud(w,h);
+            UpdateRetainedGoal(w,h);
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
@@ -517,7 +524,7 @@ namespace Brickora
                     }
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     if(!pinchRejected)goalOrbit=false;
-                    previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();
+                    previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
             }catch(InvalidOperationException){}
         }
@@ -664,8 +671,8 @@ namespace Brickora
             if(libraryOpen){DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(homeOpen){if(homeDocument==null||retainedHomeFailed||homeSafe==null||homeSafe.panel==null)DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(RetainedHudActive){if(Event.current.type==EventType.Repaint){DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
-            HandlePointer(Event.current);
-            if(viewingGoal){DrawGoal(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(!RetainedGoalActive)HandlePointer(Event.current);
+            if(viewingGoal){if(!RetainedGoalActive)DrawGoal(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(showcase){DrawShowcase(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             DrawMobileBuild(w,h);
             DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;
@@ -991,6 +998,65 @@ namespace Brickora
                 hudCancel.SetEnabled(preview.HasValue||game.Bricks.Count>0);hudCancel.text=preview.HasValue?"Cancel":restartConfirm?"Confirm":"Restart";
                 hudConnect.SetEnabled(removeIndex>=0||preview.HasValue);hudConnect.text=removeIndex>=0?"Confirm removal":"Connect brick";
             }catch(Exception error){retainedHudFailed=true;CancelHudPointer();if(buildHud!=null)buildHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained HUD unavailable; using legacy build. "+error.Message);}
+        }
+        void CreateRetainedGoal()
+        {
+            goalHud=new VisualElement();goalHud.pickingMode=PickingMode.Ignore;goalHud.style.position=Position.Absolute;
+            homeDocument.rootVisualElement.Add(goalHud);
+            var dark=new Color(.075f,.115f,.16f);
+            goalHeader=new VisualElement();goalHeader.style.backgroundColor=dark;goalHud.Add(goalHeader);
+            goalSubtitle=HomeLabel("",13,new Color(.75f,.84f,.91f));goalSubtitle.style.height=30;goalHeader.Add(goalSubtitle);
+            goalTitle=HomeLabel("",27,Color.white,true);goalTitle.style.height=48;goalHeader.Add(goalTitle);
+            goalScene=new VisualElement();goalHud.Add(goalScene);
+            goalScene.RegisterCallback<PointerDownEvent>(e=>{
+                if(!RetainedGoalActive||pinching||e.button!=0||goalPointer>=0)return;
+                goalOrbit=false;goalPointer=e.pointerId;goalScene.CapturePointer(e.pointerId);
+                dragging=true;lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);e.StopPropagation();
+            });
+            goalScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
+                if(goalPointer!=e.pointerId||!dragging||pinching)return;
+                var p=new Vector2(e.localPosition.x,e.localPosition.y);var d=p-lastPointer;lastPointer=p;
+                yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);e.StopPropagation();
+            });
+            goalScene.RegisterCallback<PointerUpEvent>(e=>{if(goalPointer==e.pointerId){CancelGoalPointer();e.StopPropagation();}});
+            goalScene.RegisterCallback<PointerCaptureOutEvent>(_=>{goalPointer=-1;dragging=false;});
+            goalScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelGoalPointer());
+            goalScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{goalOrbit=false;zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
+            goalFooter=new VisualElement();goalFooter.style.backgroundColor=dark;goalFooter.style.paddingLeft=12;goalFooter.style.paddingRight=8;goalHud.Add(goalFooter);
+            goalLayers=HomeLabel("",12,new Color(.75f,.84f,.91f));goalLayers.style.height=22;goalFooter.Add(goalLayers);
+            var row=HudRow();goalFooter.Add(row);
+            goalPrev=HudButton(row,"Layer −",()=>StepReferenceLayer(-1));
+            goalAll=HudButton(row,"All layers",()=>SetReferenceLayer(maxReferenceLayer));
+            goalNext=HudButton(row,"Layer +",()=>StepReferenceLayer(1));
+            goalBack=HudButton(goalFooter,"Start building",CloseGoal,true);goalBack.style.marginTop=5;goalBack.style.flexGrow=0;
+        }
+        void CancelGoalPointer()
+        {
+            int pointer=goalPointer;goalPointer=-1;dragging=false;
+            if(pointer>=0&&goalScene!=null&&goalScene.HasPointerCapture(pointer))goalScene.ReleasePointer(pointer);
+        }
+        void UpdateRetainedGoal(float w,float h)
+        {
+            if(retainedHomeFailed||retainedGoalFailed)return;
+            if(!viewingGoal||homeOpen||libraryOpen||settingsOpen||helpOpen){
+                if(goalHud!=null)goalHud.style.display=DisplayStyle.None;
+                if(goalPointer>=0)CancelGoalPointer();return;
+            }
+            try{
+                if(homeDocument==null)CreateRetainedHome();
+                homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
+                if(goalHud==null)CreateRetainedGoal();
+                goalHud.style.display=DisplayStyle.Flex;HudPosition(goalHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
+                HudPosition(goalHeader,0,0,w,90);
+                HudPosition(goalScene,referenceRect.x,referenceRect.y,referenceRect.width,referenceRect.height);
+                HudPosition(goalFooter,0,h-120,w,120);
+                goalSubtitle.text=levelIntro?"YOUR NEXT CREATION":"THE FINISHED MODEL";
+                goalTitle.text=game.Puzzle.Name;
+                int layerIndex=Array.IndexOf(referenceLayers,referenceLayer);
+                goalLayers.text=referenceLayer==maxReferenceLayer?"Full model":$"Layer {layerIndex+1} of {referenceLayers.Length}";
+                goalPrev.SetEnabled(referenceLayer>referenceLayers[0]);goalAll.SetEnabled(referenceLayer<maxReferenceLayer);goalNext.SetEnabled(referenceLayer<maxReferenceLayer);
+                goalBack.text=levelIntro?"Start building":"Back to build";
+            }catch(Exception error){retainedGoalFailed=true;CancelGoalPointer();if(goalHud!=null)goalHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained goal unavailable; using legacy preview. "+error.Message);}
         }
         void UpdateRetainedHome()
         {
