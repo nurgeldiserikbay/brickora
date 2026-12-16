@@ -30,6 +30,13 @@ namespace Brickora.Editor
             if(release)throw new BuildFailedException("Disable BRICKORA_ADMOB_TEST before creating a release bundle.");
 #endif
             if(EditorApplication.isPlaying)throw new BuildFailedException("Stop Play Mode before building.");
+            // Keep the old editor usable for development; release requires the
+            // Unity 6.0 patch line with the API 36-era Android toolchain.
+            if(release){
+                var editor=System.Text.RegularExpressions.Regex.Match(Application.unityVersion,@"^6000\.0\.(\d+)f\d+$");
+                if(!editor.Success||!int.TryParse(editor.Groups[1].Value,out int patch)||patch<60||!Enum.IsDefined(typeof(AndroidSdkVersions),36))
+                    throw new BuildFailedException("Release requires a validated Unity 6000.0.60f1 or later 6000.0 final patch with Android API 36 support. Upgrade in a disposable checkout first.");
+            }
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android,BuildTarget.Android))
                 throw new BuildFailedException("Install Android Build Support, SDK, NDK and OpenJDK in Unity Hub.");
             if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)
@@ -68,7 +75,7 @@ namespace Brickora.Editor
                     PlayerSettings.bundleVersion=version;PlayerSettings.Android.bundleVersionCode=versionCode;
                 }
                 PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel26;
-                PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevelAuto;
+                PlayerSettings.Android.targetSdkVersion=release?(AndroidSdkVersions)36:AndroidSdkVersions.AndroidApiLevelAuto;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
                 if(File.Exists(path))File.Delete(path);
