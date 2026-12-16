@@ -93,12 +93,12 @@ Manual device acceptance after an APK is available (requested by S1/S2):
 
 ## Android release policy gate (December 2026)
 
-Google Play requires target API 36 for new mobile submissions from August 31, 2026. Native-code submissions must support 16 KiB memory pages. Keep the pinned prototype editor for the first development APK; validate an upgrade in a disposable checkout before updating the shared Unity version. Unity 6000.0.60f1 is the minimum accepted patch in the current 6000.0 release policy guard because that line introduced SDK Build Tools 36.0.0; use a current supported final patch in that line and verify its installed SDK platform 36. The release guard intentionally blocks older/unvalidated editor lines. A newer editor alone does not prove compatibility.
+Google Play requires target API 36 for new mobile submissions from August 31, 2026. Native-code submissions must support 16 KiB memory pages. The consolidated project is pinned to Unity 6000.6.8f1 (Unity 6.6). The release guard accepts this reviewed editor baseline and requires the API 36 enum; verify Android SDK platform 36, NDK and JDK installation. Review the guard whenever changing the pinned editor. The earlier Unity 6.0 release policy no longer applies. A newer editor alone does not prove compatibility.
 
 The signed release launcher now requires Python 3, Java and an official bundletool JAR (set BUNDLETOOL_JAR). It checks native ELF64 PT_LOAD alignment, archive structure, bundletool validation, manifest target API >=36 and requested PAGE_ALIGNMENT_16K. Synthetic fixture tests run in hosted CI. The actual signed artifact, cryptographic signature, generated APK zip alignment and 16 KiB device behavior remain mandatory independent release checks; do not upload an artifact if any gate fails. Use Android's zipalign -c -P 16 -v 4 on generated APKs, and check adb shell getconf PAGE_SIZE on the 16 KiB test device. No actual APK/AAB has been produced by this change.
 
 Official references:
 - https://support.google.com/googleplay/android-developer/answer/11926878
 - https://developer.android.com/guide/practices/page-sizes
-- https://docs.unity3d.com/6000.0/Documentation/Manual/android-supported-dependency-versions.html
+- https://docs.unity.com/en-us/engine/6000.6/manual/get-started/install-and-upgrade/getting-started-installing-unity/system-requirements
 - https://github.com/google/bundletool/releases
