@@ -318,7 +318,7 @@ namespace Brickora
         }
         void Select(Part p){if(game.Remaining(p)==0)return;Play(false);selected=p;turn=0;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
         void Rotate(){removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();Play(false);}
-        void Preview(Brick b){ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Tap Place to connect.";Play(false);}
+        void Preview(Brick b){ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Preview ready. Tap Place to connect.";Play(false);}
         void Place()
         {
             if(!preview.HasValue)return;
@@ -486,9 +486,10 @@ namespace Brickora
                 if(!moved&&buildRect.Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
                 else if(!moved&&buildRect.Contains(e.mousePosition)&&!completed){
                     UpdateMarkerCache();
-                    var p=e.mousePosition;float best=26;Brick? pick=null;
+                    var p=e.mousePosition;float best=Mathf.Clamp(28/uiScale,18,36);Brick? pick=null;
                     foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
                     if(pick.HasValue)Preview(pick.Value);
+                    else if(preview.HasValue){ClearPreview();message="Choose another connection.";}
                 }e.Use();}
         }
         static Texture2D Texture(Color c,int radius=0){
@@ -545,29 +546,41 @@ namespace Brickora
             if(Btn(new Rect(layerControls.x+2*unit,layerControls.y,unit-2,30),"Layer +",referenceLayer<maxReferenceLayer))StepReferenceLayer(1);
             var controls=BuildControls();if(Btn(new Rect(controls.x,controls.y,controls.width*.5f-2,30),"Reset view"))ResetView();
             if(Btn(new Rect(controls.center.x,controls.y,controls.width*.5f,30),"Hint",!completed))ShowHint();
-            if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){Vector2 p=candidate.point;GUI.Label(new Rect(p.x-7,p.y-7,14,14),"+",marker);}
-            if(preview.HasValue){var p=Project(preview.Value);GUI.Label(new Rect(p.x-34,p.y-27,68,18),"PREVIEW",header);}
+            if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){
+                Vector2 p=candidate.point;bool chosen=preview.HasValue&&preview.Value.Equals(candidate.brick);
+                float size=chosen?26:16;var old=GUI.color;
+                if(preview.HasValue&&!chosen)GUI.color=new Color(1,1,1,.45f);
+                GUI.Label(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),chosen?"✓":"+",marker);GUI.color=old;
+            }
+            if(preview.HasValue){var p=Project(preview.Value);if(buildRect.Contains(p))GUI.Label(new Rect(Mathf.Clamp(p.x-34,buildRect.x,buildRect.xMax-68),Mathf.Max(buildRect.y,p.y-34),68,18),"PREVIEW",header);}
             bool narrow=w<600;float trayTop=h-(narrow?199:151);
             GUI.Box(new Rect(0,trayTop,w,h-trayTop),"",panel);
             GUI.Label(new Rect(10,trayTop+3,w-20,22),message,note);
-            var parts=trayParts;float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),72,140);
+            var parts=trayParts;float cell=Mathf.Clamp((w-20)/Mathf.Max(parts.Length,1),104,150);
             scroll=GUI.BeginScrollView(new Rect(10,trayTop+29,w-20,65),scroll,new Rect(0,0,Mathf.Max(w-22,parts.Length*cell),49),false,false);
             for(int i=0;i<parts.Length;i++){
-                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);string label=$"       x{game.Remaining(p)}";
-                if(Btn(r,label,!completed&&game.Remaining(p)>0,p.Equals(selected)?selectedButton:button))Select(p);
+                var p=parts[i];Rect r=new Rect(i*cell+2,1,cell-5,46);int remaining=game.Remaining(p);
+                bool active=!completed&&remaining>0;
+                if(Btn(r,"",active,p.Equals(selected)?selectedButton:button))Select(p);
+                var old=GUI.color;if(!active)GUI.color=new Color(1,1,1,.4f);
                 GUI.DrawTexture(new Rect(r.x+3,r.y+1,44,44),thumbnails[p],ScaleMode.ScaleToFit,true);
+                GUI.Label(new Rect(r.x+45,r.y+3,r.width-46,20),$"{p.Width}×{p.Depth}",header);
+                GUI.Label(new Rect(r.x+45,r.y+23,r.width-46,20),$"×{remaining}",header);GUI.color=old;
             }
             GUI.EndScrollView();
             int columns=narrow?4:8;float bw=(w-24)/columns;
             Rect ActionRect(int i)=>new Rect(8+(i%columns)*bw,h-(narrow?98:50)+(i/columns)*48,bw-3,43);
-            if(Btn(ActionRect(0),"Rotate",!completed))Rotate();
+            if(Btn(ActionRect(0),"Rotate",!completed&&selected.Width!=selected.Depth&&game.Remaining(selected)>0))Rotate();
             if(Btn(ActionRect(1),"Place",preview.HasValue&&!completed,primary))Place();
             if(Btn(ActionRect(2),"Undo",game.CanUndo))Undo();
             if(Btn(ActionRect(3),"Redo",game.CanRedo))Redo();
             if(Btn(ActionRect(4),removeIndex>=0?"Confirm":removeMode?"Cancel":"Remove",game.Bricks.Count>0))Remove();
             if(Btn(ActionRect(5),"Zoom +"))zoom=Mathf.Max(2.5f,zoom-.5f);
             if(Btn(ActionRect(6),"Zoom -"))zoom=Mathf.Min(8f,zoom+.5f);
-            if(Btn(ActionRect(7),"Restart")){game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+            if(Btn(ActionRect(7),preview.HasValue?"Cancel":"Restart",preview.HasValue||game.Bricks.Count>0)){
+                if(preview.HasValue){ClearPreview();message="Choose another connection.";}
+                else{game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+            }
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
                 var r=new Rect(buildRect.center.x-actionWidth-3,buildRect.yMax-57,actionWidth,45);
