@@ -29,3 +29,11 @@ References:
 - https://developer.android.com/guide/practices/page-sizes
 - https://support.google.com/googleplay/android-developer/answer/14151465
 - https://support.google.com/googleplay/android-developer/answer/9859455
+
+## Local candidate command
+
+Use a clean disposable checkout and isolated OS test account, activated Unity and Android Build Support, and an authorized engineering phone. Close Unity before running:
+
+`powershell -File Tools/Build/Test-AndroidCandidate.ps1 -Serial <device-serial> -IsolatedCheckout`
+
+This runs startup smoke, development APK build, and physical-device launch smoke sequentially. It records the starting commit, APK SHA-256 and matched device evidence in a unique Builds/Acceptance folder. It stops on failure. Optional -CaptureScreenshot captures the foreground test phone screen. Review logs before sharing. A successful report is not a release sign-off or proof of clean generated Unity state; inspect local changes afterward and discard the checkout. No signing credentials or upload action are required.
