@@ -31,7 +31,7 @@ namespace Brickora
             // Solid studs with a curved shoulder instead of primitive cylinders.
             var stud=Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
                     new Vector2(.30f,.112f),new Vector2(.298f,.125f),new Vector2(.291f,.137f),
-                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},32);
+                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},24);
             for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
                 Add(stud,new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
             // Clutch tubes between studs. Keep them clear of the incoming studs.
