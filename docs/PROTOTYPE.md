@@ -42,3 +42,10 @@ Run **Brickora > Verify project** or use `Unity -batchmode -quit -projectPath . 
 - [ ] Final levels and device persistence verification
 - [ ] Device performance benchmarks
 - [ ] Store name clearance and release build
+
+## Windows build runner (optional, manual)
+From the repository root run `powershell -ExecutionPolicy Bypass -File Tools/Build/Build-Android.ps1`. Use `-VerifyOnly` to check Unity compilation and project setup without producing an APK. The script locates the pinned Unity Hub editor or accepts `UNITY_EDITOR_PATH`/`-UnityEditor`; Android Build Support, SDK, NDK, OpenJDK and an activated Unity installation are prerequisites. Close any editor using the same project before running. It requires both Unity's successful exit and the expected completion marker in its log; for APK builds it checks the archive manifest and ARM64 IL2CPP library and prints SHA-256. Output: `Builds/Android/Brickora-development.apk` and `unity.log`.
+
+After merging, optionally register a **dedicated, trusted** Windows x64 self-hosted GitHub Actions runner with the `brickora-unity` label and an activated Unity editor under the runner account. Run `Unity Android build (manual)` from `main` using workflow_dispatch. Do not run untrusted pull-request code on this machine; no automatic PR build is configured. No Unity credentials are stored in this repository. For a public repository, prefer the local script or an isolated runner rather than exposing a personal machine. This workflow has not yet been executed; an activated editor/runner is still required. A successful build is not device validation.
+
+The license-free .NET suite now also discovers all `.txt` assets under `Assets/Brickora/Resources/BrickoraLevels`, checks unique names/resource filenames, legal authored sequence, hint solvability and save round trips. It does not require Unity.

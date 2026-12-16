@@ -95,3 +95,7 @@ int rx=rotatedTarget.Min(b=>b.X),rz=rotatedTarget.Min(b=>b.Z);
 var rotatedGame=new Assembly(rotatedPuzzle);
 foreach(var b in rotatedTarget.Take(5))Check(rotatedGame.Place(new Brick(b.Part,b.X-rx,b.Y,b.Z-rz,b.Turn)),"rotated partial fixture");
 Check(AssemblyHint.TryNext(rotatedGame,out var rotatedHint)&&rotatedGame.Place(rotatedHint)&&rotatedGame.Complete,"hint completes rotated model");
+
+CoreRegression.Run();
+
+LevelAssetChecks.Run();

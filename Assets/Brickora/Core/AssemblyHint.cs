@@ -11,7 +11,9 @@ namespace Brickora.Core
         public static bool TryNext(Assembly game,out Brick next)
         {
             next=default;
-            if(game==null||game.Complete)return false;
+            if(game==null||game.Puzzle.Target.Count==0||game.Complete)return false;
+            // Only a valid authored model can be transformed into a playable hint.
+            if(game.Puzzle.Target.Any(b=>!b.Part.IsValid||b.X<0||b.Z<0||b.Y<0||b.X>Assembly.Size-b.W||b.Z>Assembly.Size-b.D||b.Y>Assembly.MaxHeight-b.Part.Height))return false;
             var actual=new HashSet<Brick>(game.Bricks);
             var rotated=game.Puzzle.Target.ToArray();
             for(int turn=0;turn<4;turn++){
@@ -27,8 +29,12 @@ namespace Brickora.Core
                     var model=rotated.Select(b=>new Brick(b.Part,b.X-minX+offset.x,b.Y,b.Z-minZ+offset.z,b.Turn)).ToArray();
                     var target=new HashSet<Brick>(model);
                     if(!actual.IsSubsetOf(target))continue;
-                    foreach(var brick in model)
-                        if(!actual.Contains(brick)&&game.CanPlace(brick)){next=brick;return true;}
+                    var missing=model.Where(brick=>!actual.Contains(brick)).ToArray();
+                    // A geometrically matching partial build may already block insertion
+                    // of a missing lower brick. Do not recommend a dead-end continuation.
+                    if(missing.Any(b=>actual.Any(a=>a.OverlapXZ(b)&&a.Top>b.Y)))continue;
+                    foreach(var brick in missing)
+                        if(game.CanPlace(brick)&&!missing.Any(b=>b.Y<brick.Y&&b.OverlapXZ(brick))){next=brick;return true;}
                 }
                 rotated=rotated.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)).ToArray();
             }
