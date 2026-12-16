@@ -11,7 +11,8 @@ namespace Brickora.Core
         public readonly Shape Shape;
         public readonly Ink Ink;
         public Part(Shape shape, Ink ink) { Shape = shape; Ink = ink; }
-        public bool IsValid => Enum.IsDefined(typeof(Shape),Shape) && Enum.IsDefined(typeof(Ink),Ink);
+        // V1 enums are contiguous and their stable numeric identities are tested.
+        public bool IsValid => (uint)Shape <= (uint)Shape.PlateLong && (uint)Ink <= (uint)Ink.Black;
         public int Width => Shape switch {
             Shape.Square or Shape.Wide or Shape.PlateSquare or Shape.WideFour or Shape.WideFive or Shape.WideSix or Shape.PlateWide or Shape.PlateLong => 2,
             Shape.SquareThree or Shape.WideThreeFour => 3, _ => 1 };
@@ -97,14 +98,20 @@ namespace Brickora.Core
         {
             if(Remaining(p)<=0||!p.IsValid)return Array.Empty<Brick>();
             var footprint=new Brick(p,0,0,0,turn);
-            var result=new List<Brick>();
+            var result=new List<Brick>((Size-footprint.W+1)*(Size-footprint.D+1));
             for(int z=0;z<=Size-footprint.D;z++)
                 for(int x=0;x<=Size-footprint.W;x++){
                     int y=LandingHeight(new Brick(p,x,0,z,turn));
                     if(y<=MaxHeight-p.Height)result.Add(new Brick(p,x,y,z,turn));
                 }
             // Preserve the original deterministic height / z / x ordering.
-            return result.OrderBy(b=>b.Y).ThenBy(b=>b.Z).ThenBy(b=>b.X).ToArray();
+            result.Sort(CompareCandidate);
+            return result.ToArray();
+        }
+        static int CompareCandidate(Brick a,Brick b)
+        {
+            int order=a.Y.CompareTo(b.Y);if(order!=0)return order;
+            order=a.Z.CompareTo(b.Z);return order!=0?order:a.X.CompareTo(b.X);
         }
         void AddUnchecked(Brick b)
         {
