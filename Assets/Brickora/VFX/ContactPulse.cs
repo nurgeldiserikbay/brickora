@@ -9,6 +9,9 @@ namespace Brickora
         Mesh mesh;
         MeshRenderer visual;
         Transform ring;
+        MaterialPropertyBlock properties;
+        int colorProperty;
+        Color initialColor;
         float elapsed;
         float radius;
         const float Duration=.24f;
@@ -42,6 +45,9 @@ namespace Brickora
             child.AddComponent<MeshFilter>().sharedMesh=mesh;
             visual=child.AddComponent<MeshRenderer>();
             visual.sharedMaterial=material;
+            colorProperty=material.HasProperty("_BaseColor")?Shader.PropertyToID("_BaseColor"):
+                material.HasProperty("_Color")?Shader.PropertyToID("_Color"):-1;
+            if(colorProperty!=-1){properties=new MaterialPropertyBlock();initialColor=material.GetColor(colorProperty);}
             visual.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             visual.receiveShadows=false;
             visual.enabled=false;
@@ -51,12 +57,21 @@ namespace Brickora
         {
             if(visual==null)return;
             Cancel();
-            if(reducedMotion)return;
+            if(reducedMotion||!isActiveAndEnabled)return;
             ring.position=worldPosition+Vector3.up*.025f;
             radius=Mathf.Max(.15f,footprintRadius);
             elapsed=0;
             ring.localScale=Vector3.one*radius*.85f;
+            SetOpacity(1f);
             visual.enabled=true;
+        }
+        void SetOpacity(float amount)
+        {
+            if(properties==null)return;
+            Color color=initialColor;
+            color.a*=amount;
+            properties.SetColor(colorProperty,color);
+            visual.SetPropertyBlock(properties);
         }
         public void Cancel(){if(visual!=null)visual.enabled=false;}
         void Update()
@@ -65,6 +80,7 @@ namespace Brickora
             elapsed+=Time.unscaledDeltaTime;
             float t=Mathf.Clamp01(elapsed/Duration);
             ring.localScale=Vector3.one*radius*Mathf.Lerp(.85f,1.28f,1-(1-t)*(1-t));
+            SetOpacity((1-t)*(1-t));
             if(t>=1)Cancel();
         }
         void OnDisable()=>Cancel();
