@@ -68,7 +68,8 @@ namespace Brickora
         readonly List<(Brick brick,GameObject view)> referenceViews=new List<(Brick,GameObject)>();
         Rect safeArea;
         Vector2 uiOrigin;
-        GUIStyle secondary, primary, leftNote, smallNote;
+        GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote;
+        Texture2D cardTex;
         Vector2 libraryScroll;
         AudioClip victory;
         int CompletedCount => Enumerable.Range(0,levels.Length).Count(IsCollected);
@@ -533,8 +534,9 @@ namespace Brickora
         void InitGui()
         {
             if(header!=null)return;
-            buttonTex=Texture(new Color(.96f,.98f,1),10);selectedTex=Texture(new Color(.72f,.87f,1),10);panelTex=Texture(new Color(.10f,.16f,.23f));markerTex=Texture(new Color(.17f,.64f,.92f,.9f),16);
-            primaryTex=Texture(new Color(.13f,.52f,.88f),10);progressTex=Texture(new Color(.36f,.85f,.65f));trackTex=Texture(new Color(.23f,.30f,.38f));lightPanelTex=Texture(new Color(.15f,.22f,.31f),12);
+            buttonTex=Texture(new Color(.96f,.97f,.98f),10);selectedTex=Texture(new Color(.73f,.89f,.85f),10);panelTex=Texture(new Color(.075f,.115f,.16f));markerTex=Texture(new Color(.12f,.57f,.76f,.94f),16);
+            cardTex=Texture(new Color(.13f,.19f,.25f),12);
+            primaryTex=Texture(new Color(.09f,.42f,.38f),10);progressTex=Texture(new Color(.36f,.85f,.65f));trackTex=Texture(new Color(.23f,.30f,.38f));lightPanelTex=Texture(new Color(.16f,.24f,.31f),12);
             var dark=new Color(.12f,.20f,.30f);
             title=new GUIStyle(GUI.skin.label){fontSize=23,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};title.normal.textColor=Color.white;
             header=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};header.normal.textColor=dark;
@@ -542,10 +544,12 @@ namespace Brickora
             button=new GUIStyle(GUI.skin.button){fontSize=14,fontStyle=FontStyle.Bold,wordWrap=true,alignment=TextAnchor.MiddleCenter};button.normal.background=buttonTex;button.normal.textColor=dark;button.hover.background=selectedTex;button.hover.textColor=dark;button.active.background=selectedTex;button.active.textColor=dark;
             button.border=new RectOffset(12,12,12,12);
             selectedButton=new GUIStyle(button);selectedButton.normal.background=selectedTex;
-            primary=new GUIStyle(button);primary.normal.background=primaryTex;primary.normal.textColor=Color.white;
-            secondary=new GUIStyle(button);secondary.normal.background=lightPanelTex;secondary.normal.textColor=Color.white;
+            primary=new GUIStyle(button);primary.normal.background=primaryTex;primary.normal.textColor=Color.white;primary.hover.background=primaryTex;primary.hover.textColor=Color.white;primary.active.background=selectedTex;primary.active.textColor=dark;
+            secondary=new GUIStyle(button);secondary.normal.background=lightPanelTex;secondary.normal.textColor=Color.white;secondary.hover.background=lightPanelTex;secondary.hover.textColor=Color.white;secondary.active.background=selectedTex;secondary.active.textColor=dark;
             leftNote=new GUIStyle(note){alignment=TextAnchor.MiddleLeft,fontSize=15};
             smallNote=new GUIStyle(note){fontSize=12};
+            brandTitle=new GUIStyle(title){fontSize=42,alignment=TextAnchor.MiddleCenter};
+            mutedNote=new GUIStyle(note){fontSize=13,wordWrap=true};mutedNote.normal.textColor=new Color(.72f,.80f,.86f);
             marker=new GUIStyle(GUI.skin.label){fontSize=15,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};marker.normal.textColor=Color.white;marker.normal.background=markerTex;
             panel=new GUIStyle(GUI.skin.box);panel.normal.background=panelTex;
         }
@@ -638,16 +642,16 @@ namespace Brickora
             GUI.Box(new Rect(0,0,w,h),"",panel);
             float width=Mathf.Min(460,w-40),x=(w-width)*.5f;
             float y=Mathf.Max(20,(h-460)*.5f);
-            GUI.Label(new Rect(x,y,width,45),"BRICKORA",title);
-            GUI.Label(new Rect(x,y+49,width,30),"Build something beautiful.",leftNote);
-            GUI.Box(new Rect(x,y+94,width,100),"",secondary);
+            GUI.Label(new Rect(x,y-6,width,58),"BRICKORA",brandTitle);
+            GUI.Label(new Rect(x,y+52,width,30),"BUILD  •  DISCOVER  •  COLLECT",mutedNote);
+            GUI.DrawTexture(new Rect(x,y+94,width,100),cardTex,ScaleMode.StretchToFill,true);
             GUI.Label(new Rect(x+16,y+104,width-32,28),game.Puzzle.Name,leftNote);
             GUI.Label(new Rect(x+16,y+138,width-32,22),$"{game.Bricks.Count} / {game.Puzzle.Target.Count} bricks  •  Level {level+1}",smallNote);
             GUI.DrawTexture(new Rect(x+16,y+174,width-32,5),trackTex);
             GUI.DrawTexture(new Rect(x+16,y+174,(width-32)*game.Bricks.Count/game.Puzzle.Target.Count,5),progressTex);
             if(Btn(new Rect(x,y+210,width,58),completed?"View build":"Continue building",true,primary))EnterBuild();
-            if(Btn(new Rect(x,y+280,width,52),"Explore levels"))OpenLibrary(false);
-            if(Btn(new Rect(x,y+344,width,52),$"Collection  {CompletedCount}/{levels.Length}"))OpenLibrary(true);
+            if(Btn(new Rect(x,y+280,width,52),"Explore levels",true,secondary))OpenLibrary(false);
+            if(Btn(new Rect(x,y+344,width,52),$"Collection  {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
             if(Btn(new Rect(x,y+408,(width-10)*.5f,44),"Settings",true,secondary))settingsOpen=true;
             if(Btn(new Rect(x+(width+10)*.5f,y+408,(width-10)*.5f,44),"How to play",true,secondary))helpOpen=true;
         }
@@ -753,7 +757,7 @@ namespace Brickora
             foreach(var bank in new[]{clicks,heavyClicks,plateClicks})foreach(var c in bank??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
             if(uiClick!=null)Destroy(uiClick);
             if(victory!=null)Destroy(victory);
-            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex})if(t!=null)Destroy(t);
+            foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex})if(t!=null)Destroy(t);
         }
     }
 }
