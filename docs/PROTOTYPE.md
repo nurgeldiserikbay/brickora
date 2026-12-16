@@ -49,3 +49,18 @@ From the repository root run `powershell -ExecutionPolicy Bypass -File Tools/Bui
 After merging, optionally register a **dedicated, trusted** Windows x64 self-hosted GitHub Actions runner with the `brickora-unity` label and an activated Unity editor under the runner account. Run `Unity Android build (manual)` from `main` using workflow_dispatch. Do not run untrusted pull-request code on this machine; no automatic PR build is configured. No Unity credentials are stored in this repository. For a public repository, prefer the local script or an isolated runner rather than exposing a personal machine. This workflow has not yet been executed; an activated editor/runner is still required. A successful build is not device validation.
 
 The license-free .NET suite now also discovers all `.txt` assets under `Assets/Brickora/Resources/BrickoraLevels`, checks unique names/resource filenames, legal authored sequence, hint solvability and save round trips. It does not require Unity.
+
+## Signed Android App Bundle (local release only)
+
+After validating a development APK, use `Tools/Build/Build-Android.ps1 -ReleaseBundle` with the following environment variables supplied securely to the local process:
+
+| Variable | Purpose |
+|---|---|
+| BRICKORA_KEYSTORE | Absolute path to the upload keystore, stored outside the repository |
+| BRICKORA_KEY_ALIAS | Upload key alias |
+| BRICKORA_KEYSTORE_PASSWORD | Keystore password |
+| BRICKORA_KEY_PASSWORD | Key password |
+| BRICKORA_VERSION_NAME | Explicit MAJOR.MINOR.PATCH |
+| BRICKORA_VERSION_CODE | Positive, increasing Android version code |
+
+No actual keys or passwords are included. Do not paste credentials into chats, commits, commands saved in shell history, or shared logs. Clear process environment variables after use; keep a secure offline backup of the upload key. The build temporarily applies signing settings and restores them in a finally block. The output is `Builds/Android/Brickora-release.aab`; the script checks expected archive entries and the presence of a signature block (not cryptographic signature validity). Verify the actual signature and expected upload certificate using the JDK jarsigner and validate the bundle with Android bundletool before uploading. Review local logs for sensitive material before sharing. The manual GitHub Actions workflow remains development APK/verification only. Release build, target SDK compliance and Play Console acceptance are not yet tested.
