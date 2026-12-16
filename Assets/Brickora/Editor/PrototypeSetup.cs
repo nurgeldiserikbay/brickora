@@ -46,10 +46,11 @@ namespace Brickora.Editor
             PlayerSettings.productName="Brickora";
             PlayerSettings.companyName="The Light Come";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android,"com.thelightcome.brickora");
-            PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
+            // S1 mobile-first UI uses portrait; responsive landscape remains for larger views.
+            PlayerSettings.defaultInterfaceOrientation=UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;
             PlayerSettings.allowedAutorotateToLandscapeRight=true;
-            PlayerSettings.allowedAutorotateToPortrait=false;
+            PlayerSettings.allowedAutorotateToPortrait=true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             AssetDatabase.SaveAssets();
         }
