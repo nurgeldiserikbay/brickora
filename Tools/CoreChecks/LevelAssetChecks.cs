@@ -39,6 +39,7 @@ internal static class LevelAssetChecks
         CoreRegression.Run(catalog);
         HintPerformanceChecks.Run(catalog);
         HistoryChecks.Run(catalog);
+        SaveRobustnessChecks.Run(catalog);
         // Structural proxies only: actual difficulty depends on camera, controls,
         // visibility and playtesting. Preserve the existing unlock order.
         Console.WriteLine("Catalog difficulty proxy: "+catalog.Count(p=>p.Target.Count<=6)+" short (1–6 parts), "+
