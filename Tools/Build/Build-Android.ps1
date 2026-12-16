@@ -14,7 +14,7 @@ if ($ReleaseBundle) {
     if (-not $BundletoolJar -or -not (Test-Path -LiteralPath $BundletoolJar -PathType Leaf)) { throw "Set BUNDLETOOL_JAR to an official bundletool JAR for release validation." }
     $BundletoolJar = (Resolve-Path -LiteralPath $BundletoolJar).Path
     if (-not (Get-Command $Python -ErrorAction SilentlyContinue) -or -not (Get-Command $Java -ErrorAction SilentlyContinue)) { throw "Python 3 and Java are required for release artifact checks." }
-    foreach ($name in @("BRICKORA_KEYSTORE", "BRICKORA_KEY_ALIAS", "BRICKORA_KEYSTORE_PASSWORD", "BRICKORA_KEY_PASSWORD", "BRICKORA_VERSION_NAME", "BRICKORA_VERSION_CODE")) {
+    foreach ($name in @("BRICKORA_KEYSTORE", "BRICKORA_KEY_ALIAS", "BRICKORA_KEYSTORE_PASSWORD", "BRICKORA_KEY_PASSWORD", "BRICKORA_VERSION_NAME", "BRICKORA_VERSION_CODE", "BRICKORA_UPLOAD_CERT_SHA256")) {
         if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "Missing release environment variable: $name" }
     }
 }
@@ -60,7 +60,7 @@ try {
         } finally { $zip.Dispose() }
         if ($ReleaseBundle) {
             & $Python (Join-Path $PSScriptRoot "check_android_artifact.py") $apk --bundletool $BundletoolJar --java $Java
-            if ($LASTEXITCODE -ne 0) { throw "AAB failed API 36 / 16 KiB release checks. Do not upload." }
+            if ($LASTEXITCODE -ne 0) { throw "AAB failed manifest, signature or API 36 / 16 KiB release checks. Do not upload." }
         }
         Get-FileHash -Algorithm SHA256 -LiteralPath $apk | Format-List
         Write-Host "Android archive structure verified: $apk"

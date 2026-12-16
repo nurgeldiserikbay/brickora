@@ -1,5 +1,8 @@
 """Read-only structural and 16 KiB ELF checks for Brickora Android artifacts."""
 import argparse
+import os
+import re
+import xml.etree.ElementTree as ET
 import struct
 import subprocess
 import sys
@@ -84,15 +87,53 @@ def run_bundletool(java, jar, *args):
     return result.stdout.strip()
 
 
-def check_bundle_policy(path, java, jar, min_api=36):
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+
+
+def check_release_manifest(xml, version_name, version_code, min_api=36):
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as error:
+        raise ValueError("invalid bundle manifest XML") from error
+    if root.tag != "manifest" or root.get("package") != "com.thelightcome.brickora":
+        raise ValueError("unexpected Android application ID")
+    if root.get(ANDROID + "versionName") != version_name or root.get(ANDROID + "versionCode") != version_code:
+        raise ValueError("bundle version does not match requested release")
+    sdk = root.find("uses-sdk")
+    target = sdk.get(ANDROID + "targetSdkVersion", "") if sdk is not None else ""
+    if not target.isascii() or not target.isdigit() or int(target) < min_api:
+        raise ValueError("target SDK must be >= " + str(min_api))
+    app = root.find("application")
+    if app is None or any(app.get(ANDROID + key, "false") != "false" for key in ("debuggable", "testOnly")):
+        raise ValueError("release manifest is debuggable, test-only or invalid")
+    # First release is deliberately ad-free. Detect known Google Ads markers;
+    # this is not a general tracker/privacy audit.
+    for child in root.iter():
+        name = child.get(ANDROID + "name", "")
+        if name in ("com.google.android.gms.permission.AD_ID", "com.google.android.gms.ads.APPLICATION_ID") or name.startswith("com.google.android.gms.ads."):
+            raise ValueError("unexpected Google Ads marker in ad-free release manifest")
+    return target
+
+
+def verify_upload_signature(path, java, fingerprint):
+    normalized = re.sub(r"[:\s]", "", fingerprint).upper()
+    if not re.fullmatch(r"[0-9A-F]{64}", normalized):
+        raise ValueError("expected upload certificate SHA-256 fingerprint (64 hex digits)")
+    checker = Path(__file__).with_name("VerifyUploadSignature.java")
+    result = subprocess.run([java, str(checker), str(path.resolve()), normalized],
+                            capture_output=True, text=True, timeout=120)
+    if result.returncode or "PASS upload signature" not in result.stdout:
+        raise ValueError("AAB signature or upload certificate verification failed")
+    print(result.stdout.strip())
+
+
+def check_bundle_policy(path, java, jar, min_api=36, version_name=None, version_code=None):
     if not jar.is_file():
         raise ValueError("bundletool JAR not found")
     option = "--bundle=" + str(path.resolve())
     run_bundletool(java, jar, "validate", option)
-    target = run_bundletool(java, jar, "dump", "manifest", option,
-                            "--xpath=/manifest/uses-sdk/@android:targetSdkVersion")
-    if not target.isascii() or not target.isdigit() or int(target) < min_api:
-        raise ValueError("target SDK must be >= " + str(min_api))
+    manifest = run_bundletool(java, jar, "dump", "manifest", option)
+    target = check_release_manifest(manifest, version_name, version_code, min_api)
     config = run_bundletool(java, jar, "dump", "config", option)
     if "PAGE_ALIGNMENT_16K" not in config or "PAGE_ALIGNMENT_4K" in config:
         raise ValueError("bundle does not request 16 KiB ZIP alignment")
@@ -110,11 +151,18 @@ def main():
         if args.artifact.suffix.lower() == ".aab":
             if args.bundletool is None:
                 raise ValueError("AAB policy check requires --bundletool")
-            check_bundle_policy(args.artifact, args.java, args.bundletool)
+            version_name = os.environ.get("BRICKORA_VERSION_NAME")
+            version_code = os.environ.get("BRICKORA_VERSION_CODE")
+            fingerprint = os.environ.get("BRICKORA_UPLOAD_CERT_SHA256")
+            if not version_name or not version_code or not fingerprint:
+                raise ValueError("set release version and BRICKORA_UPLOAD_CERT_SHA256")
+            check_bundle_policy(args.artifact, args.java, args.bundletool,
+                                version_name=version_name, version_code=version_code)
+            verify_upload_signature(args.artifact, args.java, fingerprint)
     except (OSError, ValueError, zipfile.BadZipFile, struct.error, subprocess.SubprocessError) as error:
         print("FAIL Android artifact check:", error, file=sys.stderr)
         return 1
-    print("Artifact checks passed; actual signature/certificate and device behavior must still be verified.")
+    print("Artifact checks passed; generated APK alignment and device behavior must still be verified.")
     return 0
 
 

@@ -1,12 +1,14 @@
 """Synthetic fixtures only: no Unity installation or Android SDK required."""
 import io
+import hashlib
+import subprocess
 import struct
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
-from check_android_artifact import check_archive, check_elf, check_bundle_policy
+from check_android_artifact import check_archive, check_elf, check_bundle_policy, check_release_manifest, verify_upload_signature
 
 
 def elf(alignment=16384, machine=183, kind=1, offset=0, vaddr=0):
@@ -48,17 +50,65 @@ class ArtifactChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_archive(path)
 
+    def manifest(self, target="36", app_id="com.thelightcome.brickora", attrs="", extra=""):
+        return (f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{app_id}" '
+                f'android:versionName="1.0.0" android:versionCode="1"><uses-sdk android:targetSdkVersion="{target}"/>'
+                f'<application {attrs}>{extra}</application></manifest>')
+
     def test_policy(self):
         with tempfile.TemporaryDirectory() as folder:
             jar = Path(folder) / "bundletool.jar"
             jar.touch()
-            with patch("check_android_artifact.run_bundletool", side_effect=["", "36", "alignment: PAGE_ALIGNMENT_16K"]):
-                check_bundle_policy(Path("sample.aab"), "java", jar)
+            with patch("check_android_artifact.run_bundletool", side_effect=["", self.manifest(), "alignment: PAGE_ALIGNMENT_16K"]):
+                check_bundle_policy(Path("sample.aab"), "java", jar, version_name="1.0.0", version_code="1")
             for target, config in (("35", "PAGE_ALIGNMENT_16K"), ("36", "PAGE_ALIGNMENT_4K"),
                                    ("invalid", "PAGE_ALIGNMENT_16K"), ("36", "unknown")):
-                with patch("check_android_artifact.run_bundletool", side_effect=["", target, config]):
+                with patch("check_android_artifact.run_bundletool", side_effect=["", self.manifest(target), config]):
                     with self.assertRaises(ValueError):
-                        check_bundle_policy(Path("sample.aab"), "java", jar)
+                        check_bundle_policy(Path("sample.aab"), "java", jar, version_name="1.0.0", version_code="1")
+
+    def test_manifest_identity(self):
+        self.assertEqual(check_release_manifest(self.manifest(), "1.0.0", "1"), "36")
+        for manifest in (self.manifest(app_id="wrong.app"), self.manifest(attrs='android:debuggable="true"'),
+                         self.manifest(attrs='android:testOnly="true"'),
+                         self.manifest(extra='<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"/>'),
+                         self.manifest().replace('versionCode="1"', 'versionCode="2"'), "invalid XML"):
+            with self.assertRaises(ValueError):
+                check_release_manifest(manifest, "1.0.0", "1")
+
+    def test_real_jar_signature(self):
+        # Ephemeral disposable test key, never a production credential.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = root / "fixture.p12"
+            cert = root / "fixture.der"
+            jar = root / "sample.aab"
+            def run(*args):
+                subprocess.run(args, check=True, capture_output=True, timeout=60)
+            run("keytool", "-genkeypair", "-alias", "fixture", "-keyalg", "RSA", "-keysize", "2048",
+                "-validity", "2", "-dname", "CN=Test Fixture", "-storetype", "PKCS12",
+                "-keystore", str(store), "-storepass", "fixture123", "-keypass", "fixture123")
+            run("keytool", "-exportcert", "-alias", "fixture", "-keystore", str(store),
+                "-storepass", "fixture123", "-file", str(cert))
+            fingerprint = hashlib.sha256(cert.read_bytes()).hexdigest()
+            with zipfile.ZipFile(jar, "w") as z:
+                z.writestr("base/payload", b"test payload")
+            with self.assertRaises(ValueError):
+                verify_upload_signature(jar, "java", fingerprint)
+            run("jarsigner", "-keystore", str(store), "-storepass", "fixture123", str(jar), "fixture")
+            verify_upload_signature(jar, "java", fingerprint)
+            with self.assertRaises(ValueError):
+                verify_upload_signature(jar, "java", "00" * 32)
+            tampered = root / "tampered.aab"
+            with zipfile.ZipFile(jar) as source, zipfile.ZipFile(tampered, "w") as out:
+                for entry in source.infolist():
+                    out.writestr(entry, b"changed" if entry.filename == "base/payload" else source.read(entry))
+            with self.assertRaises(ValueError):
+                verify_upload_signature(tampered, "java", fingerprint)
+            with zipfile.ZipFile(jar, "a") as z:
+                z.writestr("base/unsigned", b"injected")
+            with self.assertRaises(ValueError):
+                verify_upload_signature(jar, "java", fingerprint)
 
 
 if __name__ == "__main__":

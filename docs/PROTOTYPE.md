@@ -102,3 +102,7 @@ Official references:
 - https://developer.android.com/guide/practices/page-sizes
 - https://docs.unity.com/en-us/engine/6000.6/manual/get-started/install-and-upgrade/getting-started-installing-unity/system-requirements
 - https://github.com/google/bundletool/releases
+
+### Signed release identity and ad-free policy
+
+Before `Build-Android.ps1 -ReleaseBundle`, set `BRICKORA_UPLOAD_CERT_SHA256` to the SHA-256 fingerprint of the expected **upload** certificate (not the Google Play distribution signing certificate). Obtain it independently from the registered upload certificate or the locally approved upload key; never commit a keystore or passwords. Java 11+ is required for the source-mode verifier. The launcher verifies every signed bundle payload entry with the JDK JAR verifier and checks the pinned leaf certificate. It also checks manifest package, requested version, debug/test flags and known Google Ads markers. Keep the initial release ad-free until a separate advertising and audience/privacy review is complete. These checks are not a general SDK inventory or privacy audit. Synthetic signed, unsigned, altered and wrong-certificate fixtures execute in CI; actual release AAB and Play-generated APK/device checks remain required.
