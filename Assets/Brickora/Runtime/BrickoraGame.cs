@@ -122,6 +122,13 @@ namespace Brickora
         UnityEngine.UIElements.ScrollView retainedLibraryScroll;
         readonly Dictionary<int,(UnityEngine.UIElements.Button card,UnityEngine.UIElements.Image art,Label placeholder)> libraryCards=new Dictionary<int,(UnityEngine.UIElements.Button,UnityEngine.UIElements.Image,Label)>();
         bool retainedLibraryFailed,libraryDirty=true;
+        VisualElement settingsHud,helpHud,settingsContent,helpContent;
+        UnityEngine.UIElements.Button soundToggle,hapticToggle,motionToggle,soundTest,helpDone;
+        UnityEngine.UIElements.Slider volumeSlider;
+        Label volumeLabel;
+        bool retainedSettingsFailed,retainedHelpFailed;
+        bool RetainedSettingsActive=>!retainedHomeFailed&&!retainedSettingsFailed&&settingsHud!=null&&settingsHud.panel!=null&&settingsOpen&&!helpOpen;
+        bool RetainedHelpActive=>!retainedHomeFailed&&!retainedHelpFailed&&helpHud!=null&&helpHud.panel!=null&&helpOpen;
         int libraryColumns=-1,libraryUnlocked=-1,libraryCollected=-1;
         bool libraryMode;
         float libraryWidth=-1;
@@ -522,6 +529,8 @@ namespace Brickora
             UpdateRetainedHud(w,h);
             UpdateRetainedGoal(w,h);
             UpdateRetainedLibrary(w,h);
+            UpdateRetainedSettings(w,h);
+            UpdateRetainedHelp(w,h);
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
@@ -542,8 +551,8 @@ namespace Brickora
         void BackNavigation()
         {
             dragging=false;restartConfirm=false;
-            if(helpOpen){helpOpen=false;return;}
-            if(settingsOpen){settingsOpen=false;PlayerPrefs.Save();return;}
+            if(helpOpen){CloseHelp();return;}
+            if(settingsOpen){CloseSettings();return;}
             if(libraryOpen){libraryOpen=false;return;}
             if(viewingGoal){CloseGoal();return;}
             if(showcase){ExitShowcase();return;}
@@ -677,8 +686,8 @@ namespace Brickora
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             int screen=helpOpen?1:settingsOpen?2:libraryOpen?3:homeOpen?4:showcase?5:viewingGoal?6:0;
             if(screen!=lastScreen){lastScreen=screen;screenChangedAt=Time.unscaledTime;}
-            if(helpOpen){DrawHelp(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(settingsOpen){DrawSettings(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(helpOpen){if(!RetainedHelpActive)DrawHelp(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(settingsOpen){if(!RetainedSettingsActive)DrawSettings(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(libraryOpen){if(!RetainedLibraryActive)DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(homeOpen){if(homeDocument==null||retainedHomeFailed||homeSafe==null||homeSafe.panel==null)DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(RetainedHudActive){if(Event.current.type==EventType.Repaint){DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
@@ -1159,6 +1168,100 @@ namespace Brickora
                 retainedLibraryFailed=true;if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;
                 Debug.LogWarning("Brickora retained gallery unavailable; using legacy gallery. "+error.Message);
             }
+        }
+        VisualElement CreateModal(string heading,Action close,out VisualElement content)
+        {
+            var root=new VisualElement();root.style.position=Position.Absolute;root.style.backgroundColor=new Color(.075f,.115f,.16f);
+            homeDocument.rootVisualElement.Add(root);
+            var top=HudRow();top.style.height=64;top.style.paddingLeft=20;top.style.paddingRight=12;top.style.alignItems=Align.Center;root.Add(top);
+            var titleLabel=HomeLabel(heading,25,Color.white,true);titleLabel.style.flexGrow=1;titleLabel.style.flexBasis=0;titleLabel.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(titleLabel);
+            HudButton(top,"Done",close,true,78);
+            var scrollView=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Vertical);
+            scrollView.style.flexGrow=1;scrollView.style.flexBasis=0;scrollView.style.marginBottom=12;scrollView.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
+            root.Add(scrollView);content=new VisualElement();content.style.alignSelf=Align.Center;content.style.paddingTop=8;scrollView.Add(content);
+            return root;
+        }
+        VisualElement SettingCard(VisualElement parent,string heading,string detail)
+        {
+            var card=new VisualElement();card.style.backgroundColor=new Color(.17f,.25f,.34f);RoundElement(card,16);
+            card.style.borderBottomWidth=4;card.style.borderBottomColor=new Color(.06f,.11f,.18f);
+            card.style.paddingLeft=14;card.style.paddingRight=12;card.style.paddingTop=10;card.style.paddingBottom=10;card.style.marginBottom=12;
+            var label=HomeLabel(heading,17,Color.white,true);label.style.unityTextAlign=TextAnchor.MiddleLeft;label.style.minHeight=24;card.Add(label);
+            if(!string.IsNullOrEmpty(detail)){var description=HomeLabel(detail,13,new Color(.75f,.84f,.91f));description.style.unityTextAlign=TextAnchor.MiddleLeft;description.style.minHeight=32;card.Add(description);}
+            parent.Add(card);return card;
+        }
+        void ToggleMotion()
+        {
+            reducedMotion=!reducedMotion;
+            if(reducedMotion){goalOrbit=false;autoOrbit=false;SettleSnap(false);if(contactPulse!=null)contactPulse.Cancel();if(completionHalo!=null)completionHalo.Cancel();}
+            SaveSettings();
+        }
+        void CloseSettings(){settingsOpen=false;SaveSettings();}
+        void CloseHelp(){helpOpen=false;if(!homeOpen&&!completed&&PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0)tutorialStep=0;}
+        void CreateRetainedSettings()
+        {
+            settingsHud=CreateModal("Settings",CloseSettings,out settingsContent);
+            var heading=HomeLabel("SOUND & TOUCH",13,new Color(.75f,.84f,.91f),true);heading.style.height=28;settingsContent.Add(heading);
+            var soundCard=SettingCard(settingsContent,"Brick sounds","Hear the satisfying plastic clicks.");
+            soundToggle=HudButton(soundCard,"",()=>{sound=!sound;if(!sound&&audioSource!=null)audioSource.Stop();SaveSettings();},true);soundToggle.style.flexGrow=0;
+            var volumeCard=SettingCard(settingsContent,"Effects volume","");
+            volumeLabel=HomeLabel("",14,Color.white,true);volumeLabel.style.height=23;volumeCard.Add(volumeLabel);
+            var row=HudRow();row.style.alignItems=Align.Center;volumeCard.Add(row);
+            volumeSlider=new UnityEngine.UIElements.Slider(0f,1f);volumeSlider.style.flexGrow=1;volumeSlider.style.flexBasis=0;volumeSlider.style.height=44;
+            volumeSlider.SetValueWithoutNotify(volume);
+            volumeSlider.RegisterValueChangedCallback(e=>{volume=Mathf.Clamp01(e.newValue);if(volume<=0&&audioSource!=null)audioSource.Stop();PlayerPrefs.SetFloat("Brickora.Volume",volume);});
+            volumeSlider.RegisterCallback<PointerUpEvent>(_=>PlayerPrefs.Save());
+            row.Add(volumeSlider);soundTest=HudButton(row,"Test",()=>Play(false),false,74);
+            var touchCard=SettingCard(settingsContent,"Haptics","Feel each connection on supported phones.");
+            hapticToggle=HudButton(touchCard,"",()=>{haptics=!haptics;SaveSettings();},true);hapticToggle.style.flexGrow=0;
+            var comfort=HomeLabel("COMFORT",13,new Color(.75f,.84f,.91f),true);comfort.style.height=28;settingsContent.Add(comfort);
+            var motionCard=SettingCard(settingsContent,"Reduced motion","Skip decorative movement and effects.");
+            motionToggle=HudButton(motionCard,"",ToggleMotion,true);motionToggle.style.flexGrow=0;
+            var footer=HomeLabel("Your pace. Your creations.",14,new Color(.75f,.84f,.91f));footer.style.height=38;settingsContent.Add(footer);
+        }
+        static void UpdateToggle(UnityEngine.UIElements.Button b,bool enabled)
+        {
+            b.text=enabled?"On":"Off";
+            b.style.backgroundColor=enabled?new Color(.35f,.85f,.64f):new Color(.20f,.30f,.41f);
+            b.style.color=enabled?new Color(.04f,.20f,.16f):Color.white;
+        }
+        void UpdateRetainedSettings(float w,float h)
+        {
+            if(retainedHomeFailed||retainedSettingsFailed)return;
+            if(!settingsOpen||helpOpen){if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;return;}
+            try{
+                if(homeDocument==null)CreateRetainedHome();
+                homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
+                if(settingsHud==null)CreateRetainedSettings();
+                settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
+                settingsContent.style.width=Mathf.Min(520,w-40);
+                UpdateToggle(soundToggle,sound);UpdateToggle(hapticToggle,haptics);UpdateToggle(motionToggle,reducedMotion);
+                volumeSlider.SetEnabled(sound);volumeSlider.SetValueWithoutNotify(volume);
+                volumeLabel.text=Mathf.RoundToInt(volume*100)+"%";soundTest.SetEnabled(sound&&volume>0);
+            }catch(Exception error){retainedSettingsFailed=true;if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained settings unavailable; using legacy settings. "+error.Message);}
+        }
+        void CreateRetainedHelp()
+        {
+            helpHud=CreateModal("How to build",CloseHelp,out helpContent);
+            string[] names={"Study the model","Choose a brick","Find a connection","Connect","Keep creating"};
+            string[] details={"Rotate the finished creation and tap Start building.","Pick a part from the tray. Rotate it if needed.","Tap a blue marker to preview the placement.","Tap Connect brick. Use Peek to check the finished model whenever you like.","Undo or remove mistakes. Hint is optional. No timer, no lives."};
+            for(int i=0;i<names.Length;i++){
+                var card=SettingCard(helpContent,(i+1)+".  "+names[i],details[i]);
+                card.style.minHeight=80;
+            }
+            helpDone=HomeButton("Let's build",CloseHelp,true);helpContent.Add(helpDone);
+        }
+        void UpdateRetainedHelp(float w,float h)
+        {
+            if(retainedHomeFailed||retainedHelpFailed)return;
+            if(!helpOpen){if(helpHud!=null)helpHud.style.display=DisplayStyle.None;return;}
+            try{
+                if(homeDocument==null)CreateRetainedHome();
+                homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
+                if(helpHud==null)CreateRetainedHelp();
+                helpHud.style.display=DisplayStyle.Flex;HudPosition(helpHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
+                helpContent.style.width=Mathf.Min(560,w-40);helpDone.text=homeOpen?"Back to menu":"Let's build";
+            }catch(Exception error){retainedHelpFailed=true;if(helpHud!=null)helpHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained help unavailable; using legacy help. "+error.Message);}
         }
         void UpdateRetainedHome()
         {
