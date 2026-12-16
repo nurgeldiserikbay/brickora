@@ -38,6 +38,20 @@ if ($env:FIXTURE_MODE -eq "duplicate_report") {
 if ($env:FIXTURE_MODE -eq "changed_apk") { Add-Content -LiteralPath $Apk -Value "changed" }
 '''
 
+ADB = r'''#!/usr/bin/env python3
+import os
+import sys
+mode=os.environ["FIXTURE_MODE"]
+if sys.argv[1:] == ["-s","fixture","get-state"]:
+    if mode=="device_missing":
+        raise SystemExit(1)
+    print("unauthorized" if mode=="unauthorized" else "device")
+elif sys.argv[1:] == ["-s","fixture","shell","getprop","ro.product.cpu.abilist"]:
+    print("armeabi-v7a" if mode=="wrong_abi" else "arm64-v8a")
+else:
+    raise SystemExit("unexpected ADB invocation")
+'''
+
 class CandidateTests(unittest.TestCase):
     def test_orchestration(self):
         cases = {
@@ -48,6 +62,9 @@ class CandidateTests(unittest.TestCase):
             "wrong_hash": ("device", ["startup","build","device"]),
             "duplicate_report": ("device", ["startup","build","device"]),
             "changed_apk": ("device", ["startup","build","device"]),
+            "unauthorized": ("preflight", []),
+            "device_missing": ("preflight", []),
+            "wrong_abi": ("preflight", []),
             "dirty": (None, []),
             "no_isolation": (None, []),
         }
@@ -59,6 +76,9 @@ class CandidateTests(unittest.TestCase):
                 shutil.copyfile(HERE/"Test-AndroidCandidate.ps1", scripts/"Test-AndroidCandidate.ps1")
                 for name, source in (("Test-UnityPlayMode.ps1", STARTUP), ("Build-Android.ps1", BUILD), ("Test-AndroidDevice.ps1", DEVICE)):
                     (scripts/name).write_text(source)
+                adb=root/"fixture adb"
+                adb.write_text(ADB)
+                adb.chmod(0o755)
                 (root/".gitignore").write_text("Builds/\ntrace.txt\n")
                 def git(*args):
                     return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True).stdout.strip()
@@ -70,7 +90,7 @@ class CandidateTests(unittest.TestCase):
                     (root/"untracked.txt").write_text("dirty")
                 trace=root/"trace.txt"
                 env=dict(os.environ,FIXTURE_MODE=mode,FIXTURE_TRACE=str(trace))
-                cmd=["pwsh","-NoProfile","-File",str(scripts/"Test-AndroidCandidate.ps1"),"-Serial","fixture","-CaptureScreenshot"]
+                cmd=["pwsh","-NoProfile","-File",str(scripts/"Test-AndroidCandidate.ps1"),"-Serial","fixture","-Adb",str(adb),"-CaptureScreenshot"]
                 if mode!="no_isolation":
                     cmd.append("-IsolatedCheckout")
                 run=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=30)
@@ -93,7 +113,7 @@ class CandidateTests(unittest.TestCase):
                 else:
                     self.assertNotEqual(run.returncode,0,run.stdout+run.stderr)
                     self.assertEqual(report["result"],"failed")
-        print("PASS candidate orchestration: 9 isolated fixture scenarios")
+        print("PASS candidate orchestration: 12 isolated fixture scenarios")
 
 if __name__=="__main__":
     unittest.main()
