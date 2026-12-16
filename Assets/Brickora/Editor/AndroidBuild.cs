@@ -26,6 +26,9 @@ namespace Brickora.Editor
         }
         static void BuildInternal(bool release)
         {
+#if BRICKORA_ADMOB_TEST
+            if(release)throw new BuildFailedException("Disable BRICKORA_ADMOB_TEST before creating a release bundle.");
+#endif
             if(EditorApplication.isPlaying)throw new BuildFailedException("Stop Play Mode before building.");
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android,BuildTarget.Android))
                 throw new BuildFailedException("Install Android Build Support, SDK, NDK and OpenJDK in Unity Hub.");
