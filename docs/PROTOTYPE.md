@@ -77,3 +77,16 @@ Official references: https://developers.google.com/admob/unity/quick-start , htt
 
 ## Level designer update
 Auto landing height shows each legal anchor with its landing layer; turn it off to author a specific layer. Select a brick in the assembly order to remove it if its extraction path is clear. Undo/redo covers geometry edits, clear and import (not the editable name). Existing exported geometry is immutable under its original name; use a new name for a changed construction. The editor remains a grid-based authoring tool, not a 3D scene editor. License-free tests exercise the draft model; the actual Unity editor window still needs a smoke test.
+
+## Unity startup smoke (isolated test process)
+
+Use an activated Unity editor in a disposable checkout and isolated OS test account. Run `powershell -File Tools/Build/Test-UnityPlayMode.ps1 -IsolatedCheckout` with a graphics device available. The script starts a separate batch-mode editor without -quit/-nographics, verifies the project, uses a temporary unique product identity for PlayerPrefs, enters Play Mode with normal reload, observes at least 30 frames and two seconds, checks the game controller, model roots, cameras and audio scene, and fails on logged errors/exceptions/assertions. It exits with a status and a pass marker, with a launcher timeout. Do not use an existing player's profile or production checkout. Discard the checkout if a timeout interrupts cleanup. This is source-level preparation, not a verified Play Mode result until executed. The hosted .NET job also parses the PowerShell scripts; parsing is not execution.
+
+Manual device acceptance after an APK is available (requested by S1/S2):
+- Cold start and resume offline; complete Tiny Tower without hints; undo/redo, remove, rotate, reset, invalid placement.
+- Complete a level, restart the app, open a collected model preview, return to the active puzzle; compare active puzzle, part inventory and progress before/after.
+- Install an update over an earlier APK with the same signing key; check level names, unlocked progress, per-level partial saves and settings after catalog changes.
+- Check Android Back on settings, help, library, collection preview, active puzzle and home; check pause/resume and interruptions during placement.
+- Check click timing, variant playback, mute/volume, haptics off/on, reduced motion and no stuck effects when changing levels.
+- Review all 20 shapes, rotations, transparent preview and shadow/reflection quality on both mid-range and lower-end devices. Measure frame time and memory during dense models; core benchmark is not FPS.
+- Check launch smoke log and screenshot; review actual visual/audio quality manually before calling the release ready.
