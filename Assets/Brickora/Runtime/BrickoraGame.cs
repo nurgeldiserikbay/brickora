@@ -116,6 +116,16 @@ namespace Brickora
         UnityEngine.UIElements.Button goalPrev,goalAll,goalNext,goalBack;
         int goalPointer=-1;
         bool retainedGoalFailed;
+        VisualElement libraryHud,libraryGrid,libraryFill;
+        Label libraryTitle,libraryProgress;
+        UnityEngine.UIElements.Button libraryLevelsTab,libraryCollectionTab;
+        UnityEngine.UIElements.ScrollView retainedLibraryScroll;
+        readonly Dictionary<int,(UnityEngine.UIElements.Button card,UnityEngine.UIElements.Image art,Label placeholder)> libraryCards=new Dictionary<int,(UnityEngine.UIElements.Button,UnityEngine.UIElements.Image,Label)>();
+        bool retainedLibraryFailed,libraryDirty=true;
+        int libraryColumns=-1,libraryUnlocked=-1,libraryCollected=-1;
+        bool libraryMode;
+        float libraryWidth=-1;
+        bool RetainedLibraryActive=>!retainedHomeFailed&&!retainedLibraryFailed&&libraryHud!=null&&libraryHud.panel!=null&&libraryOpen&&!settingsOpen&&!helpOpen;
         bool RetainedGoalActive=>!retainedHomeFailed&&!retainedGoalFailed&&goalHud!=null&&goalHud.panel!=null&&viewingGoal&&!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
         bool RetainedHudActive=>!retainedHomeFailed&&!retainedHudFailed&&buildHud!=null&&buildHud.panel!=null&&!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen&&!showcase&&!viewingGoal;
         Label homeModelName, homeProgress, homeCollection;
@@ -511,6 +521,7 @@ namespace Brickora
             UpdateRetainedHome();
             UpdateRetainedHud(w,h);
             UpdateRetainedGoal(w,h);
+            UpdateRetainedLibrary(w,h);
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
@@ -668,7 +679,7 @@ namespace Brickora
             if(screen!=lastScreen){lastScreen=screen;screenChangedAt=Time.unscaledTime;}
             if(helpOpen){DrawHelp(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(settingsOpen){DrawSettings(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(libraryOpen){DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(libraryOpen){if(!RetainedLibraryActive)DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(homeOpen){if(homeDocument==null||retainedHomeFailed||homeSafe==null||homeSafe.panel==null)DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(RetainedHudActive){if(Event.current.type==EventType.Repaint){DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
             if(!RetainedGoalActive)HandlePointer(Event.current);
@@ -788,7 +799,7 @@ namespace Brickora
         }
         void OpenLibrary(bool collectedOnly)
         {
-            collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;
+            collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;libraryDirty=true;
         }
         static void RoundElement(VisualElement e,float radius)
         {
@@ -1057,6 +1068,97 @@ namespace Brickora
                 goalPrev.SetEnabled(referenceLayer>referenceLayers[0]);goalAll.SetEnabled(referenceLayer<maxReferenceLayer);goalNext.SetEnabled(referenceLayer<maxReferenceLayer);
                 goalBack.text=levelIntro?"Start building":"Back to build";
             }catch(Exception error){retainedGoalFailed=true;CancelGoalPointer();if(goalHud!=null)goalHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained goal unavailable; using legacy preview. "+error.Message);}
+        }
+        void CreateRetainedLibrary()
+        {
+            libraryHud=new VisualElement();libraryHud.style.position=Position.Absolute;
+            libraryHud.style.backgroundColor=new Color(.075f,.115f,.16f);homeDocument.rootVisualElement.Add(libraryHud);
+            var top=HudRow();top.style.height=56;top.style.alignItems=Align.Center;top.style.paddingLeft=16;top.style.paddingRight=12;libraryHud.Add(top);
+            libraryTitle=HomeLabel("Choose a level",24,Color.white,true);libraryTitle.style.flexGrow=1;libraryTitle.style.flexBasis=0;libraryTitle.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(libraryTitle);
+            HudButton(top,"Back",()=>libraryOpen=false,false,76);
+            var tabs=HudRow();tabs.style.marginLeft=16;tabs.style.marginRight=12;libraryHud.Add(tabs);
+            libraryLevelsTab=HudButton(tabs,"Levels",()=>ChangeLibraryMode(false),true);
+            libraryCollectionTab=HudButton(tabs,"Collection",()=>ChangeLibraryMode(true));
+            libraryProgress=HomeLabel("",13,new Color(.75f,.84f,.91f));libraryProgress.style.height=29;libraryHud.Add(libraryProgress);
+            var track=new VisualElement();track.style.height=6;track.style.marginLeft=20;track.style.marginRight=20;track.style.backgroundColor=new Color(.23f,.30f,.38f);RoundElement(track,3);libraryHud.Add(track);
+            libraryFill=new VisualElement();libraryFill.style.height=6;libraryFill.style.backgroundColor=new Color(.36f,.85f,.65f);RoundElement(libraryFill,3);track.Add(libraryFill);
+            retainedLibraryScroll=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Vertical);
+            retainedLibraryScroll.style.flexGrow=1;retainedLibraryScroll.style.flexBasis=0;retainedLibraryScroll.style.marginTop=10;retainedLibraryScroll.style.marginLeft=12;retainedLibraryScroll.style.marginRight=12;retainedLibraryScroll.style.marginBottom=12;
+            retainedLibraryScroll.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
+            retainedLibraryScroll.verticalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Auto;
+            libraryHud.Add(retainedLibraryScroll);
+            libraryGrid=new VisualElement();libraryGrid.style.flexDirection=FlexDirection.Row;libraryGrid.style.flexWrap=UnityEngine.UIElements.Wrap.Wrap;retainedLibraryScroll.Add(libraryGrid);
+        }
+        void ChangeLibraryMode(bool collected)
+        {
+            if(collectionOnly==collected)return;
+            collectionOnly=collected;libraryDirty=true;libraryScroll=Vector2.zero;
+            retainedLibraryScroll.scrollOffset=Vector2.zero;
+        }
+        void RebuildRetainedLibrary(float w,int columns,int collected)
+        {
+            libraryGrid.Clear();libraryCards.Clear();
+            libraryColumns=columns;libraryWidth=w;libraryUnlocked=unlocked;libraryCollected=collected;libraryMode=collectionOnly;libraryDirty=false;
+            float cardWidth=(w-48)/columns-8;
+            float cardHeight=Mathf.Clamp(cardWidth+50,185,260);
+            for(int i=0;i<levels.Length;i++){
+                int index=i;bool done=IsCollected(i),open=i<=unlocked||done;
+                if(collectionOnly&&!done)continue;
+                var card=HomeButton("",()=>{if(collectionOnly)EnterCollectionPreview(index);else{LoadLevel(index);EnterBuild();}});
+                card.style.width=cardWidth;card.style.height=cardHeight;card.style.marginLeft=4;card.style.marginRight=4;card.style.marginBottom=10;
+                card.style.paddingLeft=6;card.style.paddingRight=6;card.style.paddingTop=5;card.style.paddingBottom=6;
+                card.SetEnabled(open);
+                var status=HomeLabel(done?"COLLECTED":open?$"LEVEL {i+1}":"LOCKED",12,done?new Color(.50f,.95f,.75f):new Color(.75f,.84f,.91f),true);status.style.height=23;card.Add(status);
+                var stage=new VisualElement();stage.style.flexGrow=1;stage.style.minHeight=0;stage.pickingMode=PickingMode.Ignore;card.Add(stage);
+                var art=new UnityEngine.UIElements.Image();art.scaleMode=ScaleMode.ScaleToFit;art.style.flexGrow=1;art.style.minHeight=0;art.pickingMode=PickingMode.Ignore;stage.Add(art);
+                var placeholder=HomeLabel(open?"Loading creation…":"Coming next",12,new Color(.75f,.84f,.91f));placeholder.style.position=Position.Absolute;placeholder.style.left=0;placeholder.style.right=0;placeholder.style.top=0;placeholder.style.bottom=0;stage.Add(placeholder);
+                var name=HomeLabel(levels[i].Name,16,Color.white,true);name.style.height=38;card.Add(name);
+                var caption=HomeLabel(open?$"{levels[i].Target.Count} bricks":$"Level {i+1}",12,new Color(.75f,.84f,.91f));caption.style.height=20;card.Add(caption);
+                libraryGrid.Add(card);libraryCards[i]=(card,art,placeholder);
+            }
+            if(libraryCards.Count==0){
+                var empty=new VisualElement();empty.style.width=w-48;empty.style.paddingTop=24;empty.style.paddingLeft=10;empty.style.paddingRight=10;libraryGrid.Add(empty);
+                var heading=HomeLabel("Your display shelf is waiting.",25,Color.white,true);heading.style.height=65;empty.Add(heading);
+                var detail=HomeLabel("Finish a level to add your first creation.",15,new Color(.75f,.84f,.91f));detail.style.height=60;empty.Add(detail);
+                empty.Add(HomeButton("Find a level",()=>ChangeLibraryMode(false),true));
+            }
+        }
+        void UpdateRetainedLibrary(float w,float h)
+        {
+            if(retainedHomeFailed||retainedLibraryFailed)return;
+            if(!libraryOpen||settingsOpen||helpOpen){if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;return;}
+            try{
+                if(homeDocument==null)CreateRetainedHome();
+                homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
+                if(libraryHud==null)CreateRetainedLibrary();
+                libraryHud.style.display=DisplayStyle.Flex;HudPosition(libraryHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
+                int collected=CompletedCount,columns=w<650?2:w<1000?3:4;
+                bool reset=libraryDirty;
+                if(reset||libraryColumns!=columns||!Mathf.Approximately(libraryWidth,w)||libraryUnlocked!=unlocked||libraryCollected!=collected||libraryMode!=collectionOnly){
+                    RebuildRetainedLibrary(w,columns,collected);
+                    if(reset)retainedLibraryScroll.scrollOffset=Vector2.zero;
+                }
+                libraryTitle.text=collectionOnly?"Your collection":"Choose a level";
+                libraryProgress.text=$"{collected} of {levels.Length} creations collected";
+                libraryFill.style.width=UnityEngine.UIElements.Length.Percent(100f*collected/levels.Length);
+                libraryLevelsTab.style.backgroundColor=collectionOnly?new Color(.20f,.30f,.41f):new Color(.35f,.85f,.64f);
+                libraryLevelsTab.style.color=collectionOnly?Color.white:new Color(.04f,.20f,.16f);
+                libraryCollectionTab.style.backgroundColor=collectionOnly?new Color(.35f,.85f,.64f):new Color(.20f,.30f,.41f);
+                libraryCollectionTab.style.color=collectionOnly?new Color(.04f,.20f,.16f):Color.white;
+                var viewport=retainedLibraryScroll.contentViewport.worldBound;
+                foreach(var pair in libraryCards){
+                    int index=pair.Key;var item=pair.Value;
+                    if(index>unlocked&&!IsCollected(index))continue;
+                    if(modelThumbnails.TryGetValue(index,out var image)){
+                        if(item.art.image!=image)item.art.image=image;
+                        item.placeholder.style.display=DisplayStyle.None;
+                    }else if(failedModelThumbnails.Contains(index)){item.placeholder.text="Preview unavailable";}
+                    else if(pendingModelThumbnail<0&&viewport.width>0&&viewport.height>0&&item.card.worldBound.width>0&&item.card.worldBound.Overlaps(viewport))pendingModelThumbnail=index;
+                }
+            }catch(Exception error){
+                retainedLibraryFailed=true;if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;
+                Debug.LogWarning("Brickora retained gallery unavailable; using legacy gallery. "+error.Message);
+            }
         }
         void UpdateRetainedHome()
         {
