@@ -16,6 +16,16 @@ namespace Brickora
         float radius;
         const float Duration=.24f;
 
+        // Built-in pipeline only. Caller owns the returned shared material.
+        // A missing shader disables optional effects rather than blocking play.
+        public static Material CreateMaterial()
+        {
+            if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline!=null)return null;
+            var shader=Resources.Load<Shader>("BrickoraContact");
+            if(shader==null||!shader.isSupported)return null;
+            return new Material(shader){name="Brickora contact effect"};
+        }
+
         public void Initialize(Material material,int layer)
         {
             if(visual!=null)return;
