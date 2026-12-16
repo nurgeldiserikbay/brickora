@@ -97,3 +97,7 @@ foreach(var b in rotatedTarget.Take(5))Check(rotatedGame.Place(new Brick(b.Part,
 Check(AssemblyHint.TryNext(rotatedGame,out var rotatedHint)&&rotatedGame.Place(rotatedHint)&&rotatedGame.Complete,"hint completes rotated model");
 
 CoreRegression.Run();
+
+LevelAssetChecks.Run();
+
+CatalogProgressChecks.Run();
