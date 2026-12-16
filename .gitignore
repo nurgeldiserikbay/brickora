@@ -27,3 +27,7 @@
 # Reproducible local Android launcher textures
 /Assets/Brickora/GeneratedLauncher/
 /Assets/Brickora/GeneratedLauncher.meta
+
+# Disposable advertising engineering scene
+/Assets/Brickora/GeneratedAdMobSandbox/
+/Assets/Brickora/GeneratedAdMobSandbox.meta

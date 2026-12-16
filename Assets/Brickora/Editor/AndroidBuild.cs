@@ -27,8 +27,10 @@ namespace Brickora.Editor
         static void BuildInternal(bool release)
         {
 #if BRICKORA_ADMOB_TEST
-            if(release)throw new BuildFailedException("Disable BRICKORA_ADMOB_TEST before creating a release bundle.");
+            throw new BuildFailedException("AdMob test checkout: use the isolated AdMob sandbox build, not the game build.");
 #endif
+            if(AssetDatabase.LoadMainAssetAtPath("Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset")!=null)
+                throw new BuildFailedException("Google Mobile Ads is installed in this checkout. Build the ad-free game from a clean checkout.");
             if(EditorApplication.isPlaying)throw new BuildFailedException("Stop Play Mode before building.");
             // The consolidated project now uses Unity 6.6. Keep release builds
             // on the reviewed editor baseline, with an explicit API 36 target.

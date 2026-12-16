@@ -11,6 +11,7 @@ namespace Brickora.Monetization
     // No production ad IDs, rewards, account data or automatic requests.
     public sealed class AdMobTestProbe : MonoBehaviour
     {
+        public const string SandboxPackage="com.thelightcome.brickora.admobtest";
         public enum State { Disabled, Idle, Consent, Initializing, Loading, Ready, Showing, Failed }
         public State Current { get; private set; } = State.Disabled;
         public bool PrivacyOptionsRequired { get; private set; }
@@ -29,7 +30,7 @@ namespace Brickora.Monetization
         void Awake()
         {
             mainThread=System.Threading.SynchronizationContext.Current;
-            if(!Debug.isDebugBuild || owner!=null || mainThread==null){enabled=false;return;}
+            if(!Debug.isDebugBuild || Application.identifier!=SandboxPackage || owner!=null || mainThread==null){enabled=false;return;}
             owner=this;Current=State.Idle;
         }
         void Update()
@@ -38,7 +39,12 @@ namespace Brickora.Monetization
         }
         // Dispatch through Unity's captured context even after destruction so a late
         // load callback can destroy an SDK ad instead of leaving it stranded.
-        void Post(Action action)=>mainThread.Post(_=>action(),null);
+        void Post(Action action)=>mainThread.Post(_=>{
+            try{action();}catch(Exception error){
+                Debug.LogWarning("AdMob sandbox callback failed: "+error.GetType().Name);
+                if(!destroyed&&owner==this)Fail();
+            }
+        },null);
         bool Live(int token)=>!destroyed&&owner==this&&token==epoch;
         void ClearAd(){var old=ad;ad=null;old?.Destroy();}
         void Fail(){ClearAd();Current=State.Failed;}
