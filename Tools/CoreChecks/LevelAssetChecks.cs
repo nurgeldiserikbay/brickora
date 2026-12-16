@@ -15,6 +15,7 @@ internal static class LevelAssetChecks
         var names=new HashSet<string>(Levels.All.Select(p=>p.Name),StringComparer.OrdinalIgnoreCase);
         var filenames=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int count=0;
+        var catalog=new List<Puzzle>(Levels.All);
         if(Directory.Exists(folder)){
             foreach(var file in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories).OrderBy(p=>p,StringComparer.Ordinal)){
                 if(!string.Equals(Path.GetExtension(file),".txt",StringComparison.OrdinalIgnoreCase))continue;
@@ -30,9 +31,11 @@ internal static class LevelAssetChecks
                 if(!guided.Complete)throw new Exception("Hint model incomplete: "+puzzle.Name);
                 if(!AssemblySave.TryDecode(AssemblySave.Encode(guided.Bricks),puzzle,out var restored)||!guided.TryRestore(restored)||!guided.Complete)
                     throw new Exception("Save round trip failed: "+puzzle.Name);
+                catalog.Add(puzzle);
                 count++;Console.WriteLine("PASS level asset "+puzzle.Name+" ("+puzzle.Target.Count+" parts)");
             }
         }
         Console.WriteLine("PASS imported level assets: "+count+"; total unique puzzles: "+names.Count);
+        HintPerformanceChecks.Run(catalog);
     }
 }
