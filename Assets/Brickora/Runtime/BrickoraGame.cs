@@ -102,6 +102,7 @@ namespace Brickora
         Texture2D cardTex, shadowTex, primaryPressedTex, secondaryPressedTex, toggleOnTex, toggleOffTex, toggleKnobTex;
         Vector2 settingsScroll;
         UIDocument homeDocument;
+        readonly Dictionary<string,Texture2D> controlIcons=new Dictionary<string,Texture2D>();
         PanelSettings homePanel;
         VisualElement homeSafe, homeContent, homeHero, buildHud, hudHeader, hudFooter, hudProgressFill, hudTools, hudScene;
         Label hudLevel,hudName,hudCount,hudInstruction,hudCompleteTitle;
@@ -690,7 +691,7 @@ namespace Brickora
         }
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;if(active&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(r.x+1,r.y+4,r.width,r.height),shadowTex,ScaleMode.StretchToFill,true);bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
-        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,RetainedHudActive?312:276,44);
+        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,RetainedHudActive?336:276,44);
         void OnGUI()
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
@@ -887,10 +888,57 @@ namespace Brickora
         {
             var e=new VisualElement();e.style.flexDirection=FlexDirection.Row;return e;
         }
+        Texture2D ControlIcon(string name)
+        {
+            if(controlIcons.TryGetValue(name,out var cached))return cached;
+            const int n=48;
+            var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Brickora UI "+name,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[n*n];
+            // Analytic antialiased strokes: no font glyph or external asset dependency.
+            float Distance(Vector2 p,Vector2 a,Vector2 b){
+                var d=b-a;float t=Mathf.Clamp01(Vector2.Dot(p-a,d)/Mathf.Max(.0001f,d.sqrMagnitude));
+                return Vector2.Distance(p,a+d*t);
+            }
+            var lines=new List<(Vector2 a,Vector2 b)>();
+            void Line(float x,float y,float xx,float yy)=>lines.Add((new Vector2(x,y),new Vector2(xx,yy)));
+            void Arc(float x,float y,float radius,float start,float end,int steps=18){
+                for(int i=0;i<steps;i++){float a=Mathf.Lerp(start,end,i/(float)steps)*Mathf.Deg2Rad,b=Mathf.Lerp(start,end,(i+1)/(float)steps)*Mathf.Deg2Rad;Line(x+radius*Mathf.Cos(a),y+radius*Mathf.Sin(a),x+radius*Mathf.Cos(b),y+radius*Mathf.Sin(b));}
+            }
+            switch(name){
+                case "Home":Line(8,24,24,38);Line(24,38,40,24);Line(12,27,12,10);Line(12,10,20,10);Line(20,10,20,21);Line(20,21,28,21);Line(28,21,28,10);Line(28,10,36,10);Line(36,10,36,27);break;
+                case "Peek":Arc(24,24,9,0,360);Arc(24,24,3,0,360,12);Line(5,24,13,31);Line(13,31,24,34);Line(24,34,35,31);Line(35,31,43,24);Line(43,24,35,17);Line(35,17,24,14);Line(24,14,13,17);Line(13,17,5,24);break;
+                case "Undo":case "Redo":{
+                    bool reverse=name=="Redo";float X(float x)=>reverse?48-x:x;
+                    Line(X(8),28,X(19),38);Line(X(8),28,X(19),18);Line(X(8),28,X(28),28);Line(X(28),28,X(36),24);Line(X(36),24,X(38),17);Line(X(38),17,X(34),11);break;}
+                case "Rotate":Arc(24,24,14,35,315);Line(36,34,38,23);Line(36,34,25,34);break;
+                case "Remove":Line(12,32,36,32);Line(17,38,31,38);Line(17,38,17,32);Line(31,38,31,32);Line(15,29,18,10);Line(18,10,30,10);Line(30,10,33,29);break;
+                case "Hint":Arc(24,28,10,0,360);Line(20,18,20,12);Line(28,18,28,12);Line(20,12,28,12);Line(22,7,26,7);break;
+                case "Settings":Arc(24,24,10,0,360);Arc(24,24,4,0,360);for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Line(24+10*Mathf.Cos(a),24+10*Mathf.Sin(a),24+16*Mathf.Cos(a),24+16*Mathf.Sin(a));}break;
+                case "Reset view":Line(9,17,9,9);Line(9,9,17,9);Line(31,9,39,9);Line(39,9,39,17);Line(39,31,39,39);Line(39,39,31,39);Line(17,39,9,39);Line(9,39,9,31);Arc(24,24,6,0,360);break;
+                case "−":Line(12,24,36,24);break;
+                case "+":Line(12,24,36,24);Line(24,12,24,36);break;
+                default:Line(12,24,36,24);break;
+            }
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=100;var p=new Vector2(x+.5f,y+.5f);foreach(var l in lines)d=Mathf.Min(d,Distance(p,l.a,l.b));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(2.2f-d)));}
+            tex.SetPixels32(pixels);tex.Apply(false,true);controlIcons[name]=tex;return tex;
+        }
+        void AddControlIcon(UnityEngine.UIElements.Button button,string label,bool main)
+        {
+            var image=new UnityEngine.UIElements.Image{image=ControlIcon(label),scaleMode=ScaleMode.ScaleToFit};
+            image.pickingMode=PickingMode.Ignore;image.tintColor=main?new Color(.04f,.20f,.16f):Color.white;
+            image.style.width=19;image.style.height=19;image.style.flexShrink=0;
+            button.style.flexDirection=FlexDirection.Row;button.style.alignItems=Align.Center;button.style.justifyContent=Justify.Center;
+            button.text="";button.tooltip=label;button.Add(image);
+            if(label!="+"&&label!="−"){
+                var caption=HomeLabel(label,11,main?new Color(.04f,.20f,.16f):Color.white,true);
+                caption.style.marginLeft=3;caption.style.flexShrink=1;caption.style.minWidth=0;button.Add(caption);
+            }
+        }
         UnityEngine.UIElements.Button HudButton(VisualElement parent,string label,Action action,bool main=false,float width=0)
         {
             var b=HomeButton(label,action,main);b.style.height=44;b.style.fontSize=14;b.style.marginBottom=0;b.style.marginRight=4;
             if(width>0)b.style.width=width;else{b.style.flexGrow=1;b.style.flexBasis=0;}
+            if(label=="Home"||label=="Peek"||label=="Hint"||label=="Reset view"||label=="Settings"||label=="Undo"||label=="Redo"||label=="Rotate"||label=="+"||label=="−")AddControlIcon(b,label,main);
             parent.Add(b);return b;
         }
         static void HudPosition(VisualElement e,float x,float y,float w,float h)
@@ -904,7 +952,7 @@ namespace Brickora
             var dark=new Color(.075f,.115f,.16f);
             hudHeader=new VisualElement();hudHeader.style.backgroundColor=dark;buildHud.Add(hudHeader);
             var top=HudRow();top.style.height=60;top.style.alignItems=Align.Center;top.style.paddingLeft=12;top.style.paddingRight=8;hudHeader.Add(top);
-            HudButton(top,"Home",()=>{homeOpen=true;dragging=false;},false,54);
+            HudButton(top,"Home",()=>{CancelAllPointers();homeOpen=true;},false,70);
             var names=new VisualElement();names.style.flexGrow=1;names.style.flexBasis=0;top.Add(names);
             hudLevel=HomeLabel("",12,new Color(.75f,.84f,.91f));hudLevel.style.height=20;names.Add(hudLevel);
             hudName=HomeLabel("",17,Color.white,true);hudName.style.height=30;names.Add(hudName);
@@ -940,10 +988,10 @@ namespace Brickora
             hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
             hudTools=HudRow();buildHud.Add(hudTools);
             hudHint=HudButton(hudTools,"Hint",ShowHint,false,64);
-            HudButton(hudTools,"Reset view",ResetView,false,64);
+            HudButton(hudTools,"Reset view",ResetView,false,78);
             HudButton(hudTools,"−",()=>zoom=Mathf.Min(8f,zoom+.5f),false,44);
             HudButton(hudTools,"+",()=>zoom=Mathf.Max(2.5f,zoom-.5f),false,44);
-            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelAllPointers();},false,72);
+            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelAllPointers();},false,82);
             hudFooter=new VisualElement();hudFooter.style.backgroundColor=dark;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;buildHud.Add(hudFooter);
             hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=30;hudFooter.Add(hudInstruction);
             hudTray=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Horizontal);
@@ -1017,7 +1065,7 @@ namespace Brickora
                 if(buildHud==null)CreateRetainedHud();
                 buildHud.style.display=DisplayStyle.Flex;HudPosition(buildHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 HudPosition(hudHeader,0,0,w,90);HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-                HudPosition(hudTools,12,102,312,44);HudPosition(hudFooter,0,h-210,w,210);
+                HudPosition(hudTools,12,102,336,44);HudPosition(hudFooter,0,h-210,w,210);
                 hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudCount.text=$"{game.Bricks.Count} / {game.Puzzle.Target.Count}";
                 hudProgressFill.style.width=UnityEngine.UIElements.Length.Percent(100f*game.Bricks.Count/game.Puzzle.Target.Count);
                 hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message;
@@ -1564,6 +1612,8 @@ namespace Brickora
         {
             if(homeDocument!=null){homeDocument.gameObject.SetActive(false);Destroy(homeDocument.gameObject);}
             if(homePanel!=null)Destroy(homePanel);
+            foreach(var icon in controlIcons.Values)if(icon!=null)Destroy(icon);
+            controlIcons.Clear();
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
