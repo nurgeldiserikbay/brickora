@@ -70,6 +70,9 @@ namespace Brickora
         Vector2 uiOrigin;
         GUIStyle secondary, primary, leftNote, smallNote, brandTitle, mutedNote;
         Texture2D cardTex;
+        int lastScreen=-1;
+        float screenChangedAt;
+        bool restartConfirm;
         Vector2 libraryScroll;
         AudioClip victory;
         int CompletedCount => Enumerable.Range(0,levels.Length).Count(IsCollected);
@@ -311,6 +314,7 @@ namespace Brickora
         void ResetView(){yaw=42;pitch=36;zoom=5.2f;showcaseYaw=0;}
         void Persist()
         {
+            restartConfirm=false;
             PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
             PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
             if(game.Complete){
@@ -334,7 +338,7 @@ namespace Brickora
             foreach(var g in old.Values){g.SetActive(false);Destroy(g);}
             removeIndex=-1;removeMode=false;ClearPreview(); RefreshCandidates();
         }
-        void ClearPreview(){preview=null;if(ghost!=null)Destroy(ghost);ghost=null;}
+        void ClearPreview(){restartConfirm=false;preview=null;if(ghost!=null)Destroy(ghost);ghost=null;}
         void RefreshCandidates()
         {
             if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;}}
@@ -560,12 +564,14 @@ namespace Brickora
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
-            if(helpOpen){DrawHelp(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(settingsOpen){DrawSettings(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(libraryOpen){DrawLibrary(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(homeOpen){DrawHome(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            int screen=helpOpen?1:settingsOpen?2:libraryOpen?3:homeOpen?4:showcase?5:0;
+            if(screen!=lastScreen){lastScreen=screen;screenChangedAt=Time.unscaledTime;}
+            if(helpOpen){DrawHelp(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(settingsOpen){DrawSettings(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(libraryOpen){DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(homeOpen){DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             HandlePointer(Event.current);
-            if(showcase){DrawShowcase(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(showcase){DrawShowcase(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             GUI.Box(new Rect(0,0,w,66),"",panel);if(Btn(new Rect(12,5,72,32),"Home",true,secondary)){homeOpen=true;dragging=false;}
             if(Btn(new Rect(w-266,5,56,31),"Help",true,secondary)){helpOpen=true;dragging=false;}
             if(Btn(new Rect(w-204,5,88,31),"Settings",true,secondary)){settingsOpen=true;dragging=false;}
@@ -613,9 +619,10 @@ namespace Brickora
             if(Btn(ActionRect(4),removeIndex>=0?"Confirm":removeMode?"Cancel":"Remove",game.Bricks.Count>0))Remove();
             if(Btn(ActionRect(5),"Zoom +"))zoom=Mathf.Max(2.5f,zoom-.5f);
             if(Btn(ActionRect(6),"Zoom -"))zoom=Mathf.Min(8f,zoom+.5f);
-            if(Btn(ActionRect(7),preview.HasValue?"Cancel":"Restart",preview.HasValue||game.Bricks.Count>0)){
-                if(preview.HasValue){ClearPreview();message="Choose another connection.";}
-                else{game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+            if(Btn(ActionRect(7),preview.HasValue?"Cancel":restartConfirm?"Confirm reset":"Restart",preview.HasValue||game.Bricks.Count>0)){
+                if(preview.HasValue){ClearPreview();restartConfirm=false;message="Choose another connection.";}
+                else if(!restartConfirm){restartConfirm=true;message="Tap Confirm reset to restart, or choose another action.";}
+                else{restartConfirm=false;game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             }
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
@@ -625,7 +632,14 @@ namespace Brickora
                 if(Time.unscaledTime-celebrationStart<2)GUI.Label(new Rect(buildRect.x,buildRect.y+25,buildRect.width,30),"MODEL COMPLETE!",header);
                 if(!reducedMotion)DrawCelebration();
             }
-            GUI.matrix=Matrix4x4.identity;
+            DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;
+        }
+        void DrawScreenFade(float w,float h)
+        {
+            if(reducedMotion||Event.current.type!=EventType.Repaint)return;
+            float alpha=.55f*(1-Mathf.Clamp01((Time.unscaledTime-screenChangedAt)/.18f));
+            if(alpha<=0)return;
+            var old=GUI.color;GUI.color=new Color(.075f,.115f,.16f,alpha);GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);GUI.color=old;
         }
         void EnterBuild()
         {
@@ -708,8 +722,11 @@ namespace Brickora
             GUI.Label(new Rect(x,y,width,28),"Plastic sounds",leftNote);
             if(Btn(new Rect(x,y+32,width,44),sound?"Enabled":"Muted",true,sound?selectedButton:button)){sound=!sound;SaveSettings();}
             y+=91;GUI.Label(new Rect(x,y,width,26),"Effects volume  "+Mathf.RoundToInt(volume*100)+"%",leftNote);
-            float value=GUI.HorizontalSlider(new Rect(x,y+34,width,30),volume,0,1);
-            if(!Mathf.Approximately(value,volume)){volume=value;SaveSettings();}
+            bool wasEnabled=GUI.enabled;GUI.enabled=wasEnabled&&sound;
+            float value=GUI.HorizontalSlider(new Rect(x,y+34,width-110,30),volume,0,1);GUI.enabled=wasEnabled;
+            if(!Mathf.Approximately(value,volume)){volume=value;PlayerPrefs.SetFloat("Brickora.Volume",volume);}
+            if(Btn(new Rect(x+width-100,y+28,100,42),"Test sound",sound))Play(false);
+            if(Event.current.type==EventType.MouseUp)PlayerPrefs.Save();
             y+=80;if(Btn(new Rect(x,y,width,44),haptics?"Haptic feedback: on":"Haptic feedback: off",true,haptics?selectedButton:button)){haptics=!haptics;SaveSettings();}
             y+=56;if(Btn(new Rect(x,y,width,44),reducedMotion?"Reduced motion: on":"Reduced motion: off",true,reducedMotion?selectedButton:button)){reducedMotion=!reducedMotion;SaveSettings();}
             y+=58;GUI.Label(new Rect(x,y,width,28),"No music or timers. Just you and the bricks.",smallNote);
