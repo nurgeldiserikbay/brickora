@@ -132,12 +132,13 @@ namespace Brickora
             uiClick=MakeClick(0,3);
             victory=MakeVictory();
             levels=LoadCatalog();
-            unlocked=Mathf.Clamp(PlayerPrefs.GetInt("Brickora.Unlocked",0),0,levels.Length-1);
+            var progress=CatalogProgress.Resolve(levels,PlayerPrefs.GetString("Brickora.UnlockedName.v1",""),PlayerPrefs.GetString("Brickora.ActiveLevelName.v1",""),PlayerPrefs.GetInt("Brickora.Unlocked",0),PlayerPrefs.GetInt("Brickora.ActiveLevel",0),name=>PlayerPrefs.GetInt("Brickora.Collected.v1."+name,0)!=0);
+            unlocked=progress.unlocked;
             sound=PlayerPrefs.GetInt("Brickora.Sound",1)!=0;
             haptics=PlayerPrefs.GetInt("Brickora.Haptics",1)!=0;
             volume=Mathf.Clamp01(PlayerPrefs.GetFloat("Brickora.Volume",.65f));
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
-            LoadLevel(Mathf.Clamp(PlayerPrefs.GetInt("Brickora.ActiveLevel",unlocked),0,unlocked));
+            LoadLevel(progress.active);
             helpOpen=false;
         }
 
@@ -317,11 +318,13 @@ namespace Brickora
             restartConfirm=false;
             PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
             PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
+            PlayerPrefs.SetString("Brickora.ActiveLevelName.v1",levels[level].Name);
             if(game.Complete){
                 PlayerPrefs.SetInt(CollectionKey(level),1);
                 unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,levels.Length-1));
-                PlayerPrefs.SetInt("Brickora.Unlocked",unlocked);
             }
+            PlayerPrefs.SetInt("Brickora.Unlocked",unlocked);
+            PlayerPrefs.SetString("Brickora.UnlockedName.v1",levels[unlocked].Name);
             PlayerPrefs.Save();
         }
         void Rebuild()
