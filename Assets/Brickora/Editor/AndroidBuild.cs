@@ -30,12 +30,12 @@ namespace Brickora.Editor
             if(release)throw new BuildFailedException("Disable BRICKORA_ADMOB_TEST before creating a release bundle.");
 #endif
             if(EditorApplication.isPlaying)throw new BuildFailedException("Stop Play Mode before building.");
-            // Keep the old editor usable for development; release requires the
-            // Unity 6.0 patch line with the API 36-era Android toolchain.
+            // The consolidated project now uses Unity 6.6. Keep release builds
+            // on the reviewed editor baseline, with an explicit API 36 target.
+            // The actual AAB must still pass the external artifact checks.
             if(release){
-                var editor=System.Text.RegularExpressions.Regex.Match(Application.unityVersion,@"^6000\.0\.(\d+)f\d+$");
-                if(!editor.Success||!int.TryParse(editor.Groups[1].Value,out int patch)||patch<60||!Enum.IsDefined(typeof(AndroidSdkVersions),36))
-                    throw new BuildFailedException("Release requires a validated Unity 6000.0.60f1 or later 6000.0 final patch with Android API 36 support. Upgrade in a disposable checkout first.");
+                if(Application.unityVersion!="6000.6.8f1"||!Enum.IsDefined(typeof(AndroidSdkVersions),36))
+                    throw new BuildFailedException("Release requires the reviewed Unity 6000.6.8f1 baseline with Android API 36 support. Review this guard when upgrading Unity.");
             }
             if(!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android,BuildTarget.Android))
                 throw new BuildFailedException("Install Android Build Support, SDK, NDK and OpenJDK in Unity Hub.");
