@@ -99,3 +99,5 @@ Check(AssemblyHint.TryNext(rotatedGame,out var rotatedHint)&&rotatedGame.Place(r
 CoreRegression.Run();
 
 LevelAssetChecks.Run();
+
+SaveCompatibilityChecks.Run();
