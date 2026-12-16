@@ -60,7 +60,7 @@ namespace Brickora
         bool pinchRejected;
         float showcaseReturnZoom=5.2f;
         int collectionPreviewIndex=-1;
-        bool collectionPreview;
+        bool collectionPreview, collectionReturnHome;
         readonly List<GameObject> collectionPreviewObjects=new List<GameObject>();
         bool helpOpen, showcase, autoOrbit;
         int referenceLayer=Assembly.MaxHeight;
@@ -686,7 +686,7 @@ namespace Brickora
             GUI.Label(new Rect(x+16,y+138,width-32,22),$"{game.Bricks.Count} / {game.Puzzle.Target.Count} bricks  •  Level {level+1}",smallNote);
             GUI.DrawTexture(new Rect(x+16,y+174,width-32,5),trackTex);
             GUI.DrawTexture(new Rect(x+16,y+174,(width-32)*game.Bricks.Count/game.Puzzle.Target.Count,5),progressTex);
-            if(Btn(new Rect(x,y+210,width,58),completed?"View build":"Continue building",true,primary))EnterBuild();
+            if(Btn(new Rect(x,y+210,width,58),completed?"View build":game.Bricks.Count==0?"Start building":"Continue building",true,primary))EnterBuild();
             if(Btn(new Rect(x,y+280,width,52),"Explore levels",true,secondary))OpenLibrary(false);
             if(Btn(new Rect(x,y+344,width,52),$"Collection  {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
             if(Btn(new Rect(x,y+408,(width-10)*.5f,44),"Settings",true,secondary))settingsOpen=true;
@@ -705,7 +705,7 @@ namespace Brickora
         void EnterCollectionPreview(int index)
         {
             if(index<0||index>=levels.Length||!IsCollected(index))return;
-            collectionPreviewIndex=index;collectionPreview=true;showcaseReturnZoom=zoom;
+            collectionPreviewIndex=index;collectionPreview=true;collectionReturnHome=homeOpen;showcaseReturnZoom=zoom;
             foreach(var item in referenceViews)item.view.SetActive(false);
             foreach(var b in levels[index].Target)collectionPreviewObjects.Add(MakeBrick(b,referenceRoot));
             homeOpen=false;libraryOpen=false;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
@@ -727,7 +727,7 @@ namespace Brickora
             yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcase=false;autoOrbit=false;showcaseYaw=0;zoom=showcaseReturnZoom;dragging=false;
             if(collectionPreview){
                 foreach(var item in collectionPreviewObjects){item.SetActive(false);Destroy(item);}
-                collectionPreviewObjects.Clear();collectionPreview=false;collectionPreviewIndex=-1;SetReferenceLayer(referenceLayer);OpenLibrary(true);
+                collectionPreviewObjects.Clear();collectionPreview=false;collectionPreviewIndex=-1;SetReferenceLayer(referenceLayer);homeOpen=collectionReturnHome;OpenLibrary(true);
             }
         }
         void DrawShowcase(float w,float h)
@@ -759,7 +759,7 @@ namespace Brickora
         void DrawSettings(float w,float h)
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-160,40),"Sound & feedback",title);
-            if(Btn(new Rect(w-122,15,100,36),"Back",true,primary))settingsOpen=false;
+            if(Btn(new Rect(w-122,15,100,36),"Back",true,primary)){settingsOpen=false;PlayerPrefs.Save();}
             float width=Mathf.Min(540,w-48),x=(w-width)*.5f,y=82;
             GUI.Label(new Rect(x,y,width,28),"Plastic sounds",leftNote);
             if(Btn(new Rect(x,y+32,width,44),sound?"Enabled":"Muted",true,sound?selectedButton:button)){sound=!sound;SaveSettings();}
@@ -785,7 +785,8 @@ namespace Brickora
             GUI.Label(new Rect(20,52,w-40,28),CompletedCount+" of "+levels.Length+" models collected",note);
             var indices=Enumerable.Range(0,levels.Length).Where(i=>!collectionOnly||IsCollected(i)).ToArray();
             if(indices.Length==0){GUI.Label(new Rect(20,110,w-40,42),"Complete a model to start your collection.",note);return;}
-            int cols=w<650?2:3;float cell=(w-52)/cols;float row=158;
+            int cols=w<650?2:3;float cell=(w-52)/cols;float row=172;
+            var cardName=new GUIStyle(header){wordWrap=true,fontSize=14};
             libraryScroll=GUI.BeginScrollView(new Rect(16,90,w-32,h-104),libraryScroll,new Rect(0,0,w-50,Mathf.Max(h-110,Mathf.CeilToInt(indices.Length/(float)cols)*row)));
             for(int slot=0;slot<indices.Length;slot++){
                 int i=indices[slot];
@@ -799,8 +800,8 @@ namespace Brickora
                     if(open&&visible&&!failedModelThumbnails.Contains(i)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
                     GUI.Label(art,!open?"Locked":failedModelThumbnails.Contains(i)?"Preview unavailable":"Loading model…",header);
                 }
-                GUI.Label(new Rect(box.x+4,box.y+97,box.width-8,25),levels[i].Name,header);
-                GUI.Label(new Rect(box.x+4,box.y+122,box.width-8,20),collected?"Collected":open?$"Level {i+1}  •  {levels[i].Target.Count} bricks":$"Level {i+1}  •  Locked",header);
+                GUI.Label(new Rect(box.x+4,box.y+96,box.width-8,36),levels[i].Name,cardName);
+                GUI.Label(new Rect(box.x+4,box.y+139,box.width-8,20),collected?"Collected":open?$"Level {i+1}  •  {levels[i].Target.Count} bricks":$"Level {i+1}  •  Locked",header);
             }
             GUI.EndScrollView();
         }
