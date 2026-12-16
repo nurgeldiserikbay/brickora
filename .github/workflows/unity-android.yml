@@ -1,0 +1,45 @@
+name: Unity Android build (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Verify Unity project without building the APK"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: brickora-unity-android
+  cancel-in-progress: false
+jobs:
+  build:
+    # Never run unreviewed PR code on a machine with an activated Unity editor.
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, brickora-unity]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Unity and validate output
+        shell: powershell
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          ./Tools/Build/Build-Android.ps1 -VerifyOnly:($env:VERIFY_ONLY -eq 'true')
+      - name: Upload diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-android-log
+          path: Builds/Android/unity.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload development APK
+        if: success() && !inputs.verify_only
+        uses: actions/upload-artifact@v4
+        with:
+          name: Brickora-development-APK
+          path: Builds/Android/Brickora-development.apk
+          if-no-files-found: error
+          retention-days: 7

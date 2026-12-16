@@ -29,8 +29,12 @@ namespace Brickora.Core
                     var model=rotated.Select(b=>new Brick(b.Part,b.X-minX+offset.x,b.Y,b.Z-minZ+offset.z,b.Turn)).ToArray();
                     var target=new HashSet<Brick>(model);
                     if(!actual.IsSubsetOf(target))continue;
-                    foreach(var brick in model)
-                        if(!actual.Contains(brick)&&game.CanPlace(brick)){next=brick;return true;}
+                    var missing=model.Where(brick=>!actual.Contains(brick)).ToArray();
+                    // A geometrically matching partial build may already block insertion
+                    // of a missing lower brick. Do not recommend a dead-end continuation.
+                    if(missing.Any(b=>actual.Any(a=>a.OverlapXZ(b)&&a.Top>b.Y)))continue;
+                    foreach(var brick in missing)
+                        if(game.CanPlace(brick)&&!missing.Any(b=>b.Y<brick.Y&&b.OverlapXZ(brick))){next=brick;return true;}
                 }
                 rotated=rotated.Select(b=>new Brick(b.Part,-b.Z-b.D,b.Y,b.X,b.Turn+1)).ToArray();
             }

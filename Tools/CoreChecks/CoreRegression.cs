@@ -84,11 +84,16 @@ internal static class CoreRegression
         var lower=new Brick(unit,0,0,0);
         var bridge=new Brick(cap,0,3,0,1);
         var blocked=new Brick(unit,1,0,0);
-        var fixture=new Puzzle("Overhang",lower,bridge,blocked);
+        var fixture=new Puzzle("Overhang",lower,blocked,bridge);
         var overhang=new Assembly(fixture);
         Require(overhang.Place(lower)&&overhang.Place(bridge),"overhang fixture");
         Require(!overhang.CanPlace(blocked),"blocked vertical insertion despite free final space");
         Require(!overhang.CanRemove(0),"blocked support removal");
+        Require(!AssemblyHint.TryNext(overhang,out _),"hint refuses matching but obstructed partial assembly");
+        var guidedOverhang=new Assembly(fixture);
+        Require(guidedOverhang.Place(lower),"guided overhang base");
+        Require(AssemblyHint.TryNext(guidedOverhang,out var safeNext)&&safeNext.Y==0&&guidedOverhang.Place(safeNext),"hint places lower support before overhang");
+        Require(AssemblyHint.TryNext(guidedOverhang,out var safeCap)&&guidedOverhang.Place(safeCap)&&guidedOverhang.Complete,"hint completes overhang without dead end");
         Require(overhang.Remove(1)&&overhang.CanPlace(blocked),"clear insertion after detach");
         var single=new Assembly(new Puzzle("History",lower));
         for(int i=0;i<Assembly.HistoryLimit+20;i++){Require(single.Place(lower),"history place");Require(single.Remove(0),"history remove");}
@@ -115,8 +120,11 @@ internal static class CoreRegression
                     var a=new Assembly(puzzle);
                     var pending=transformed.ToList();
                     while(pending.Count>0){
-                        var available=pending.Where(a.CanPlace).ToArray();
-                        Require(available.Length>0,"alternate assembly sequence exists");
+                        // Physically legal moves may obstruct a future lower insertion.
+                        // Randomize only among dependency-respecting moves; the separate
+                        // overhang regression proves that unsafe moves remain legal but unguided.
+                        var available=pending.Where(b=>a.CanPlace(b)&&!pending.Any(lowerPart=>lowerPart.Y<b.Y&&lowerPart.OverlapXZ(b))).ToArray();
+                        Require(available.Length>0,"alternate assembly sequence exists: "+puzzle.Name);
                         var chosen=available[rng.Next(available.Length)];
                         Require(a.Place(chosen),"alternate sequence placement");
                         pending.Remove(chosen);
