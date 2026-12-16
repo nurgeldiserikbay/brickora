@@ -30,7 +30,8 @@ namespace Brickora
             Shell(0,wallHeight*.5f,(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
             // Solid studs with a curved shoulder instead of primitive cylinders.
             var stud=Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
-                    new Vector2(.30f,.112f),new Vector2(.295f,.132f),new Vector2(.278f,.15f),new Vector2(0,.15f)},32);
+                    new Vector2(.30f,.112f),new Vector2(.298f,.125f),new Vector2(.291f,.137f),
+                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},32);
             for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
                 Add(stud,new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
             // Clutch tubes between studs. Keep them clear of the incoming studs.
@@ -92,13 +93,23 @@ namespace Brickora
                 var a=profile[p];var b=profile[p+1];var direction=b-a;
                 if(direction.sqrMagnitude<.000001f)continue;
                 var normal=new Vector2(direction.y,-direction.x).normalized;
+                Vector2 SmoothNormal(int at)
+                {
+                    // Smooth only gentle transitions; keep the roof and tube lips crisp.
+                    if(at<=0||at>=profile.Length-1||profile[at].x<=0)return normal;
+                    var before=profile[at]-profile[at-1];
+                    var after=profile[at+1]-profile[at];
+                    var aNormal=new Vector2(before.y,-before.x).normalized;
+                    var bNormal=new Vector2(after.y,-after.x).normalized;
+                    return Vector2.Dot(aNormal,bNormal)>.65f?(aNormal+bNormal).normalized:normal;
+                }
+                var normalA=SmoothNormal(p);var normalB=SmoothNormal(p+1);
                 int offset=vertices.Count;
                 for(int j=0;j<=segments;j++){
                     float angle=2*Mathf.PI*j/segments;
                     Vector3 radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                    Vector3 n=radial*normal.x+Vector3.up*normal.y;
-                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(n);
-                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(n);
+                    vertices.Add(radial*a.x+Vector3.up*a.y);normals.Add(radial*normalA.x+Vector3.up*normalA.y);
+                    vertices.Add(radial*b.x+Vector3.up*b.y);normals.Add(radial*normalB.x+Vector3.up*normalB.y);
                 }
                 for(int j=0;j<segments;j++){
                     int i=offset+j*2;
