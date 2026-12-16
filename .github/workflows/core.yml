@@ -23,3 +23,5 @@ jobs:
             if ($errors.Count -gt 0) { throw ($errors | Out-String) }
             Write-Host "PASS PowerShell syntax: $($script.Name)"
           }
+      - name: Test Android artifact validator
+        run: python3 -m unittest discover -s Tools/Build -p 'test_android_artifact.py' -v
