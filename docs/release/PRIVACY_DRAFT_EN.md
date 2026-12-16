@@ -1,0 +1,31 @@
+# Brickora — privacy notice (draft; not approved for publication)
+
+**Release scope:** the first offline, ad-free Android edition of Brickora. This draft does not cover a future advertising, analytics, account or cloud-save edition.
+
+**Publisher:** The Light Come (confirm legal or registered publisher identity).
+**Privacy contact:** [OWNER MUST SUPPLY A WORKING PRIVACY CONTACT]
+**Effective date:** [SET AT PUBLICATION]
+
+Brickora is intended to let you solve construction puzzles without creating an account. The planned release stores game progress, unfinished models, collected models and settings locally on your device to let you resume play.
+
+The planned ad-free edition does not include an advertising SDK, in-app analytics SDK, online account or cloud synchronization. These statements must be confirmed against the final AAB, its dependencies, permissions and observed network activity before publishing this notice. Do not publish a blanket claim of no collection based only on source code.
+
+Local game data remains on the device until the user clears the app's data or uninstalls it, subject to Android system backup and restore behavior. Confirm the actual backup configuration before finalizing this statement. Android and Google Play may process information independently under their own policies, including platform diagnostics and installation services.
+
+If we introduce features that collect or share personal data, we will update this notice and the relevant disclosures before releasing those features.
+
+If you have a privacy question, contact the publisher using the contact address above.
+
+## Publisher review (remove this section from the final public notice)
+
+- Supply the real publisher name, contact method, date and public policy URL.
+- Audit actual app SDKs, Android backup settings, manifest permissions, outgoing traffic and platform behavior.
+- Decide the actual target age groups and verify applicable children's privacy and Families requirements. Do not infer an age rating or declare the app child-directed without a review.
+- Complete Data safety and App content in Play Console accurately for every active distribution track; do not include the local AdMob engineering APK in Play tracks.
+- Publish a stable, publicly accessible privacy policy page and add the appropriate link in the app and Play listing. S1 owns in-app placement.
+- Reassess retention, deletion, collection, sharing, advertising and applicable disclosures if the release scope changes.
+
+Official references:
+- https://support.google.com/googleplay/android-developer/answer/10144311
+- https://support.google.com/googleplay/android-developer/answer/10787469
+- https://support.google.com/googleplay/android-developer/answer/9859455

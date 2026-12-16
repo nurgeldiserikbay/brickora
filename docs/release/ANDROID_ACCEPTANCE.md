@@ -1,0 +1,31 @@
+# First Android release acceptance
+
+Status: preparation only. A checked box requires evidence from the actual release candidate, not merely passing hosted core CI.
+
+## Build and artifact
+- [ ] Record exact main SHA and clean checkout; confirm Unity 6000.6.8f1 and SDK platform 36.
+- [ ] Run project verification, geometry audit and isolated Unity startup smoke.
+- [ ] Apply launcher branding; review round and adaptive icons on Android.
+- [ ] Build the ad-free development APK; run physical-device smoke and manual game flow.
+- [ ] Build signed AAB using locally managed upload key; verify pinned upload certificate, package, version, API target, native 16 KiB ELF and bundle alignment.
+- [ ] Generate and inspect device-specific APKs; verify ZIP alignment and actual 16 KiB device behavior.
+- [ ] Record SHA-256 of the approved AAB; retain logs without credentials.
+
+## Play and privacy
+- [ ] Confirm package ownership, developer identity, category, target countries and audience.
+- [ ] Approve title, description and actual screenshots. Check name/trademark availability.
+- [ ] Publish verified privacy notice and link it within app and Play listing.
+- [ ] Verify dependencies, merged manifest, network behavior and backup settings; complete Data safety, ads, app access, target audience and content rating forms based on actual build.
+- [ ] Confirm any account-specific testing requirements in Play Console. If applicable, complete required closed testing before production.
+- [ ] Upload only the approved ad-free AAB to internal testing; run Play pre-launch report and device testing.
+- [ ] Check upgrade from a previous signed test release with the same signing identity; retain saved progress and settings.
+- [ ] Resolve release-blocking crashes, UI issues, performance problems and inaccurate disclosures before production submission.
+
+## Ownership
+S1: player-facing UI, privacy-link placement, screenshots and navigation. S2: approved visual/audio quality and feature graphic. S3: package/build/signing, SDK audit, device and artifact testing, listing drafts. Publisher: final privacy facts, account declarations, audience decision, signing credentials and publication approval.
+
+References:
+- https://support.google.com/googleplay/android-developer/answer/11926878
+- https://developer.android.com/guide/practices/page-sizes
+- https://support.google.com/googleplay/android-developer/answer/14151465
+- https://support.google.com/googleplay/android-developer/answer/9859455
