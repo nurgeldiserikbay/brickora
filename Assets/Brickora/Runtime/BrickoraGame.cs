@@ -18,6 +18,7 @@ namespace Brickora
         Camera thumbnailCamera;
         readonly Dictionary<int,RenderTexture> modelThumbnails=new Dictionary<int,RenderTexture>();
         int pendingModelThumbnail=-1;
+        readonly HashSet<int> failedModelThumbnails=new HashSet<int>();
         int removeIndex=-1;
         bool removeMode;
         Material removalMaterial;
@@ -241,7 +242,7 @@ namespace Brickora
                 thumbnailCamera.transform.LookAt(center);
                 thumbnailCamera.orthographicSize=Mathf.Max(1.2f,Mathf.Sqrt(Mathf.Pow(maxX-minX,2)+Mathf.Pow(maxZ-minZ,2)+height*height)*.62f);
                 target.Create();thumbnailCamera.targetTexture=target;thumbnailCamera.Render();modelThumbnails.Add(index,target);
-            }catch(Exception e){target.Release();Destroy(target);Debug.LogWarning("Model preview failed: "+e.Message);}
+            }catch(Exception e){failedModelThumbnails.Add(index);target.Release();Destroy(target);Debug.LogWarning("Model preview failed: "+e.Message);}
             finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);}
         }
         static Mesh RoundedBox(Vector3 size,float radius)
@@ -438,7 +439,7 @@ namespace Brickora
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             bool portrait=w<h;
             if(portrait){referenceRect=new Rect(12,78,w-24,(h-278)*.34f);buildRect=new Rect(12,referenceRect.yMax+8,w-24,h-200-referenceRect.yMax-8);}
-            else{referenceRect=new Rect(16,78,(w-44)*.42f,h-230);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,h-230);}
+            else{float sceneHeight=h-(w<600?278:230);referenceRect=new Rect(16,78,(w-44)*.42f,sceneHeight);buildRect=new Rect(referenceRect.xMax+12,78,w-referenceRect.xMax-28,sceneHeight);}
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(showcase&&autoOrbit&&!reducedMotion)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
             referenceCamera.enabled=sceneVisible&&!showcase;buildCamera.enabled=sceneVisible;
@@ -706,8 +707,8 @@ namespace Brickora
                 bool visible=box.yMax>=libraryScroll.y&&box.y<=libraryScroll.y+h-104;
                 if(open&&modelThumbnails.TryGetValue(i,out var image))GUI.DrawTexture(art,image,ScaleMode.ScaleToFit,true);
                 else{
-                    if(open&&visible&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
-                    GUI.Label(art,open?"Loading model…":"Locked",header);
+                    if(open&&visible&&!failedModelThumbnails.Contains(i)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=i;
+                    GUI.Label(art,!open?"Locked":failedModelThumbnails.Contains(i)?"Preview unavailable":"Loading model…",header);
                 }
                 GUI.Label(new Rect(box.x+4,box.y+97,box.width-8,25),levels[i].Name,header);
                 GUI.Label(new Rect(box.x+4,box.y+122,box.width-8,20),collected?"Collected":open?$"Level {i+1}  •  {levels[i].Target.Count} bricks":$"Level {i+1}  •  Locked",header);
