@@ -42,11 +42,10 @@ namespace Brickora.Editor
                 for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(32,60,72,255);
                 bg.SetPixels32(pixels);bg.Apply();backgroundBytes=bg.EncodeToPNG();
             }finally{UnityEngine.Object.DestroyImmediate(bg);}
-            var store=Import(StoreFile,storeBytes);
             var foreground=Import(ForegroundFile,foregroundBytes);
             var background=Import(BackgroundFile,backgroundBytes);
-            Set(AndroidPlatformIconKind.Legacy,store);
-            Set(AndroidPlatformIconKind.Round,store);
+            // Unity 6.6 removed Legacy and Round icon APIs. The opaque store PNG
+            // is validated separately for Play Console, not assigned to obsolete slots.
             Set(AndroidPlatformIconKind.Adaptive,background,foreground);
             AssetDatabase.SaveAssets();
             Debug.Log("BRICKORA_LAUNCHER_BRANDING_APPLIED");

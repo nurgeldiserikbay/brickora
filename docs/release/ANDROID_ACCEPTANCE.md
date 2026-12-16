@@ -5,7 +5,7 @@ Status: preparation only. A checked box requires evidence from the actual releas
 ## Build and artifact
 - [ ] Record exact main SHA and clean checkout; confirm Unity 6000.6.8f1 and SDK platform 36.
 - [ ] Run project verification, geometry audit and isolated Unity startup smoke.
-- [ ] Apply launcher branding; review round and adaptive icons on Android.
+- [ ] Apply launcher branding; review adaptive icons under round and other launcher masks on Android.
 - [ ] Build the ad-free development APK; run physical-device smoke and manual game flow.
 - [ ] Build signed AAB using locally managed upload key; verify pinned upload certificate, package, version, API target, native 16 KiB ELF and bundle alignment.
 - [ ] Generate and inspect device-specific APKs; verify ZIP alignment and actual 16 KiB device behavior.
