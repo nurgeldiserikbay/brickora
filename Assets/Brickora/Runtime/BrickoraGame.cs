@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Brickora.Core;
+using Brickora.ParallelFeedback;
 
 namespace Brickora
 {
@@ -35,9 +36,10 @@ namespace Brickora
         Puzzle[] levels;
         float yaw=42, pitch=36, zoom=5.2f, volume=.65f;
         AudioSource audioSource;
-        AudioClip[] clicks, heavyClicks, plateClicks;
-        AudioClip uiClick;
-        int previousClick=-1;
+        FeedbackClips feedback;
+        ContactPulse contactPulse;
+        CompletionHalo completionHalo;
+        Material contactMaterial;
         bool sound=true, haptics=false, dragging, moved, completed, pinching;
         Vector2 startPointer, lastPointer;
         float uiScale=1;
@@ -77,7 +79,6 @@ namespace Brickora
         float screenChangedAt;
         bool restartConfirm;
         Vector2 libraryScroll;
-        AudioClip victory;
         int CompletedCount => Enumerable.Range(0,levels.Length).Count(IsCollected);
         string SaveKey(int index)=>"Brickora.Save.v1."+levels[index].Name;
         string CollectionKey(int index)=>"Brickora.Collected.v1."+levels[index].Name;
@@ -112,8 +113,8 @@ namespace Brickora
             referenceCamera=MakeCamera("Reference camera",0);
             buildCamera=MakeCamera("Build camera",1);
             buildCamera.gameObject.AddComponent<AudioListener>();
-            boardMaterial=MakeMaterial(new Color(.78f,.82f,.87f),.32f);
-            studMaterial=MakeMaterial(new Color(.85f,.88f,.92f),.36f);
+            boardMaterial=BrickoraFinish.Board();
+            studMaterial=BrickoraFinish.Stud();
             ghostMaterial=MakeMaterial(new Color(.25f,.72f,1f,.38f),.38f);
             ghostMaterial.SetFloat("_Mode",3);
             ghostMaterial.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
@@ -121,7 +122,7 @@ namespace Brickora
             ghostMaterial.SetInt("_ZWrite",0);
             ghostMaterial.DisableKeyword("_ALPHATEST_ON"); ghostMaterial.EnableKeyword("_ALPHABLEND_ON");
             ghostMaterial.renderQueue=3000;
-            foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=MakeMaterial(Colour(ink),.54f);
+            foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=BrickoraFinish.Plastic(ink);
             removalMaterial=MakeMaterial(new Color(.98f,.48f,.19f),.48f);
             CreateBoard(ReferenceOrigin); CreateBoard(Vector3.zero);
             thumbnailCamera=MakeCamera("Part preview camera",-1);thumbnailCamera.enabled=false;thumbnailCamera.cullingMask=1<<10;
@@ -129,11 +130,9 @@ namespace Brickora
             referenceRoot=new GameObject("Reference model").transform; referenceRoot.position=ReferenceOrigin;referenceRoot.gameObject.layer=8;
             buildRoot=new GameObject("Player model").transform;buildRoot.gameObject.layer=9;
             audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false;
-            clicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,0)).ToArray();
-            heavyClicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,1)).ToArray();
-            plateClicks=Enumerable.Range(0,6).Select(i=>MakeClick(i,2)).ToArray();
-            uiClick=MakeClick(0,3);
-            victory=MakeVictory();
+            feedback=new FeedbackClips();feedback.Warmup();
+            contactMaterial=ContactPulse.CreateMaterial();
+            if(contactMaterial!=null){contactPulse=buildRoot.gameObject.AddComponent<ContactPulse>();contactPulse.Initialize(contactMaterial,9);completionHalo=buildRoot.gameObject.AddComponent<CompletionHalo>();completionHalo.Initialize(contactMaterial,9);}
             levels=LoadCatalog();
             var progress=CatalogProgress.Resolve(levels,PlayerPrefs.GetString("Brickora.UnlockedName.v1",""),PlayerPrefs.GetString("Brickora.ActiveLevelName.v1",""),PlayerPrefs.GetInt("Brickora.Unlocked",0),PlayerPrefs.GetInt("Brickora.ActiveLevel",0),name=>PlayerPrefs.GetInt("Brickora.Collected.v1."+name,0)!=0);
             unlocked=progress.unlocked;
@@ -281,7 +280,7 @@ namespace Brickora
         }
         void LoadLevel(int index)
         {
-            StopAllCoroutines();if(audioSource!=null)audioSource.Stop();
+            CancelEffects();if(audioSource!=null)audioSource.Stop();
             dragging=false;pinching=false;previousPinch=0;restartConfirm=false;
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
@@ -352,40 +351,40 @@ namespace Brickora
             if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;}}
             candidates=game.Candidates(selected,turn).ToArray();markerCacheDirty=true;
         }
-        void Select(Part p){if(game.Remaining(p)==0)return; if(tutorialStep==0)tutorialStep=1;Play(false);selected=p;turn=0;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
-        void Rotate(){removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();Play(false);}
+        void Select(Part p){if(game.Remaining(p)==0)return; if(tutorialStep==0)tutorialStep=1;Play(false);if(haptics)HapticFeedback.Select();selected=p;turn=0;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
+        void Rotate(){removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();Cue(FeedbackEnvelope.Cue.Rotate);}
         void Preview(Brick b){if(tutorialStep>=0)tutorialStep=2;ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Preview ready. Tap Place to connect.";Play(false);}
         void Place()
         {
             if(!preview.HasValue)return;
             var b=preview.Value;
-            if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";return;}
+            if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";Cue(FeedbackEnvelope.Cue.Invalid);return;}
             if(tutorialStep>=0){tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);}
-            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform,b.Part));
+            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform,b));
             completed=game.Complete;Persist();
             if(completed){
                 StartCoroutine(CompletionSound());
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
             }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
-        System.Collections.IEnumerator Snap(Transform t,Part part)
+        System.Collections.IEnumerator Snap(Transform t,Brick b)
         {
             Vector3 end=t.localPosition;float time=0;
-            if(reducedMotion){Play(true,part);yield break;}
+            if(reducedMotion){Contact(b);yield break;}
             while(t!=null&&t.gameObject.activeInHierarchy&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Play(true,part);}
+            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Contact(b);}
         }
         System.Collections.IEnumerator CompletionSound()
         {
             yield return new WaitForSecondsRealtime(.16f);
-            if(completed&&sound)audioSource.PlayOneShot(victory,volume*.65f);
+            if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null)completionHalo.Trigger(buildRoot.TransformPoint(new Vector3(3,.04f,3)),3.4f,reducedMotion);}
         }
-        void Undo(){if(game.Undo()){StopAllCoroutines();completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
-        void Redo(){if(game.Redo()){StopAllCoroutines();completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
+        void Undo(){if(game.Undo()){CancelEffects();completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
+        void Redo(){if(game.Redo()){CancelEffects();completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
         void RestoreMaterials(){for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[game.Bricks[i].Part.Ink];}
         void Remove()
         {
-            if(removeIndex>=0&&game.Remove(removeIndex)){StopAllCoroutines();completed=false;Persist();Rebuild();Play(false);message="Brick returned to the tray.";return;}
+            if(removeIndex>=0&&game.Remove(removeIndex)){CancelEffects();completed=false;Persist();Rebuild();Cue(FeedbackEnvelope.Cue.Remove);if(haptics)HapticFeedback.Remove();message="Brick returned to the tray.";return;}
             removeMode=!removeMode;removeIndex=-1;RestoreMaterials();ClearPreview();message=removeMode?"Tap the brick you want to remove.":"Choose a brick, then tap a connection.";
         }
         int PickBrick(Vector2 p)
@@ -403,47 +402,25 @@ namespace Brickora
             removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
             message="Tap Confirm to return this brick.";
         }
-        static AudioClip MakeClick(int variation,int kind)
+        void Cue(FeedbackEnvelope.Cue cue)
         {
-            const int rate=44100; int length=rate/12;var data=new float[length];var random=new System.Random(917+variation+kind*100);float filtered=0;
-            float frequency=kind==1?410:kind==2?1120:kind==3?1550:680;
-            float decay=kind==1?85:kind==2?165:kind==3?260:125;
-            for(int i=0;i<length;i++){
-                float t=i/(float)rate;
-                float noise=(float)(random.NextDouble()*2-1);
-                filtered=.65f*filtered+.35f*noise;
-                float body=Mathf.Sin(2*Mathf.PI*(frequency+variation*34)*t)*Mathf.Exp(-t*decay);
-                float snap=(noise-filtered*.45f)*Mathf.Exp(-t*260);
-                float tail=Mathf.Sin(2*Mathf.PI*(frequency*2.73f)*t)*Mathf.Exp(-t*(decay+50));
-                float second=Mathf.Max(0,t-.009f);
-                float contact=t>.009f?Mathf.Sin(2*Mathf.PI*frequency*.82f*second)*Mathf.Exp(-second*280)*.12f:0;
-                float gain=kind==3?.45f:1;
-                data[i]=gain*(.23f*snap+.33f*body+.12f*tail+contact)*Mathf.Min(1,i/18f)*Mathf.Clamp01((length-i)/100f);
-            }
-            var c=AudioClip.Create("Plastic click "+kind+" / "+variation,length,1,rate,false);c.SetData(data,0);return c;
-        }
-        static AudioClip MakeVictory()
-        {
-            const int rate=44100;var data=new float[rate];float[] frequencies={523.25f,659.25f,783.99f,1046.50f};
-            for(int n=0;n<frequencies.Length;n++)for(int i=0;i<rate/2;i++){
-                int index=n*rate/8+i;if(index>=data.Length)break;
-                float t=i/(float)rate;float envelope=Mathf.Min(t/.016f,1)*Mathf.Exp(-t*9)*Mathf.Clamp01((.5f-t)*30);
-                data[index]+=.18f*envelope*(Mathf.Sin(2*Mathf.PI*frequencies[n]*t)+.18f*Mathf.Sin(4*Mathf.PI*frequencies[n]*t));
-            }
-            var c=AudioClip.Create("Completion chime",data.Length,1,rate,false);c.SetData(data,0);return c;
+            feedback?.Play(audioSource,cue,sound,volume);
         }
         void Play(bool snap,Part part=default)
         {
-            if(sound){
-                audioSource.pitch=1f;
-                if(snap){
-                    var bank=part.Height==1?plateClicks:part.Width*part.Depth>=6?heavyClicks:clicks;
-                    int index=UnityEngine.Random.Range(0,previousClick<0?bank.Length:bank.Length-1);
-                    if(index>=previousClick&&previousClick>=0)index++;
-                    previousClick=index;audioSource.PlayOneShot(bank[index],volume);
-                }else audioSource.PlayOneShot(uiClick,volume*.4f);
-            }
+            Cue(snap?FeedbackClips.ForSnap(part.Width,part.Depth,part.Height):FeedbackEnvelope.Cue.Select);
             if(haptics&&snap)HapticFeedback.Snap();
+        }
+        void CancelEffects()
+        {
+            StopAllCoroutines();
+            if(contactPulse!=null)contactPulse.Cancel();
+            if(completionHalo!=null)completionHalo.Cancel();
+        }
+        void Contact(Brick b)
+        {
+            Play(true,b.Part);
+            if(contactPulse!=null)contactPulse.Trigger(buildRoot.TransformPoint(new Vector3(b.X+b.W*.5f,b.Y*LayerHeight,b.Z+b.D*.5f)),Mathf.Sqrt(b.W*b.W+b.D*b.D)*.5f,reducedMotion);
         }
         void Update()
         {
@@ -645,7 +622,7 @@ namespace Brickora
             if(Btn(ActionRect(7),preview.HasValue?"Cancel":restartConfirm?"Confirm reset":"Restart",preview.HasValue||game.Bricks.Count>0)){
                 if(preview.HasValue){ClearPreview();restartConfirm=false;message="Choose another connection.";}
                 else if(!restartConfirm){restartConfirm=true;message="Tap Confirm reset to restart, or choose another action.";}
-                else{restartConfirm=false;StopAllCoroutines();game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
+                else{restartConfirm=false;CancelEffects();game.Reset();completed=false;Persist();Rebuild();message="Fresh start. Undo is available.";}
             }
             if(completed){
                 float actionWidth=Mathf.Min(150,(buildRect.width-24)*.5f);
@@ -814,9 +791,8 @@ namespace Brickora
             foreach(var t in thumbnails.Values){t.Release();Destroy(t);}
             foreach(var t in modelThumbnails.Values){t.Release();Destroy(t);}
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);
-            foreach(var bank in new[]{clicks,heavyClicks,plateClicks})foreach(var c in bank??Array.Empty<AudioClip>())if(c!=null)Destroy(c);
-            if(uiClick!=null)Destroy(uiClick);
-            if(victory!=null)Destroy(victory);
+            CancelEffects();if(audioSource!=null)audioSource.Stop();feedback?.Dispose();
+            if(contactMaterial!=null)Destroy(contactMaterial);
             foreach(var t in new[]{buttonTex,selectedTex,panelTex,markerTex,primaryTex,progressTex,trackTex,lightPanelTex,cardTex})if(t!=null)Destroy(t);
         }
     }
