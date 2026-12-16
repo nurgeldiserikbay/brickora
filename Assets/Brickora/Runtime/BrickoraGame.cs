@@ -360,23 +360,23 @@ namespace Brickora
             var b=preview.Value;
             if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";Cue(FeedbackEnvelope.Cue.Invalid);return;}
             if(tutorialStep>=0){tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);}
-            Rebuild();var placedObject=placed[placed.Count-1];StartCoroutine(Snap(placedObject.transform,b));
+            Rebuild();var placedObject=placed[placed.Count-1];
             completed=game.Complete;Persist();
+            StartCoroutine(Snap(placedObject.transform,b,completed));
             if(completed){
-                StartCoroutine(CompletionSound());
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
             }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
-        System.Collections.IEnumerator Snap(Transform t,Brick b)
+        System.Collections.IEnumerator Snap(Transform t,Brick b,bool finishesModel)
         {
             Vector3 end=t.localPosition;float time=0;
-            if(reducedMotion){Contact(b);yield break;}
+            if(reducedMotion){Contact(b);if(finishesModel)StartCoroutine(CompletionSound());yield break;}
             while(t!=null&&t.gameObject.activeInHierarchy&&time<.13f){time+=Time.unscaledDeltaTime;float a=Mathf.Clamp01(time/.13f);t.localPosition=end+Vector3.up*(.23f*(1-a)*(1-a));yield return null;}
-            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Contact(b);}
+            if(t!=null&&t.gameObject.activeInHierarchy){t.localPosition=end;Contact(b);if(finishesModel)StartCoroutine(CompletionSound());}
         }
         System.Collections.IEnumerator CompletionSound()
         {
-            yield return new WaitForSecondsRealtime(.16f);
+            yield return new WaitForSecondsRealtime(.10f);
             if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null)completionHalo.Trigger(buildRoot.TransformPoint(new Vector3(3,.04f,3)),3.4f,reducedMotion);}
         }
         void Undo(){if(game.Undo()){CancelEffects();completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
@@ -450,7 +450,7 @@ namespace Brickora
                         pinchRejected=!(buildRect.Contains(p)&&buildRect.Contains(q))&&!( !showcase&&referenceRect.Contains(p)&&referenceRect.Contains(q));
                         previousPinch=0;
                     }
-                    if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;}
+                    if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     previousPinch=d;pinching=true;dragging=false;
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
             }catch(InvalidOperationException){}
@@ -467,7 +467,7 @@ namespace Brickora
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
             homeOpen=true;
         }
-        void OnApplicationPause(bool paused){if(paused)PlayerPrefs.Save();}
+        void OnApplicationPause(bool paused){if(paused){CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
         Vector2 TouchToUi(Vector2 p)=>new Vector2((p.x-uiOrigin.x)/uiScale,(Screen.height-p.y-uiOrigin.y)/uiScale);
         void SetCamera(Camera c,Rect r,Vector3 origin)
         {
@@ -475,7 +475,7 @@ namespace Brickora
             c.orthographicSize=zoom*Mathf.Max(1,1.05f/(r.width/Mathf.Max(r.height,1)));
             var center=origin+new Vector3(3,modelCenterHeight,3);
             if(showcase&&((collectionPreview&&c==referenceCamera)||(!collectionPreview&&c==buildCamera))){
-                var model=collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks;float x0=model.Min(b=>b.X),x1=model.Max(b=>b.X+b.W),z0=model.Min(b=>b.Z),z1=model.Max(b=>b.Z+b.D);
+                IEnumerable<Brick> model=collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks;float x0=model.Min(b=>b.X),x1=model.Max(b=>b.X+b.W),z0=model.Min(b=>b.Z),z1=model.Max(b=>b.Z+b.D);
                 center=origin+new Vector3((x0+x1)*.5f,model.Max(b=>b.Top)*LayerHeight*.5f,(z0+z1)*.5f);
             }
             c.transform.position=center+Quaternion.Euler(pitch,yaw+(showcase?showcaseYaw:0),0)*new Vector3(0,0,-13);
