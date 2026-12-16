@@ -127,6 +127,13 @@ namespace Brickora
         UnityEngine.UIElements.Slider volumeSlider;
         Label volumeLabel;
         bool retainedSettingsFailed,retainedHelpFailed;
+        VisualElement showcaseHud,showcaseHeader,showcaseScene,showcaseFooter;
+        Label showcaseTitle,showcaseSubtitle;
+        UnityEngine.UIElements.Button showcaseOrbitButton,showcaseNextButton;
+        bool retainedShowcaseFailed;
+        int showcasePointer=-1;
+        float showcaseReturnYaw,showcaseReturnPitch;
+        bool RetainedShowcaseActive=>!retainedHomeFailed&&!retainedShowcaseFailed&&showcaseHud!=null&&showcaseHud.panel!=null&&showcase&&!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
         bool RetainedSettingsActive=>!retainedHomeFailed&&!retainedSettingsFailed&&settingsHud!=null&&settingsHud.panel!=null&&settingsOpen&&!helpOpen;
         bool RetainedHelpActive=>!retainedHomeFailed&&!retainedHelpFailed&&helpHud!=null&&helpHud.panel!=null&&helpOpen;
         int libraryColumns=-1,libraryUnlocked=-1,libraryCollected=-1;
@@ -523,7 +530,7 @@ namespace Brickora
             if(showcase&&autoOrbit&&!reducedMotion&&sceneVisible)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
             referenceCamera.enabled=sceneVisible&&(viewingGoal||collectionPreview);buildCamera.enabled=sceneVisible&&!collectionPreview&&!viewingGoal;
             menuCamera.enabled=true;
-            if(showcase){buildRect=new Rect(16,78,w-32,h-146);if(collectionPreview)referenceRect=buildRect;}
+            if(showcase){buildRect=new Rect(0,78,w,Mathf.Max(100,h-78-112));if(collectionPreview)referenceRect=buildRect;}
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
             UpdateRetainedHome();
             UpdateRetainedHud(w,h);
@@ -531,6 +538,7 @@ namespace Brickora
             UpdateRetainedLibrary(w,h);
             UpdateRetainedSettings(w,h);
             UpdateRetainedHelp(w,h);
+            UpdateRetainedShowcase(w,h);
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
@@ -544,7 +552,7 @@ namespace Brickora
                     }
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     if(!pinchRejected)goalOrbit=false;
-                    previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();
+                    previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();if(showcasePointer>=0)CancelShowcasePointer();
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
             }catch(InvalidOperationException){}
         }
@@ -691,9 +699,9 @@ namespace Brickora
             if(libraryOpen){if(!RetainedLibraryActive)DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(homeOpen){if(homeDocument==null||retainedHomeFailed||homeSafe==null||homeSafe.panel==null)DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(RetainedHudActive){if(Event.current.type==EventType.Repaint){DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
-            if(!RetainedGoalActive)HandlePointer(Event.current);
+            if(!RetainedGoalActive&&!RetainedShowcaseActive)HandlePointer(Event.current);
             if(viewingGoal){if(!RetainedGoalActive)DrawGoal(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(showcase){DrawShowcase(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
+            if(showcase){if(!RetainedShowcaseActive)DrawShowcase(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             DrawMobileBuild(w,h);
             DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;
         }
@@ -1263,6 +1271,78 @@ namespace Brickora
                 helpContent.style.width=Mathf.Min(560,w-40);helpDone.text=homeOpen?"Back to menu":"Let's build";
             }catch(Exception error){retainedHelpFailed=true;if(helpHud!=null)helpHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained help unavailable; using legacy help. "+error.Message);}
         }
+        void StopShowcaseOrbit()
+        {
+            yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;autoOrbit=false;
+        }
+        void CancelShowcasePointer()
+        {
+            int pointer=showcasePointer;showcasePointer=-1;dragging=false;
+            if(pointer>=0&&showcaseScene!=null&&showcaseScene.HasPointerCapture(pointer))showcaseScene.ReleasePointer(pointer);
+        }
+        void ShowcaseNext()
+        {
+            bool wasCollection=collectionPreview;ExitShowcase();
+            if(!wasCollection){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+        }
+        void ResetShowcaseView()
+        {
+            ResetView();FitShowcase(collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks);
+        }
+        void CreateRetainedShowcase()
+        {
+            showcaseHud=new VisualElement();showcaseHud.style.position=Position.Absolute;showcaseHud.pickingMode=PickingMode.Ignore;
+            homeDocument.rootVisualElement.Add(showcaseHud);
+            var dark=new Color(.075f,.115f,.16f);
+            showcaseHeader=new VisualElement();showcaseHeader.style.backgroundColor=dark;showcaseHeader.style.paddingLeft=12;showcaseHeader.style.paddingRight=8;showcaseHud.Add(showcaseHeader);
+            showcaseSubtitle=HomeLabel("YOUR CREATION",12,new Color(.45f,.91f,.72f),true);showcaseSubtitle.style.height=23;showcaseHeader.Add(showcaseSubtitle);
+            showcaseTitle=HomeLabel("",24,Color.white,true);showcaseTitle.style.height=45;showcaseHeader.Add(showcaseTitle);
+            showcaseScene=new VisualElement();showcaseHud.Add(showcaseScene);
+            showcaseScene.RegisterCallback<PointerDownEvent>(e=>{
+                if(!RetainedShowcaseActive||pinching||e.button!=0||showcasePointer>=0)return;
+                StopShowcaseOrbit();showcasePointer=e.pointerId;showcaseScene.CapturePointer(e.pointerId);
+                dragging=true;lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);e.StopPropagation();
+            });
+            showcaseScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
+                if(showcasePointer!=e.pointerId||!dragging||pinching)return;
+                var p=new Vector2(e.localPosition.x,e.localPosition.y);var d=p-lastPointer;lastPointer=p;
+                yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);e.StopPropagation();
+            });
+            showcaseScene.RegisterCallback<PointerUpEvent>(e=>{if(showcasePointer==e.pointerId){CancelShowcasePointer();e.StopPropagation();}});
+            showcaseScene.RegisterCallback<PointerCaptureOutEvent>(_=>{showcasePointer=-1;dragging=false;});
+            showcaseScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelShowcasePointer());
+            showcaseScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{StopShowcaseOrbit();zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
+            showcaseFooter=new VisualElement();showcaseFooter.style.backgroundColor=dark;showcaseFooter.style.paddingLeft=12;showcaseFooter.style.paddingRight=8;showcaseHud.Add(showcaseFooter);
+            var tools=HudRow();tools.style.marginTop=4;showcaseFooter.Add(tools);
+            showcaseOrbitButton=HudButton(tools,"Pause",()=>{if(autoOrbit)StopShowcaseOrbit();else if(!reducedMotion)autoOrbit=true;});
+            HudButton(tools,"Reset view",ResetShowcaseView);
+            HudButton(tools,"−",()=>{StopShowcaseOrbit();zoom=Mathf.Min(8f,zoom+.5f);},false,44);
+            HudButton(tools,"+",()=>{StopShowcaseOrbit();zoom=Mathf.Max(2.5f,zoom-.5f);},false,44);
+            var actions=HudRow();actions.style.marginTop=8;showcaseFooter.Add(actions);
+            HudButton(actions,"Back",ExitShowcase,false,92);
+            showcaseNextButton=HudButton(actions,"Next level",ShowcaseNext,true);
+        }
+        void UpdateRetainedShowcase(float w,float h)
+        {
+            if(retainedHomeFailed||retainedShowcaseFailed)return;
+            if(!showcase||homeOpen||libraryOpen||settingsOpen||helpOpen){
+                if(showcaseHud!=null)showcaseHud.style.display=DisplayStyle.None;
+                if(showcasePointer>=0)CancelShowcasePointer();return;
+            }
+            try{
+                if(homeDocument==null)CreateRetainedHome();
+                homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
+                if(showcaseHud==null)CreateRetainedShowcase();
+                showcaseHud.style.display=DisplayStyle.Flex;HudPosition(showcaseHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
+                HudPosition(showcaseHeader,0,0,w,78);
+                HudPosition(showcaseScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
+                HudPosition(showcaseFooter,0,h-112,w,112);
+                showcaseTitle.text=collectionPreview?levels[collectionPreviewIndex].Name:game.Puzzle.Name;
+                showcaseSubtitle.text=collectionPreview?"FROM YOUR COLLECTION":"CREATION COMPLETE";
+                showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
+                showcaseNextButton.text=collectionPreview||level+1>=levels.Length?"Collection":"Next level";
+            }catch(Exception error){retainedShowcaseFailed=true;CancelShowcasePointer();if(showcaseHud!=null)showcaseHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained showcase unavailable; using legacy showcase. "+error.Message);}
+        }
         void UpdateRetainedHome()
         {
             if(retainedHomeFailed)return;
@@ -1326,7 +1406,7 @@ namespace Brickora
         void EnterCollectionPreview(int index)
         {
             if(index<0||index>=levels.Length||!IsCollected(index))return;
-            collectionPreviewIndex=index;collectionPreview=true;collectionReturnHome=homeOpen;showcaseReturnZoom=zoom;
+            collectionPreviewIndex=index;collectionPreview=true;collectionReturnHome=homeOpen;showcaseReturnZoom=zoom;showcaseReturnYaw=yaw;showcaseReturnPitch=pitch;
             foreach(var item in referenceViews)item.view.SetActive(false);
             foreach(var b in levels[index].Target)collectionPreviewObjects.Add(MakeBrick(b,referenceRoot));
             homeOpen=false;libraryOpen=false;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
@@ -1335,7 +1415,7 @@ namespace Brickora
         void EnterShowcase()
         {
             if(!game.Complete)return;
-            showcaseReturnZoom=zoom;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
+            showcaseReturnZoom=zoom;showcaseReturnYaw=yaw;showcaseReturnPitch=pitch;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
             FitShowcase(game.Bricks);
         }
         void FitShowcase(IEnumerable<Brick> model)
@@ -1345,7 +1425,7 @@ namespace Brickora
         }
         void ExitShowcase()
         {
-            yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcase=false;autoOrbit=false;showcaseYaw=0;zoom=showcaseReturnZoom;dragging=false;
+            CancelShowcasePointer();yaw=showcaseReturnYaw;pitch=showcaseReturnPitch;showcase=false;autoOrbit=false;showcaseYaw=0;zoom=showcaseReturnZoom;dragging=false;markerCacheDirty=true;
             if(collectionPreview){
                 foreach(var item in collectionPreviewObjects){item.SetActive(false);Destroy(item);}
                 collectionPreviewObjects.Clear();collectionPreview=false;collectionPreviewIndex=-1;SetReferenceLayer(referenceLayer);homeOpen=collectionReturnHome;OpenLibrary(true);
