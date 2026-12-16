@@ -36,6 +36,20 @@ internal static class LevelAssetChecks
             }
         }
         Console.WriteLine("PASS imported level assets: "+count+"; total unique puzzles: "+names.Count);
+        CoreRegression.Run(catalog);
         HintPerformanceChecks.Run(catalog);
+        // Structural proxies only: actual difficulty depends on camera, controls,
+        // visibility and playtesting. Preserve the existing unlock order.
+        Console.WriteLine("Catalog difficulty proxy: "+catalog.Count(p=>p.Target.Count<=6)+" short (1–6 parts), "+
+            catalog.Count(p=>p.Target.Count>=7&&p.Target.Count<=12)+" medium (7–12 parts), "+
+            catalog.Count(p=>p.Target.Count>=13)+" extended (13+ parts).");
+        Console.WriteLine("Catalog maximum part count: "+catalog.Max(p=>p.Target.Count)+
+            "; maximum occupied height: "+catalog.Max(p=>p.Target.Max(b=>b.Top))+" plate units.");
+        for(int i=0;i<catalog.Count;i++){
+            var p=catalog[i];
+            Console.WriteLine("Catalog "+(i+1)+": "+p.Name+" | parts "+p.Target.Count+
+                " | types "+p.Target.Select(b=>b.Part).Distinct().Count()+
+                " | layers "+p.Target.Select(b=>b.Y).Distinct().Count());
+        }
     }
 }
