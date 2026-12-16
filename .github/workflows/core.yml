@@ -11,3 +11,17 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release
+      - name: Parse PowerShell build and smoke scripts
+        shell: pwsh
+        run: |
+          $scripts = Get-ChildItem Tools/Build -Filter '*.ps1' -File
+          if (-not $scripts) { throw "Missing build scripts." }
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+            Write-Host "PASS PowerShell syntax: $($script.Name)"
+          }
+      - name: Test Android artifact validator
+        run: python3 -m unittest discover -s Tools/Build -p 'test_android_artifact.py' -v

@@ -13,3 +13,10 @@
 *.aab
 **/bin/
 **/obj/
+
+# Local signing secrets; never commit upload keys.
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
