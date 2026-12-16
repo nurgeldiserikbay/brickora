@@ -31,6 +31,9 @@ try {
     if ($reports.Count -ne 1) { throw "Expected exactly one device report." }
     $device=Get-Content -LiteralPath $reports[0].FullName -Raw | ConvertFrom-Json
     if ($device.result -ne "launch-smoke-passed" -or $device.apkSha256 -ne $report.apkSha256) { throw "Device evidence does not match candidate APK." }
+    if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne $report.apkSha256) { throw "Candidate APK changed during device testing." }
+    $finalSha=(& git -C $root rev-parse HEAD | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $finalSha -ne $sha) { throw "Candidate commit changed during testing." }
     $report.deviceReport=$device
     $report.stage="complete"; $report.result="development-launch-passed"
 } catch {

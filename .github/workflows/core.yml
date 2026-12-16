@@ -28,3 +28,6 @@ jobs:
 
       - name: Exercise Android device smoke launcher with fake adb
         run: python3 -m unittest discover -s Tools/Build -p 'test_device_smoke.py' -v
+
+      - name: Exercise candidate orchestration with isolated fixtures
+        run: python3 -m unittest discover -s Tools/Build -p 'test_candidate_smoke.py' -v
