@@ -56,7 +56,7 @@ namespace Brickora
         Brick[] candidates=Array.Empty<Brick>();
         int level, turn;
         Puzzle[] levels;
-        float yaw=42, pitch=36, zoom=4.6f, volume=.65f;
+        float yaw=42, pitch=36, zoom=4.0f, volume=.65f;
         AudioSource audioSource;
         FeedbackClips feedback;
         Coroutine activeSnap;
@@ -398,7 +398,7 @@ namespace Brickora
             int index=Array.IndexOf(referenceLayers,referenceLayer);
             SetReferenceLayer(referenceLayers[Mathf.Clamp(index+delta,0,referenceLayers.Length-1)]);
         }
-        void ResetView(){yaw=42;pitch=36;zoom=4.6f;showcaseYaw=0;goalOrbit=false;}
+        void ResetView(){yaw=42;pitch=36;zoom=4.0f;showcaseYaw=0;goalOrbit=false;}
         void Persist()
         {
             restartConfirm=false;
@@ -528,7 +528,9 @@ namespace Brickora
             bool portraitScreen=safeArea.width<safeArea.height;
             uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/(portraitScreen?390f:850f),safeArea.height/(portraitScreen?700f:580f)));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
-            buildRect=new Rect(0,90,w,Mathf.Max(100,h-90-210));
+            float headerHeight=retainedHomeFailed||retainedHudFailed?90:76;
+            float footerHeight=retainedHomeFailed||retainedHudFailed?210:completed?166:178;
+            buildRect=new Rect(0,headerHeight,w,Mathf.Max(100,h-headerHeight-footerHeight));
             referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-120));
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(viewingGoal&&goalOrbit&&sceneVisible&&!reducedMotion){float elapsed=Time.unscaledTime-goalOrbitStart;if(elapsed<2.4f)yaw=Mathf.Repeat(yaw+Time.unscaledDeltaTime*25,360);else goalOrbit=false;}
@@ -693,7 +695,7 @@ namespace Brickora
         }
         bool Btn(Rect r,string text,bool active=true,GUIStyle style=null){bool prior=GUI.enabled;GUI.enabled=active;if(active&&Event.current.type==EventType.Repaint)GUI.DrawTexture(new Rect(r.x+1,r.y+4,r.width,r.height),shadowTex,ScaleMode.StretchToFill,true);bool hit=GUI.Button(r,text,style??button);GUI.enabled=prior;return hit;}
         Rect ReferenceControls()=>new Rect(referenceRect.x+5,referenceRect.yMax-34,Mathf.Min(referenceRect.width-10,220),30);
-        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+12,RetainedHudActive?336:276,44);
+        Rect BuildControls()=>new Rect(buildRect.x+12,buildRect.y+8,RetainedHudActive?216:276,44);
         void OnGUI()
         {
             if(game==null||referenceCamera==null||safeArea.width<1)return;InitGui();GUI.matrix=Matrix4x4.TRS(new Vector3(uiOrigin.x,uiOrigin.y,0),Quaternion.identity,new Vector3(uiScale,uiScale,1));
@@ -751,8 +753,8 @@ namespace Brickora
         {
             if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){
                 bool chosen=preview.HasValue&&preview.Value.Equals(candidate.brick);
-                if(preview.HasValue&&!chosen)GUI.color=new Color(1,1,1,.25f);
-                var p=candidate.point;float size=chosen?26:12;
+                if(!chosen)GUI.color=new Color(1,1,1,preview.HasValue?.12f:.55f);
+                var p=candidate.point;float size=chosen?22:8;
                 GUI.Label(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),chosen?"✓":"",marker);GUI.color=Color.white;
             }
 
@@ -954,15 +956,15 @@ namespace Brickora
             homeDocument.rootVisualElement.Add(buildHud);
             var dark=new Color(.12f,.20f,.38f);
             hudHeader=new VisualElement();hudHeader.style.backgroundColor=dark;buildHud.Add(hudHeader);
-            var top=HudRow();top.style.height=60;top.style.alignItems=Align.Center;top.style.paddingLeft=12;top.style.paddingRight=8;hudHeader.Add(top);
+            var top=HudRow();top.style.height=48;top.style.flexShrink=0;top.style.alignItems=Align.Center;top.style.paddingLeft=12;top.style.paddingRight=8;hudHeader.Add(top);
             HudButton(top,"Home",()=>{CancelAllPointers();homeOpen=true;},false,70);
             var names=new VisualElement();names.style.flexGrow=1;names.style.flexBasis=0;top.Add(names);
-            hudLevel=HomeLabel("",12,new Color(.75f,.84f,.91f));hudLevel.style.height=20;names.Add(hudLevel);
-            hudName=HomeLabel("",17,Color.white,true);hudName.style.height=30;names.Add(hudName);
+            hudLevel=HomeLabel("",12,new Color(.75f,.84f,.91f));hudLevel.style.height=17;names.Add(hudLevel);
+            hudName=HomeLabel("",17,Color.white,true);hudName.style.height=26;names.Add(hudName);
             HudButton(top,"Peek",()=>OpenGoal(false),true,84);
             var progress=new VisualElement();progress.style.height=5;progress.style.marginLeft=16;progress.style.marginRight=16;progress.style.backgroundColor=new Color(.23f,.30f,.38f);RoundElement(progress,3);hudHeader.Add(progress);
             hudProgressFill=new VisualElement();hudProgressFill.style.height=5;hudProgressFill.style.backgroundColor=new Color(.36f,.85f,.65f);RoundElement(hudProgressFill,3);progress.Add(hudProgressFill);
-            hudCount=HomeLabel("",12,Color.white);hudCount.style.height=22;hudHeader.Add(hudCount);
+            hudCount=HomeLabel("",12,Color.white);hudCount.style.height=20;hudHeader.Add(hudCount);
             hudScene=new VisualElement();buildHud.Add(hudScene);
             hudScene.RegisterCallback<PointerDownEvent>(e=>{
                 if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0)return;
@@ -990,30 +992,37 @@ namespace Brickora
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelHudPointer());
             hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
             hudTools=HudRow();buildHud.Add(hudTools);
-            hudHint=HudButton(hudTools,"Hint",ShowHint,false,64);
-            HudButton(hudTools,"Reset view",ResetView,false,78);
-            HudButton(hudTools,"−",()=>zoom=Mathf.Min(8f,zoom+.5f),false,44);
-            HudButton(hudTools,"+",()=>zoom=Mathf.Max(2.5f,zoom-.5f),false,44);
-            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelAllPointers();},false,82);
+            hudHint=HudButton(hudTools,"Hint",ShowHint,false,44);
+            HudButton(hudTools,"Reset view",ResetView,false,44);
+            HudButton(hudTools,"−",()=>zoom=Mathf.Min(8f,zoom+.5f),false,36);
+            HudButton(hudTools,"+",()=>zoom=Mathf.Max(2.5f,zoom-.5f),false,36);
+            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelAllPointers();},false,36);
+            foreach(var tool in hudTools.Children()){
+                if(tool is UnityEngine.UIElements.Button b){
+                    for(int i=b.childCount-1;i>=0;i--)if(b[i] is Label)b.RemoveAt(i);
+                    b.style.paddingLeft=0;b.style.paddingRight=0;b.style.height=40;b.style.minHeight=40;
+                }
+            }
             hudFooter=new VisualElement();hudFooter.style.backgroundColor=dark;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;buildHud.Add(hudFooter);
-            hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=30;hudFooter.Add(hudInstruction);
+            hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=24;hudInstruction.style.flexShrink=0;hudFooter.Add(hudInstruction);
             hudTray=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Horizontal);
-            hudTray.style.height=82;hudTray.style.flexShrink=0;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;
+            hudTray.style.height=64;hudTray.style.flexShrink=0;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;
             hudTray.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Auto;
             hudTray.verticalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
             hudFooter.Add(hudTray);
-            hudActions=HudRow();hudActions.style.marginTop=3;hudFooter.Add(hudActions);
+            hudActions=HudRow();hudActions.style.marginTop=2;hudActions.style.height=38;hudActions.style.flexShrink=0;hudFooter.Add(hudActions);
             hudUndo=HudButton(hudActions,"Undo",Undo);hudRedo=HudButton(hudActions,"Redo",Redo);
             hudRotate=HudButton(hudActions,"Rotate",Rotate);
             hudRemove=HudButton(hudActions,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();});
-            hudConfirmRow=HudRow();hudConfirmRow.style.marginTop=4;hudFooter.Add(hudConfirmRow);
+            foreach(var action in hudActions.Children()){action.style.height=36;action.style.minHeight=36;}
+            hudConfirmRow=HudRow();hudConfirmRow.style.marginTop=2;hudConfirmRow.style.height=44;hudConfirmRow.style.flexShrink=0;hudFooter.Add(hudConfirmRow);
             hudCancel=HudButton(hudConfirmRow,"Restart",CancelOrRestart,false,100);
             hudConnect=HudButton(hudConfirmRow,"Connect brick",()=>{if(removeIndex>=0)Remove();else Place();},true);
             hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudFooter.Add(hudCompletion);
-            hudCompleteTitle=HomeLabel("Creation complete!",26,Color.white,true);hudCompleteTitle.style.height=40;hudCompleteTitle.style.flexShrink=0;hudCompletion.Add(hudCompleteTitle);
-            var subtitle=HomeLabel("Added to your collection",13,new Color(.75f,.84f,.91f));subtitle.style.height=26;hudCompletion.Add(subtitle);
-            hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginBottom=6;hudNext.style.height=44;hudNext.style.minHeight=44;
-            hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);
+            hudCompleteTitle=HomeLabel("Creation complete!",26,Color.white,true);hudCompleteTitle.style.height=32;hudCompleteTitle.style.flexShrink=0;hudCompletion.Add(hudCompleteTitle);
+            var subtitle=HomeLabel("Added to your collection",13,new Color(.75f,.84f,.91f));subtitle.style.height=20;hudCompletion.Add(subtitle);
+            hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginBottom=4;hudNext.style.height=44;hudNext.style.minHeight=44;
+            hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);hudAdmire.style.height=38;hudAdmire.style.minHeight=38;hudAdmire.style.flexBasis=38;
         }
         void CancelAllPointers()
         {
@@ -1050,10 +1059,10 @@ namespace Brickora
         {
             hudTray.Clear();hudParts.Clear();hudLevelIndex=level;
             foreach(var part in trayParts){
-                var p=part;var b=HomeButton("",()=>Select(p));b.style.width=90;b.style.height=65;b.style.minHeight=65;b.style.flexShrink=0;b.style.marginRight=6;b.style.marginBottom=0;
-                var art=new UnityEngine.UIElements.Image();art.image=thumbnails[p];art.scaleMode=ScaleMode.ScaleToFit;art.style.width=48;art.style.height=43;art.style.position=Position.Absolute;art.style.left=5;art.style.top=2;art.pickingMode=PickingMode.Ignore;b.Add(art);
-                var count=HomeLabel("",14,Color.white,true);HudPosition(count,48,4,34,30);b.Add(count);
-                var size=HomeLabel($"{p.Width}×{p.Depth}",12,Color.white);HudPosition(size,0,43,90,18);b.Add(size);
+                var p=part;var b=HomeButton("",()=>Select(p));b.style.width=78;b.style.height=60;b.style.minHeight=60;b.style.flexShrink=0;b.style.marginRight=6;b.style.marginBottom=0;
+                var art=new UnityEngine.UIElements.Image();art.image=thumbnails[p];art.scaleMode=ScaleMode.ScaleToFit;art.style.width=48;art.style.height=40;art.style.position=Position.Absolute;art.style.left=5;art.style.top=2;art.pickingMode=PickingMode.Ignore;b.Add(art);
+                var count=HomeLabel("",14,Color.white,true);HudPosition(count,48,4,26,28);b.Add(count);
+                var size=HomeLabel($"{p.Width}×{p.Depth}",12,Color.white);HudPosition(size,0,41,78,15);b.Add(size);
                 hudTray.Add(b);hudParts[p]=(b,count,art);
             }
             hudTray.scrollOffset=Vector2.zero;
@@ -1067,8 +1076,8 @@ namespace Brickora
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
                 if(buildHud==null)CreateRetainedHud();
                 buildHud.style.display=DisplayStyle.Flex;HudPosition(buildHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
-                HudPosition(hudHeader,0,0,w,90);HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-                HudPosition(hudTools,12,102,336,44);HudPosition(hudFooter,0,h-210,w,210);
+                HudPosition(hudHeader,0,0,w,76);HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
+                HudPosition(hudTools,12,84,216,44);float footerHeight=completed?166:178;HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
                 hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudCount.text=$"{game.Bricks.Count} / {game.Puzzle.Target.Count}";
                 hudProgressFill.style.width=UnityEngine.UIElements.Length.Percent(100f*game.Bricks.Count/game.Puzzle.Target.Count);
                 hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message;
@@ -1080,16 +1089,19 @@ namespace Brickora
                 if(hudLevelIndex!=level)RebuildHudTray();
                 foreach(var pair in hudParts){
                     var p=pair.Key;var item=pair.Value;int count=game.Remaining(p);
-                    item.button.SetEnabled(count>0);item.button.style.opacity=count>0?1f:.48f;item.count.text="×"+count;
+                    item.button.SetEnabled(count>0);item.button.style.display=count>0?DisplayStyle.Flex:DisplayStyle.None;item.button.style.opacity=1f;item.count.text="×"+count;
                     item.image.style.opacity=count>0?1f:.35f;
-                    item.button.style.backgroundColor=p.Equals(selected)?new Color(.14f,.52f,.43f):new Color(.24f,.39f,.65f);
+                    bool chosen=p.Equals(selected);item.button.style.backgroundColor=chosen?new Color(.24f,.48f,.68f):new Color(.24f,.39f,.65f);
+                    item.button.style.borderTopColor=chosen?new Color(.69f,.98f,.42f):new Color(1,1,1,.28f);item.button.style.borderTopWidth=chosen?3:1;
                 }
                 if(trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
-                hudUndo.SetEnabled(game.CanUndo);hudRedo.SetEnabled(game.CanRedo);
-                hudRotate.SetEnabled(selected.Width!=selected.Depth&&game.Remaining(selected)>0);
+                hudUndo.SetEnabled(game.CanUndo);hudRedo.SetEnabled(game.CanRedo);hudUndo.style.opacity=game.CanUndo?1f:.4f;hudRedo.style.opacity=game.CanRedo?1f:.4f;
+                hudRotate.SetEnabled(selected.Width!=selected.Depth&&game.Remaining(selected)>0);hudRotate.style.opacity=selected.Width!=selected.Depth&&game.Remaining(selected)>0?1f:.4f;
                 hudRemove.SetEnabled(game.Bricks.Count>0);hudRemove.text=removeMode?"Cancel":"Remove";
                 hudCancel.SetEnabled(preview.HasValue||game.Bricks.Count>0);hudCancel.text=preview.HasValue?"Cancel":restartConfirm?"Confirm":"Restart";
                 hudConnect.SetEnabled(removeIndex>=0||preview.HasValue);hudConnect.text=removeIndex>=0?"Confirm removal":preview.HasValue?"Connect brick":"Tap a connection";hudConnect.style.opacity=removeIndex>=0||preview.HasValue?1f:.55f;
+                hudConnect.style.backgroundColor=removeIndex>=0?new Color(.96f,.48f,.30f):preview.HasValue?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
+                hudConnect.style.color=preview.HasValue||removeIndex>=0?new Color(.08f,.20f,.16f):Color.white;
             }catch(Exception error){retainedHudFailed=true;CancelHudPointer();if(buildHud!=null)buildHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained HUD unavailable; using legacy build. "+error.Message);}
         }
         void CreateRetainedGoal()
