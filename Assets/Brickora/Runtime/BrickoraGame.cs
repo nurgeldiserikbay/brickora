@@ -151,6 +151,8 @@ namespace Brickora
         Rect retainedHomeArea;
         float retainedHomeScale=-1;
         GUIStyle settingLabel, settingDetail, instructionStyle;
+        int retainedScreen=-1;
+        float retainedScreenStart;
         int lastScreen=-1;
         float screenChangedAt;
         bool restartConfirm;
@@ -516,7 +518,7 @@ namespace Brickora
         void Update()
         {
             try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();}catch(InvalidOperationException){}
-            if((libraryOpen||homeOpen)&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
+            if((libraryOpen||homeOpen)&&!settingsOpen&&!helpOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);
@@ -539,6 +541,7 @@ namespace Brickora
             UpdateRetainedSettings(w,h);
             UpdateRetainedHelp(w,h);
             UpdateRetainedShowcase(w,h);
+            UpdateRetainedTransition();
             if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
@@ -558,7 +561,7 @@ namespace Brickora
         }
         void BackNavigation()
         {
-            dragging=false;restartConfirm=false;
+            CancelAllPointers();restartConfirm=false;
             if(helpOpen){CloseHelp();return;}
             if(settingsOpen){CloseSettings();return;}
             if(libraryOpen){libraryOpen=false;return;}
@@ -569,7 +572,7 @@ namespace Brickora
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
             homeOpen=true;
         }
-        void OnApplicationPause(bool paused){if(paused){CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
+        void OnApplicationPause(bool paused){if(paused){CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
         Vector2 TouchToUi(Vector2 p)=>new Vector2((p.x-uiOrigin.x)/uiScale,(Screen.height-p.y-uiOrigin.y)/uiScale);
         void SetCamera(Camera c,Rect r,Vector3 origin)
         {
@@ -714,19 +717,19 @@ namespace Brickora
         }
         void EnterBuild()
         {
-            homeOpen=false;libraryOpen=false;dragging=false;
+            CancelAllPointers();homeOpen=false;libraryOpen=false;
             helpOpen=false;
             tutorialStep=PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0?0:-1;
             if(goalPending)OpenGoal(true);
         }
         void OpenGoal(bool intro)
         {
-            savedYaw=yaw;savedPitch=pitch;savedZoom=zoom;dragging=false;viewingGoal=true;levelIntro=intro;goalOrbit=intro&&!reducedMotion;goalOrbitStart=Time.unscaledTime;
+            CancelAllPointers();savedYaw=yaw;savedPitch=pitch;savedZoom=zoom;viewingGoal=true;levelIntro=intro;goalOrbit=intro&&!reducedMotion;goalOrbitStart=Time.unscaledTime;
             SetReferenceLayer(maxReferenceLayer);FitShowcase(game.Puzzle.Target);
         }
         void CloseGoal()
         {
-            viewingGoal=false;levelIntro=false;goalPending=false;goalOrbit=false;dragging=false;
+            CancelAllPointers();viewingGoal=false;levelIntro=false;goalPending=false;goalOrbit=false;
             yaw=savedYaw;pitch=savedPitch;zoom=savedZoom;markerCacheDirty=true;
         }
         void DrawGoal(float w,float h)
@@ -766,7 +769,7 @@ namespace Brickora
             if(Btn(new Rect(c.x+68,c.y,64,44),"Reset view"))ResetView();
             if(Btn(new Rect(c.x+136,c.y,44,44),"−"))zoom=Mathf.Min(8f,zoom+.5f);
             if(Btn(new Rect(c.x+184,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-.5f);
-            if(Btn(new Rect(c.x+232,c.y,44,44),"⚙",true,secondary)){settingsScroll=Vector2.zero;settingsOpen=true;dragging=false;}
+            if(Btn(new Rect(c.x+232,c.y,44,44),"Menu",true,secondary)){settingsScroll=Vector2.zero;settingsOpen=true;dragging=false;}
             DrawBuildMarkers();
             float y=h-210;
             GUI.Box(new Rect(0,y,w,210),"",panel);
@@ -816,7 +819,7 @@ namespace Brickora
         }
         void OpenLibrary(bool collectedOnly)
         {
-            collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;dragging=false;libraryDirty=true;
+            CancelAllPointers();collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;libraryDirty=true;
         }
         static void RoundElement(VisualElement e,float radius)
         {
@@ -843,11 +846,11 @@ namespace Brickora
             b.style.borderBottomWidth=5;b.style.borderBottomColor=main?new Color(.06f,.43f,.32f):new Color(.07f,.12f,.19f);
             b.style.borderTopWidth=1;b.style.borderTopColor=new Color(1,1,1,.28f);
             b.style.borderLeftWidth=0;b.style.borderRightWidth=0;RoundElement(b,15);
-            var original=main?new Color(.35f,.85f,.64f):new Color(.20f,.30f,.41f);
-            b.RegisterCallback<PointerDownEvent>(_=>b.style.backgroundColor=Color.Lerp(original,Color.black,.13f));
-            b.RegisterCallback<PointerUpEvent>(_=>b.style.backgroundColor=original);
-            b.RegisterCallback<PointerLeaveEvent>(_=>b.style.backgroundColor=original);
-            b.RegisterCallback<PointerCaptureOutEvent>(_=>b.style.backgroundColor=original);
+            b.RegisterCallback<PointerDownEvent>(_=>{if(!reducedMotion)b.style.scale=new UnityEngine.UIElements.Scale(new Vector3(.97f,.97f,1));});
+            b.RegisterCallback<PointerUpEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
+            b.RegisterCallback<PointerLeaveEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
+            b.RegisterCallback<PointerCaptureOutEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
+            b.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
             return b;
         }
         void CreateRetainedHome()
@@ -940,7 +943,7 @@ namespace Brickora
             HudButton(hudTools,"Reset view",ResetView,false,64);
             HudButton(hudTools,"−",()=>zoom=Mathf.Min(8f,zoom+.5f),false,44);
             HudButton(hudTools,"+",()=>zoom=Mathf.Max(2.5f,zoom-.5f),false,44);
-            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelHudPointer();},false,72);
+            HudButton(hudTools,"Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;CancelAllPointers();},false,72);
             hudFooter=new VisualElement();hudFooter.style.backgroundColor=dark;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;buildHud.Add(hudFooter);
             hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=30;hudFooter.Add(hudInstruction);
             hudTray=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Horizontal);
@@ -960,6 +963,17 @@ namespace Brickora
             var subtitle=HomeLabel("Added to your collection",13,new Color(.75f,.84f,.91f));subtitle.style.height=26;hudCompletion.Add(subtitle);
             hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginBottom=6;
             hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);
+        }
+        void CancelAllPointers()
+        {
+            if(hudPointer>=0)CancelHudPointer();
+            if(goalPointer>=0)CancelGoalPointer();
+            if(showcasePointer>=0)CancelShowcasePointer();
+            dragging=false;
+        }
+        void OnApplicationFocus(bool focused)
+        {
+            if(!focused){CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;PlayerPrefs.Save();}
         }
         void CancelHudPointer()
         {
@@ -1287,7 +1301,7 @@ namespace Brickora
         }
         void ResetShowcaseView()
         {
-            ResetView();FitShowcase(collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks);
+            autoOrbit=false;ResetView();FitShowcase(collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks);
         }
         void CreateRetainedShowcase()
         {
@@ -1342,6 +1356,15 @@ namespace Brickora
                 showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
                 showcaseNextButton.text=collectionPreview||level+1>=levels.Length?"Collection":"Next level";
             }catch(Exception error){retainedShowcaseFailed=true;CancelShowcasePointer();if(showcaseHud!=null)showcaseHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained showcase unavailable; using legacy showcase. "+error.Message);}
+        }
+        void UpdateRetainedTransition()
+        {
+            int screen=helpOpen?1:settingsOpen?2:libraryOpen?3:homeOpen?4:showcase?5:viewingGoal?6:0;
+            if(screen!=retainedScreen){retainedScreen=screen;retainedScreenStart=Time.unscaledTime;}
+            VisualElement active=screen==1?helpHud:screen==2?settingsHud:screen==3?libraryHud:screen==4?homeSafe:screen==5?showcaseHud:screen==6?goalHud:buildHud;
+            if(active==null)return;
+            float t=reducedMotion?1:Mathf.Clamp01((Time.unscaledTime-retainedScreenStart)/.18f);
+            active.style.opacity=Mathf.Lerp(.78f,1f,t*(2-t));
         }
         void UpdateRetainedHome()
         {
