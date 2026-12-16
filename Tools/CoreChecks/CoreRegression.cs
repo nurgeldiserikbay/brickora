@@ -32,11 +32,12 @@ internal static class CoreRegression
                 }
         return result.ToArray();
     }
-    public static void Run()
+    public static void Run(IReadOnlyList<Puzzle> catalog)
     {
+        checks=0;
         var rng=new Random(59173);
         int commands=0;
-        foreach(var puzzle in Levels.All){
+        foreach(var puzzle in catalog){
             var a=new Assembly(puzzle);
             for(int step=0;step<100;step++){
                 var before=a.Bricks.ToArray();
@@ -110,7 +111,7 @@ internal static class CoreRegression
         Require(!AssemblyHint.TryNext(new Assembly(new Puzzle("Empty")),out _),"empty hint target");
         Require(!AssemblyHint.TryNext(new Assembly(new Puzzle("Outside",new Brick(unit,int.MaxValue,0,0))),out _),"invalid hint target");
         int variants=0;
-        foreach(var puzzle in Levels.All){
+        foreach(var puzzle in catalog){
             var rotated=puzzle.Target.ToArray();
             for(int turn=0;turn<4;turn++){
                 int x0=rotated.Min(b=>b.X),z0=rotated.Min(b=>b.Z);
