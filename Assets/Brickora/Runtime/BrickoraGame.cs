@@ -445,6 +445,7 @@ namespace Brickora
         }
         void Update()
         {
+            try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();}catch(InvalidOperationException){}
             if(libraryOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
@@ -475,6 +476,19 @@ namespace Brickora
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
             }catch(InvalidOperationException){}
         }
+        void BackNavigation()
+        {
+            dragging=false;restartConfirm=false;
+            if(helpOpen){helpOpen=false;return;}
+            if(settingsOpen){settingsOpen=false;PlayerPrefs.Save();return;}
+            if(libraryOpen){libraryOpen=false;return;}
+            if(showcase){ExitShowcase();return;}
+            if(homeOpen)return;
+            if(preview.HasValue){ClearPreview();message="Choose another connection.";return;}
+            if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
+            homeOpen=true;
+        }
+        void OnApplicationPause(bool paused){if(paused)PlayerPrefs.Save();}
         Vector2 TouchToUi(Vector2 p)=>new Vector2((p.x-uiOrigin.x)/uiScale,(Screen.height-p.y-uiOrigin.y)/uiScale);
         void SetCamera(Camera c,Rect r,Vector3 origin)
         {
@@ -680,9 +694,10 @@ namespace Brickora
             GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-48,40),"How to build",title);
             float width=Mathf.Min(620,w-48),x=(w-width)*.5f;
             string[] steps={"1. Look at the reference model. Drag to rotate both views.","2. Pick a brick from the tray. Rotate if needed.","3. Tap a blue connection marker to preview the placement.","4. Tap Place to snap the brick in. Listen for the click.","5. Use Undo or Remove to fix mistakes. Hint is optional."};
-            for(int i=0;i<steps.Length;i++)GUI.Label(new Rect(x,76+i*56,width,48),steps[i],leftNote);
+            var stepStyle=new GUIStyle(leftNote){wordWrap=true};
+            for(int i=0;i<steps.Length;i++)GUI.Label(new Rect(x,76+i*56,width,48),steps[i],stepStyle);
             GUI.Label(new Rect(x,365,width,30),"Build at your own pace. No timer and no lives.",note);
-            if(Btn(new Rect(x,h-70,width,48),"Let's build",true,primary)){helpOpen=false;if(!homeOpen&&!completed&&PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0)tutorialStep=0;}
+            if(Btn(new Rect(x,h-70,width,48),homeOpen?"Back to menu":"Let's build",true,primary)){helpOpen=false;if(!homeOpen&&!completed&&PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0)tutorialStep=0;}
         }
         void EnterCollectionPreview(int index)
         {
@@ -721,7 +736,7 @@ namespace Brickora
             if(Btn(new Rect(9+width,h-51,width-4,41),autoOrbit?"Pause":"Orbit",!reducedMotion)){autoOrbit=!autoOrbit;}
             if(Btn(new Rect(w-110,12,44,40),"+")){zoom=Mathf.Max(2.5f,zoom-.5f);autoOrbit=false;}
             if(Btn(new Rect(w-60,12,44,40),"-")){zoom=Mathf.Min(8f,zoom+.5f);autoOrbit=false;}
-            if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view"))ResetView();
+            if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view")){ResetView();FitShowcase(collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks);}
             if(Btn(new Rect(9+3*width,h-51,width-4,41),collectionPreview?"Collection":level+1<levels.Length?"Next level":"Collection",true,primary)){
                 bool wasCollection=collectionPreview;ExitShowcase();if(!wasCollection){if(level+1<levels.Length)LoadLevel(level+1);else OpenLibrary(true);}
             }
