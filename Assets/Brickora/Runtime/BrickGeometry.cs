@@ -13,7 +13,7 @@ namespace Brickora
         {
             float w=width-Gap,d=depth-Gap,h=layers*LayerHeight-.014f;
             var result=new List<CombineInstance>();
-            var temporary=new List<Mesh>();
+            var temporary=new HashSet<Mesh>();
             void Add(Mesh mesh,Vector3 position)
             {
                 temporary.Add(mesh);
@@ -29,18 +29,22 @@ namespace Brickora
             Shell(0,wallHeight*.5f,-(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
             Shell(0,wallHeight*.5f,(d-Wall)*.5f,w-2*Wall,wallHeight,Wall,.025f);
             // Solid studs with a curved shoulder instead of primitive cylinders.
+            var stud=Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
+                    new Vector2(.30f,.112f),new Vector2(.295f,.132f),new Vector2(.278f,.15f),new Vector2(0,.15f)},32);
             for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
-                Add(Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
-                    new Vector2(.30f,.112f),new Vector2(.295f,.132f),new Vector2(.278f,.15f),new Vector2(0,.15f)},32),
-                    new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
+                Add(stud,new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
             // Clutch tubes between studs. Keep them clear of the incoming studs.
-            if(width>1&&depth>1)
+            if(width>1&&depth>1){
+                var tube=Tube(.28f,.205f,wallHeight,24);
                 for(int x=1;x<width;x++)for(int z=1;z<depth;z++)
-                    Add(Tube(.28f,.205f,wallHeight,24),new Vector3(x-width*.5f,0,z-depth*.5f));
-            else if(depth>1)
-                for(int z=1;z<depth;z++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(0,0,z-depth*.5f));
-            else if(width>1)
-                for(int x=1;x<width;x++) Add(Tube(.13f,.085f,wallHeight,20),new Vector3(x-width*.5f,0,0));
+                    Add(tube,new Vector3(x-width*.5f,0,z-depth*.5f));
+            }else if(depth>1){
+                var tube=Tube(.13f,.085f,wallHeight,20);
+                for(int z=1;z<depth;z++) Add(tube,new Vector3(0,0,z-depth*.5f));
+            }else if(width>1){
+                var tube=Tube(.13f,.085f,wallHeight,20);
+                for(int x=1;x<width;x++) Add(tube,new Vector3(x-width*.5f,0,0));
+            }
             var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"};
             mesh.CombineMeshes(result.ToArray(),true,true);
             mesh.RecalculateBounds();
