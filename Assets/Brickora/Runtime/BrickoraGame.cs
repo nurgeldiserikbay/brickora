@@ -106,7 +106,9 @@ namespace Brickora
         UIDocument homeDocument;
         readonly Dictionary<string,Texture2D> controlIcons=new Dictionary<string,Texture2D>();
         PanelSettings homePanel;
-        Texture2D homeBackdrop,plasticShade,cardShade,connectionDot,connectionSelected;
+        Texture2D homeBackdrop,plasticShade,cardShade,connectionDot,connectionSelected,victoryMedal;
+        VisualElement victoryHeading;
+        Label victoryCaption;
         Texture2D PlasticShade(bool card)
         {
             var cached=card?cardShade:plasticShade;if(cached!=null)return cached;
@@ -1034,6 +1036,24 @@ namespace Brickora
         {
             e.style.position=Position.Absolute;e.style.left=x;e.style.top=y;e.style.width=w;e.style.height=h;
         }
+        Texture2D VictoryMedal()
+        {
+            if(victoryMedal!=null)return victoryMedal;
+            const int n=96;var texture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Brickora completion medal",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[n*n];
+            var star=new Vector2[10];for(int i=0;i<10;i++){float a=(90+i*36)*Mathf.Deg2Rad,r=i%2==0?24:11;star[i]=new Vector2(Mathf.Cos(a)*r,Mathf.Sin(a)*r);}
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                var p=new Vector2(x+.5f-n*.5f,y+.5f-n*.5f);float d=p.magnitude;
+                float alpha=Mathf.Clamp01(43.5f-d);Color c=d>38?new Color(.61f,.32f,.08f):d>32?Color.Lerp(new Color(.91f,.53f,.12f),new Color(1f,.91f,.47f),y/(float)n):Color.Lerp(new Color(.89f,.43f,.10f),new Color(1f,.73f,.23f),y/(float)n);
+                bool inside=false;float edge=100;
+                for(int i=0,j=9;i<10;j=i++){
+                    var a=star[j];var b=star[i];var ab=b-a;edge=Mathf.Min(edge,Vector2.Distance(p,a+ab*Mathf.Clamp01(Vector2.Dot(p-a,ab)/ab.sqrMagnitude)));
+                    if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+                }
+                float mix=Mathf.Clamp01(.5f+(inside?edge:-edge));c=Color.Lerp(c,new Color(1f,.98f,.76f),mix);c.a=alpha;pixels[y*n+x]=c;
+            }
+            texture.SetPixels32(pixels);texture.Apply(false,true);victoryMedal=texture;return texture;
+        }
         void CreateRetainedHud()
         {
             buildHud=new VisualElement();buildHud.pickingMode=PickingMode.Ignore;buildHud.style.position=Position.Absolute;
@@ -1103,10 +1123,13 @@ namespace Brickora
             hudCancel=HudButton(hudConfirmRow,"Restart",CancelOrRestart,false,100);
             hudConnect=HudButton(hudConfirmRow,"Connect brick",()=>{if(removeIndex>=0)Remove();else Place();},true);
             hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudCompletion.style.alignSelf=Align.Center;hudCompletion.style.paddingLeft=10;hudCompletion.style.paddingRight=10;hudFooter.Add(hudCompletion);
-            hudCompleteTitle=HomeLabel("Level complete!",26,new Color(.79f,1f,.47f),true);hudCompleteTitle.style.height=32;hudCompleteTitle.style.flexShrink=0;hudCompletion.Add(hudCompleteTitle);
-            var subtitle=HomeLabel("A new creation for your collection",13,new Color(.86f,.94f,1f));subtitle.style.height=20;hudCompletion.Add(subtitle);
-            hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginBottom=4;hudNext.style.height=44;hudNext.style.minHeight=44;
-            hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);hudAdmire.style.height=38;hudAdmire.style.minHeight=38;hudAdmire.style.flexBasis=38;
+            victoryHeading=HudRow();victoryHeading.style.height=56;victoryHeading.style.flexShrink=0;victoryHeading.style.alignItems=Align.Center;victoryHeading.style.justifyContent=Justify.Center;hudCompletion.Add(victoryHeading);
+            var medal=new UnityEngine.UIElements.Image{image=VictoryMedal(),scaleMode=ScaleMode.ScaleToFit};medal.style.width=52;medal.style.height=52;medal.style.flexShrink=0;medal.style.marginRight=8;medal.pickingMode=PickingMode.Ignore;victoryHeading.Add(medal);
+            var victoryWords=new VisualElement();victoryWords.style.flexGrow=1;victoryWords.style.minWidth=0;victoryHeading.Add(victoryWords);
+            hudCompleteTitle=HomeLabel("Level complete!",25,new Color(1f,.92f,.53f),true);hudCompleteTitle.style.height=31;hudCompleteTitle.style.flexShrink=0;hudCompleteTitle.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(hudCompleteTitle);
+            victoryCaption=HomeLabel("",13,new Color(.86f,.94f,1f));victoryCaption.style.height=21;victoryCaption.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(victoryCaption);
+            hudNext=HudButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},true);hudNext.style.marginTop=5;hudNext.style.marginBottom=5;hudNext.style.height=48;hudNext.style.minHeight=48;hudNext.style.flexBasis=48;hudNext.style.fontSize=19;
+            hudAdmire=HudButton(hudCompletion,"Admire your creation",EnterShowcase);hudAdmire.style.height=44;hudAdmire.style.minHeight=44;hudAdmire.style.flexBasis=44;
         }
         void CancelAllPointers()
         {
@@ -1131,7 +1154,7 @@ namespace Brickora
             UpdateMarkerCache();float best=32;Brick? pick=null;
             foreach(var candidate in visibleMarkers){float distance=Vector2.Distance(p,candidate.point);if(distance<best){best=distance;pick=candidate.brick;}}
             if(pick.HasValue){if(!preview.HasValue||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
-            else if(preview.HasValue){ClearPreview();message="Choose another connection.";}
+            else if(!preview.HasValue){message="Tap a connection on the board.";}
         }
         void CancelOrRestart()
         {
@@ -1171,7 +1194,13 @@ namespace Brickora
                 hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;hudCompletion.style.width=Mathf.Min(w-24,440);hudTools.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudNext.text=level+1<levels.Length?"Next level":"Collection";
-                if(completed)return;
+                hudInstruction.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
+                if(completed){
+                    victoryCaption.text=$"{game.Bricks.Count} bricks · {CompletedCount}/{levels.Length} collected";
+                    float t=reducedMotion?1f:Mathf.Clamp01((Time.unscaledTime-celebrationStart)/.36f);float eased=1f-Mathf.Pow(1f-t,3f);
+                    victoryHeading.style.opacity=Mathf.Lerp(.65f,1f,eased);victoryHeading.style.scale=new UnityEngine.UIElements.Scale(new Vector3(Mathf.Lerp(.94f,1f,eased),Mathf.Lerp(.90f,1f,eased),1f));
+                    hudNext.style.opacity=Mathf.Lerp(.65f,1f,eased);hudAdmire.style.opacity=Mathf.Lerp(.65f,1f,eased);return;
+                }
                 if(hudLevelIndex!=level)RebuildHudTray();
                 foreach(var pair in hudParts){
                     var p=pair.Key;var item=pair.Value;int count=game.Remaining(p);
@@ -1743,7 +1772,7 @@ namespace Brickora
             if(homePanel!=null)Destroy(homePanel);
             if(homeBackdrop!=null)Destroy(homeBackdrop);
             if(plasticShade!=null)Destroy(plasticShade);if(cardShade!=null)Destroy(cardShade);
-            if(connectionDot!=null)Destroy(connectionDot);if(connectionSelected!=null)Destroy(connectionSelected);
+            if(connectionDot!=null)Destroy(connectionDot);if(connectionSelected!=null)Destroy(connectionSelected);if(victoryMedal!=null)Destroy(victoryMedal);
             foreach(var icon in controlIcons.Values)if(icon!=null)Destroy(icon);
             controlIcons.Clear();
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
