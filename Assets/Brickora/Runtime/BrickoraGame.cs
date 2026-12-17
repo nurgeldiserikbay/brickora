@@ -918,8 +918,9 @@ namespace Brickora
             homeHero.style.borderBottomWidth=6;homeHero.style.borderBottomColor=new Color(.10f,.23f,.47f);
             homeHero.style.borderTopWidth=2;homeHero.style.borderTopColor=new Color(.47f,.64f,.92f);RoundElement(homeHero,24);MoldedSurface(homeHero,true);
             homeHero.style.paddingLeft=14;homeHero.style.paddingRight=14;homeHero.style.paddingTop=10;homeHero.style.paddingBottom=12;homeWideRow.Add(homeHero);
-            homeLevelTag=HomeLabel("",13,new Color(.86f,.95f,1f),true);homeLevelTag.style.height=25;homeLevelTag.style.flexShrink=0;homeHero.Add(homeLevelTag);
-            homeImage=new UnityEngine.UIElements.Image();homeImage.scaleMode=ScaleMode.ScaleToFit;homeImage.style.flexGrow=1;homeImage.style.minHeight=60;homeImage.pickingMode=PickingMode.Ignore;homeHero.Add(homeImage);
+            homeLevelTag=HomeLabel("",13,new Color(.86f,.95f,1f),true);homeLevelTag.style.height=25;homeLevelTag.style.flexShrink=0;homeLevelTag.style.alignSelf=Align.Center;homeLevelTag.style.paddingLeft=16;homeLevelTag.style.paddingRight=16;homeLevelTag.style.backgroundColor=new Color(.14f,.27f,.50f);RoundElement(homeLevelTag,12);homeHero.Add(homeLevelTag);
+            homeImage=new UnityEngine.UIElements.Image();homeImage.scaleMode=ScaleMode.ScaleToFit;homeImage.style.flexGrow=1;homeImage.style.minHeight=60;homeImage.pickingMode=PickingMode.Ignore;
+            var modelStage=new VisualElement();modelStage.style.flexGrow=1;modelStage.style.flexBasis=0;modelStage.style.minHeight=60;modelStage.style.marginTop=4;modelStage.style.marginBottom=4;modelStage.style.backgroundColor=new Color(.17f,.32f,.59f);RoundElement(modelStage,18);MoldedSurface(modelStage,true);modelStage.pickingMode=PickingMode.Ignore;homeHero.Add(modelStage);modelStage.Add(homeImage);
             homeModelName=HomeLabel("",22,Color.white,true);homeModelName.style.height=32;homeModelName.style.flexShrink=0;homeHero.Add(homeModelName);
             homeProgress=HomeLabel("",12,new Color(.87f,.94f,1f));homeProgress.style.height=20;homeProgress.style.flexShrink=0;homeHero.Add(homeProgress);
             homeProgressTrack=new VisualElement();homeProgressTrack.style.height=7;homeProgressTrack.style.flexShrink=0;homeProgressTrack.style.marginTop=5;homeProgressTrack.style.marginLeft=16;homeProgressTrack.style.marginRight=16;homeProgressTrack.style.backgroundColor=new Color(.11f,.25f,.48f);RoundElement(homeProgressTrack,4);homeHero.Add(homeProgressTrack);
@@ -927,11 +928,11 @@ namespace Brickora
             homeActions=new VisualElement();homeActions.style.flexShrink=0;homeActions.style.justifyContent=Justify.Center;homeWideRow.Add(homeActions);
             homePlay=HomeButton("Play",EnterBuild,true);homePlay.style.height=66;homePlay.style.minHeight=66;homePlay.style.marginBottom=14;homePlay.style.fontSize=25;homeActions.Add(homePlay);
             var nav=HudRow();nav.style.height=66;nav.style.flexShrink=0;homeActions.Add(nav);
-            var levelsButton=HomeButton("Levels",()=>OpenLibrary(false));levelsButton.style.flexGrow=1;levelsButton.style.flexBasis=0;levelsButton.style.minWidth=0;levelsButton.style.marginRight=5;nav.Add(levelsButton);
-            var collectionButton=HomeButton("Collection",()=>OpenLibrary(true));collectionButton.style.flexGrow=1;collectionButton.style.flexBasis=0;collectionButton.style.minWidth=0;collectionButton.style.marginLeft=5;nav.Add(collectionButton);
+            var levelsButton=HomeButton("Levels",()=>OpenLibrary(false));levelsButton.style.flexGrow=1;levelsButton.style.flexBasis=0;levelsButton.style.minWidth=0;levelsButton.style.marginRight=5;nav.Add(levelsButton);DecorateHomeTile(levelsButton,"Levels",new Color(.20f,.61f,.93f));
+            var collectionButton=HomeButton("Collection",()=>OpenLibrary(true));collectionButton.style.flexGrow=1;collectionButton.style.flexBasis=0;collectionButton.style.minWidth=0;collectionButton.style.marginLeft=5;nav.Add(collectionButton);DecorateHomeTile(collectionButton,"Collection",new Color(.89f,.56f,.14f));
             var extras=HudRow();extras.style.height=58;extras.style.flexShrink=0;homeActions.Add(extras);
-            var settings=HomeButton("Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;});settings.style.flexGrow=1;settings.style.flexBasis=0;settings.style.minWidth=0;settings.style.marginRight=5;extras.Add(settings);
-            var help=HomeButton("How to play",()=>helpOpen=true);help.style.flexGrow=1;help.style.flexBasis=0;help.style.minWidth=0;help.style.marginLeft=5;extras.Add(help);
+            var settings=HomeButton("Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;});settings.style.flexGrow=1;settings.style.flexBasis=0;settings.style.minWidth=0;settings.style.marginRight=5;extras.Add(settings);DecorateHomeTile(settings,"Settings",new Color(.29f,.46f,.74f),true);
+            var help=HomeButton("How to play",()=>helpOpen=true);help.style.flexGrow=1;help.style.flexBasis=0;help.style.minWidth=0;help.style.marginLeft=5;extras.Add(help);DecorateHomeTile(help,"How to play",new Color(.48f,.36f,.81f),true);
             foreach(var utility in extras.Children()){utility.style.height=46;utility.style.minHeight=46;utility.style.backgroundColor=new Color(.17f,.31f,.56f);utility.style.borderBottomWidth=3;utility.style.fontSize=14;}
             homeCollection=HomeLabel("",13,new Color(.85f,.93f,1f));homeCollection.style.height=24;homeActions.Add(homeCollection);
         }
@@ -966,12 +967,23 @@ namespace Brickora
                 case "Hint":Arc(24,28,10,0,360);Line(20,18,20,12);Line(28,18,28,12);Line(20,12,28,12);Line(22,7,26,7);break;
                 case "Settings":Arc(24,24,10,0,360);Arc(24,24,4,0,360);for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Line(24+10*Mathf.Cos(a),24+10*Mathf.Sin(a),24+16*Mathf.Cos(a),24+16*Mathf.Sin(a));}break;
                 case "Reset view":Line(9,17,9,9);Line(9,9,17,9);Line(31,9,39,9);Line(39,9,39,17);Line(39,31,39,39);Line(39,39,31,39);Line(17,39,9,39);Line(9,39,9,31);Arc(24,24,6,0,360);break;
+                case "Levels":for(int x=0;x<2;x++)for(int y=0;y<2;y++){float a=9+x*18,b=9+y*18;Line(a,b,a+12,b);Line(a+12,b,a+12,b+12);Line(a+12,b+12,a,b+12);Line(a,b+12,a,b);}break;
+                case "Collection":Line(7,26,24,36);Line(24,36,41,26);Line(41,26,24,16);Line(24,16,7,26);Line(7,26,7,12);Line(7,12,24,3);Line(24,3,41,12);Line(41,12,41,26);Line(24,16,24,3);break;
+                case "How to play":Arc(24,31,8,0,180);Line(32,31,32,26);Line(32,26,24,19);Line(24,19,24,14);Line(24,7,24,8);break;
+                case "Play":Line(16,8,37,24);Line(37,24,16,40);Line(16,40,16,8);break;
                 case "−":Line(12,24,36,24);break;
                 case "+":Line(12,24,36,24);Line(24,12,24,36);break;
                 default:Line(12,24,36,24);break;
             }
-            for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=100;var p=new Vector2(x+.5f,y+.5f);foreach(var l in lines)d=Mathf.Min(d,Distance(p,l.a,l.b));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(2.2f-d)));}
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=100;var p=new Vector2(x+.5f,y+.5f);foreach(var l in lines)d=Mathf.Min(d,Distance(p,l.a,l.b));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(2.9f-d)));}
             tex.SetPixels32(pixels);tex.Apply(false,true);controlIcons[name]=tex;return tex;
+        }
+        void DecorateHomeTile(UnityEngine.UIElements.Button button,string label,Color accent,bool compact=false)
+        {
+            button.text="";button.tooltip=label;button.style.flexDirection=FlexDirection.Row;button.style.justifyContent=Justify.Center;
+            var badge=new VisualElement();badge.style.width=compact?26:34;badge.style.height=compact?26:34;badge.style.flexShrink=0;badge.style.marginRight=7;badge.style.backgroundColor=accent;RoundElement(badge,10);MoldedSurface(badge);badge.pickingMode=PickingMode.Ignore;
+            var icon=new UnityEngine.UIElements.Image{image=ControlIcon(label),scaleMode=ScaleMode.ScaleToFit};icon.style.flexGrow=1;icon.style.marginLeft=4;icon.style.marginRight=4;icon.style.marginTop=4;icon.style.marginBottom=4;icon.pickingMode=PickingMode.Ignore;badge.Add(icon);button.Add(badge);
+            var caption=HomeLabel(label,compact?13:16,Color.white,true);caption.style.flexShrink=1;caption.style.minWidth=0;button.Add(caption);
         }
         void AddControlIcon(UnityEngine.UIElements.Button button,string label,bool main)
         {
