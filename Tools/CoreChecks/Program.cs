@@ -201,3 +201,20 @@ Check(!SpatialConnectivity.TryBuild(new IReadOnlyList<SpatialConnector>[]{new[]{
 Check(SpatialConnectivity.TryBuild(new[]{chainA,chainC},out var separate3)&&!separate3.IsConnected&&separate3.ComponentCount==2&&!separate3.IsOccupied(0,0),"disconnected components tracked");
 Check(SpatialConnectivity.TryBuild(Array.Empty<IReadOnlyList<SpatialConnector>>(),out var emptyGraph3)&&emptyGraph3.IsConnected&&emptyGraph3.ComponentCount==0,"empty model legal");
 Check(SpatialConnectivity.CanDetach(new[]{chainA},0),"last part can detach");
+
+SpatialPart UnitSpatial(int id,long x) => new SpatialPart(id,
+    new[]{new SpatialBounds(new SpatialPoint(x,0,0),new SpatialPoint(x+1,1,1))},
+    new[]{new SpatialConnector(new SpatialPoint(x,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket),
+          new SpatialConnector(new SpatialPoint(x+1,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud)});
+var spatialModel=new SpatialAssembly();
+var unitA=UnitSpatial(1,-20);var unitB=UnitSpatial(2,-19);var unitC=UnitSpatial(3,-18);
+Check(spatialModel.Place(unitA)&&spatialModel.Place(unitB)&&spatialModel.Place(unitC),"boardless chain placement");
+var spatialBefore=spatialModel.Parts;var graphBefore=spatialModel.Graph;
+Check(!spatialModel.Place(UnitSpatial(4,-19))&&!spatialModel.Place(UnitSpatial(4,20))&&!spatialModel.Place(UnitSpatial(1,-17)),"collision disconnected and duplicate placements rejected");
+Check(!spatialModel.Remove(2)&&!spatialModel.Move(2,UnitSpatial(2,-21)),"bridge edits rejected");
+Check(!spatialModel.Move(3,UnitSpatial(4,-21))&&ReferenceEquals(spatialBefore,spatialModel.Parts)&&ReferenceEquals(graphBefore,spatialModel.Graph),"rejected edits leave model and graph unchanged");
+Check(spatialModel.CanMove(3,UnitSpatial(3,-21))&&spatialModel.Move(3,UnitSpatial(3,-21))&&spatialModel.Graph.IsConnected,"atomic relocation to opposite side");
+Check(spatialModel.Remove(3)&&spatialModel.Parts.Count==2,"endpoint removal");
+Check(spatialModel.TryRestore(new[]{unitC,unitA,unitB})&&spatialModel.Graph.Joints.Count==2,"restore independent of insertion order");
+Check(!spatialModel.TryRestore(new[]{unitA,unitC})&&spatialModel.Parts.Count==3,"invalid restore atomic");
+Check(spatialModel.TryRestore(Array.Empty<SpatialPart>())&&spatialModel.Parts.Count==0,"empty spatial restore");
