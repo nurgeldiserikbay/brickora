@@ -144,3 +144,21 @@ var overflowStud=new SpatialConnector(new SpatialPoint(long.MaxValue,0,0),Connec
 var overflowSocket=new SpatialConnector(new SpatialPoint(-1,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket);
 Check(!SpatialConnections.SnapTranslations(new[]{overflowStud},new[]{overflowSocket}).Any(),"overflow snap rejected");
 Check(!new SpatialConnector(origin3,(ConnectorFace)99,ConnectorKind.Stud).Compatible(overflowSocket),"invalid connector face rejected");
+
+var rotations3=SpatialOrientation.All;
+var asymmetric3=new SpatialPoint(2,3,5);
+Check(rotations3.Count==24&&rotations3.Select(o=>o.Transform(asymmetric3)).Distinct().Count()==24,"24 unique proper rotations");
+Check(rotations3[0].Transform(asymmetric3).Equals(asymmetric3)&&SpatialOrientation.Identity.Transform(asymmetric3).Equals(asymmetric3),"identity orientation");
+foreach(var o in rotations3){
+    var u=o.Transform(new SpatialPoint(1,0,0));
+    var v=o.Transform(new SpatialPoint(0,1,0));
+    var w=o.Transform(new SpatialPoint(0,0,1));
+    Check(new SpatialPoint(u.Y*v.Z-u.Z*v.Y,u.Z*v.X-u.X*v.Z,u.X*v.Y-u.Y*v.X).Equals(w),"right handed orientation");
+    Check(o.Inverse().Transform(o.Transform(asymmetric3)).Equals(asymmetric3),"inverse rotation round trip");
+    for(int face=0;face<6;face++){
+        var connector=new SpatialConnector(asymmetric3,(ConnectorFace)face,ConnectorKind.Stud);
+        var rotated=o.Transform(connector);
+        Check(rotated.Position.Equals(o.Transform(asymmetric3))&&rotated.Kind==connector.Kind&&rotated.Face==o.Transform(connector.Face),"connector rotation");
+        Check(((int)o.Transform((ConnectorFace)(face^1))^1)==(int)rotated.Face,"opposite faces preserved");
+    }
+}
