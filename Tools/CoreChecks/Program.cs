@@ -108,7 +108,9 @@ LevelDraftChecks.Run();
 var moveGame=new Assembly(Levels.All[0]);
 foreach(var brick in Levels.All[0].Target) Check(moveGame.Place(brick),"move fixture");
 var beforeMove=moveGame.Bricks.ToArray();
-var moved=new Brick(beforeMove[2].Part,3,6,3);
+// All four top studs are rotationally equivalent in Tiny Tower. Move to ground
+// to exercise an actually non-equivalent placement.
+var moved=new Brick(beforeMove[2].Part,4,0,4);
 Check(!moveGame.CanMove(0,new Brick(beforeMove[0].Part,0,0,0)),"blocked move rejected");
 Check(!moveGame.Move(2,new Brick(beforeMove[2].Part,3,9,3)),"unsupported move rejected");
 Check(moveGame.Bricks.SequenceEqual(beforeMove)&&moveGame.Complete,"failed move preserves state");
