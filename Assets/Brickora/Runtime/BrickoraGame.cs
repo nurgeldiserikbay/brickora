@@ -106,7 +106,28 @@ namespace Brickora
         UIDocument homeDocument;
         readonly Dictionary<string,Texture2D> controlIcons=new Dictionary<string,Texture2D>();
         PanelSettings homePanel;
-        Texture2D homeBackdrop;
+        Texture2D homeBackdrop,plasticShade,cardShade;
+        Texture2D PlasticShade(bool card)
+        {
+            var cached=card?cardShade:plasticShade;if(cached!=null)return cached;
+            const int n=64;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){name=card?"Brickora satin card":"Brickora molded button",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var data=new Color32[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float v=y/(float)(n-1),u=x/(float)(n-1);
+                float light=Mathf.Clamp01(.18f+.78f*v+.12f*Mathf.Sin(Mathf.PI*u));
+                float shade=card?Mathf.Lerp(.72f,1f,light):Mathf.Lerp(.54f,1f,light);
+                float rim=Mathf.Min(x,n-1-x);shade*=Mathf.Lerp(.82f,1f,Mathf.Clamp01(rim/5f));
+                if(y>=n-3&&y<n-1)shade=1;
+                // Alpha is the strength of a neutral black/white overlay over the live state color.
+                float highlight=v>.78f?(v-.78f)*.32f:0;
+                data[y*n+x]=highlight>0?new Color(1,1,1,highlight):new Color(0,0,0,(1-shade)*.78f);
+            }
+            t.SetPixels32(data);t.Apply(false,true);if(card)cardShade=t;else plasticShade=t;return t;
+        }
+        void MoldedSurface(VisualElement e,bool card=false)
+        {
+            e.style.backgroundImage=new UnityEngine.UIElements.StyleBackground(PlasticShade(card));
+            e.style.unityBackgroundImageTintColor=Color.white;
+        }
         VisualElement homeWideRow,homeActions,homeProgressTrack,homeProgressBar,goalFooterContent,goalHeaderContent;
         Label homeLevelTag;
         VisualElement homeSafe, homeContent, homeHero, buildHud, hudHeader, hudFooter, hudProgressFill, hudTools, hudScene;
@@ -855,8 +876,8 @@ namespace Brickora
             b.style.backgroundColor=main?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
             b.style.borderBottomWidth=5;b.style.borderBottomColor=main?new Color(.18f,.53f,.20f):new Color(.07f,.12f,.19f);
             b.style.borderTopWidth=1;b.style.borderTopColor=new Color(1,1,1,.28f);
-            b.style.borderLeftWidth=0;b.style.borderRightWidth=0;RoundElement(b,15);
-            b.RegisterCallback<PointerDownEvent>(_=>{if(!reducedMotion)b.style.scale=new UnityEngine.UIElements.Scale(new Vector3(.97f,.97f,1));});
+            b.style.borderLeftWidth=1;b.style.borderRightWidth=1;b.style.borderLeftColor=new Color(1,1,1,.13f);b.style.borderRightColor=new Color(0,0,0,.19f);RoundElement(b,16);MoldedSurface(b);
+            b.RegisterCallback<PointerDownEvent>(_=>{if(!reducedMotion)b.style.scale=new UnityEngine.UIElements.Scale(new Vector3(.95f,.94f,1));});
             b.RegisterCallback<PointerUpEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
             b.RegisterCallback<PointerLeaveEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
             b.RegisterCallback<PointerCaptureOutEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
@@ -888,19 +909,21 @@ namespace Brickora
             homeBackdrop=CreateHomeBackdrop();
             var background=new UnityEngine.UIElements.Image{image=homeBackdrop,scaleMode=ScaleMode.StretchToFill};background.pickingMode=PickingMode.Ignore;background.style.position=Position.Absolute;background.style.left=0;background.style.right=0;background.style.top=0;background.style.bottom=0;homeSafe.Add(background);
             homeContent=new VisualElement();homeContent.style.flexShrink=0;homeSafe.Add(homeContent);
-            var brand=HomeLabel("BRICKORA",44,Color.white,true);brand.style.height=58;brand.style.flexShrink=0;homeContent.Add(brand);
+            var brandBlock=new VisualElement();brandBlock.style.height=58;brandBlock.style.flexShrink=0;homeContent.Add(brandBlock);
+            var brandShadow=HomeLabel("BRICKORA",44,new Color(.06f,.13f,.30f),true);brandShadow.style.position=Position.Absolute;brandShadow.style.left=0;brandShadow.style.right=0;brandShadow.style.top=4;brandShadow.style.height=54;brandBlock.Add(brandShadow);
+            var brand=HomeLabel("BRICKORA",44,new Color(1f,.96f,.78f),true);brand.style.position=Position.Absolute;brand.style.left=0;brand.style.right=0;brand.style.top=0;brand.style.height=54;brandBlock.Add(brand);
             var tagline=HomeLabel("Build something wonderful",15,new Color(.84f,.92f,1f));tagline.style.height=26;tagline.style.flexShrink=0;homeContent.Add(tagline);
             homeWideRow=new VisualElement();homeWideRow.style.marginTop=14;homeWideRow.style.alignItems=Align.Stretch;homeContent.Add(homeWideRow);
             homeHero=new VisualElement();homeHero.style.flexShrink=0;homeHero.style.backgroundColor=new Color(.23f,.40f,.69f);
             homeHero.style.borderBottomWidth=6;homeHero.style.borderBottomColor=new Color(.10f,.23f,.47f);
-            homeHero.style.borderTopWidth=2;homeHero.style.borderTopColor=new Color(.47f,.64f,.92f);RoundElement(homeHero,24);
+            homeHero.style.borderTopWidth=2;homeHero.style.borderTopColor=new Color(.47f,.64f,.92f);RoundElement(homeHero,24);MoldedSurface(homeHero,true);
             homeHero.style.paddingLeft=14;homeHero.style.paddingRight=14;homeHero.style.paddingTop=10;homeHero.style.paddingBottom=12;homeWideRow.Add(homeHero);
             homeLevelTag=HomeLabel("",13,new Color(.86f,.95f,1f),true);homeLevelTag.style.height=25;homeLevelTag.style.flexShrink=0;homeHero.Add(homeLevelTag);
             homeImage=new UnityEngine.UIElements.Image();homeImage.scaleMode=ScaleMode.ScaleToFit;homeImage.style.flexGrow=1;homeImage.style.minHeight=60;homeImage.pickingMode=PickingMode.Ignore;homeHero.Add(homeImage);
             homeModelName=HomeLabel("",22,Color.white,true);homeModelName.style.height=32;homeModelName.style.flexShrink=0;homeHero.Add(homeModelName);
             homeProgress=HomeLabel("",12,new Color(.87f,.94f,1f));homeProgress.style.height=20;homeProgress.style.flexShrink=0;homeHero.Add(homeProgress);
             homeProgressTrack=new VisualElement();homeProgressTrack.style.height=7;homeProgressTrack.style.flexShrink=0;homeProgressTrack.style.marginTop=5;homeProgressTrack.style.marginLeft=16;homeProgressTrack.style.marginRight=16;homeProgressTrack.style.backgroundColor=new Color(.11f,.25f,.48f);RoundElement(homeProgressTrack,4);homeHero.Add(homeProgressTrack);
-            homeProgressBar=new VisualElement();homeProgressBar.style.height=7;homeProgressBar.style.backgroundColor=new Color(.67f,.95f,.32f);RoundElement(homeProgressBar,4);homeProgressTrack.Add(homeProgressBar);
+            homeProgressBar=new VisualElement();homeProgressBar.style.height=7;homeProgressBar.style.backgroundColor=new Color(.67f,.95f,.32f);MoldedSurface(homeProgressBar);RoundElement(homeProgressBar,4);homeProgressTrack.Add(homeProgressBar);
             homeActions=new VisualElement();homeActions.style.flexShrink=0;homeActions.style.justifyContent=Justify.Center;homeWideRow.Add(homeActions);
             homePlay=HomeButton("Play",EnterBuild,true);homePlay.style.height=66;homePlay.style.minHeight=66;homePlay.style.marginBottom=14;homePlay.style.fontSize=25;homeActions.Add(homePlay);
             var nav=HudRow();nav.style.height=66;nav.style.flexShrink=0;homeActions.Add(nav);
@@ -986,7 +1009,7 @@ namespace Brickora
             hudName=HomeLabel("",17,Color.white,true);hudName.style.height=26;names.Add(hudName);
             HudButton(top,"Peek",()=>OpenGoal(false),true,84);
             var progress=new VisualElement();progress.style.height=5;progress.style.marginLeft=16;progress.style.marginRight=16;progress.style.backgroundColor=new Color(.23f,.30f,.38f);RoundElement(progress,3);hudHeader.Add(progress);
-            hudProgressFill=new VisualElement();hudProgressFill.style.height=5;hudProgressFill.style.backgroundColor=new Color(.36f,.85f,.65f);RoundElement(hudProgressFill,3);progress.Add(hudProgressFill);
+            hudProgressFill=new VisualElement();hudProgressFill.style.height=5;hudProgressFill.style.backgroundColor=new Color(.67f,.95f,.32f);MoldedSurface(hudProgressFill);RoundElement(hudProgressFill,3);progress.Add(hudProgressFill);
             hudCount=HomeLabel("",12,Color.white);hudCount.style.height=20;hudHeader.Add(hudCount);
             hudScene=new VisualElement();buildHud.Add(hudScene);
             hudScene.RegisterCallback<PointerDownEvent>(e=>{
@@ -1229,9 +1252,9 @@ namespace Brickora
                 var card=HomeButton("",()=>{if(collectionOnly)EnterCollectionPreview(index);else{LoadLevel(index);EnterBuild();}});
                 card.style.width=cardWidth;card.style.height=cardHeight;card.style.minHeight=cardHeight;card.style.marginLeft=4;card.style.marginRight=4;card.style.marginBottom=10;
                 card.style.paddingLeft=6;card.style.paddingRight=6;card.style.paddingTop=5;card.style.paddingBottom=6;
-                card.SetEnabled(open);card.style.alignItems=Align.Stretch;card.style.justifyContent=Justify.FlexStart;card.style.backgroundColor=done?new Color(.24f,.42f,.61f):open?new Color(.25f,.43f,.73f):new Color(.17f,.28f,.48f);card.style.borderTopWidth=2;card.style.borderTopColor=done?new Color(.67f,.95f,.32f):open?new Color(.52f,.70f,.96f):new Color(.26f,.39f,.59f);card.style.borderBottomWidth=5;RoundElement(card,20);
+                card.SetEnabled(open);card.style.alignItems=Align.Stretch;card.style.justifyContent=Justify.FlexStart;card.style.backgroundColor=done?new Color(.24f,.42f,.61f):open?new Color(.25f,.43f,.73f):new Color(.17f,.28f,.48f);card.style.borderTopWidth=2;card.style.borderTopColor=done?new Color(.67f,.95f,.32f):open?new Color(.52f,.70f,.96f):new Color(.26f,.39f,.59f);card.style.borderBottomWidth=5;RoundElement(card,20);MoldedSurface(card,true);
                 var status=HomeLabel(done?"COLLECTED":open?$"LEVEL {i+1}":$"LEVEL {i+1} · LOCKED",11,done?new Color(.79f,1f,.47f):new Color(.84f,.92f,1f),true);status.style.height=25;status.style.flexShrink=0;card.Add(status);
-                var stage=new VisualElement();stage.style.flexGrow=1;stage.style.flexBasis=0;stage.style.minHeight=60;stage.style.marginLeft=4;stage.style.marginRight=4;stage.style.backgroundColor=open?new Color(.18f,.32f,.56f):new Color(.13f,.23f,.41f);RoundElement(stage,12);stage.pickingMode=PickingMode.Ignore;card.Add(stage);
+                var stage=new VisualElement();stage.style.flexGrow=1;stage.style.flexBasis=0;stage.style.minHeight=60;stage.style.marginLeft=4;stage.style.marginRight=4;stage.style.backgroundColor=open?new Color(.18f,.32f,.56f):new Color(.13f,.23f,.41f);RoundElement(stage,12);MoldedSurface(stage,true);stage.pickingMode=PickingMode.Ignore;card.Add(stage);
                 var art=new UnityEngine.UIElements.Image();art.scaleMode=ScaleMode.ScaleToFit;art.style.flexGrow=1;art.style.minHeight=0;art.pickingMode=PickingMode.Ignore;stage.Add(art);
                 var placeholder=HomeLabel(open?"Loading creation…":"Coming next",12,new Color(.75f,.84f,.91f));placeholder.style.position=Position.Absolute;placeholder.style.left=0;placeholder.style.right=0;placeholder.style.top=0;placeholder.style.bottom=0;stage.Add(placeholder);
                 var name=HomeLabel(levels[i].Name,15,Color.white,true);name.style.height=36;name.style.flexShrink=0;name.style.whiteSpace=WhiteSpace.Normal;card.Add(name);
@@ -1297,7 +1320,7 @@ namespace Brickora
         }
         VisualElement SettingCard(VisualElement parent,string heading,string detail)
         {
-            var card=new VisualElement();card.style.flexShrink=0;card.style.backgroundColor=new Color(.23f,.39f,.66f);RoundElement(card,18);
+            var card=new VisualElement();card.style.flexShrink=0;card.style.backgroundColor=new Color(.23f,.39f,.66f);RoundElement(card,18);MoldedSurface(card,true);
             card.style.borderBottomWidth=4;card.style.borderBottomColor=new Color(.06f,.11f,.18f);
             card.style.paddingLeft=14;card.style.paddingRight=12;card.style.paddingTop=10;card.style.paddingBottom=10;card.style.marginBottom=12;
             var label=HomeLabel(heading,17,Color.white,true);label.style.unityTextAlign=TextAnchor.MiddleLeft;label.style.minHeight=24;card.Add(label);
@@ -1680,6 +1703,7 @@ namespace Brickora
             if(homeDocument!=null){homeDocument.gameObject.SetActive(false);Destroy(homeDocument.gameObject);}
             if(homePanel!=null)Destroy(homePanel);
             if(homeBackdrop!=null)Destroy(homeBackdrop);
+            if(plasticShade!=null)Destroy(plasticShade);if(cardShade!=null)Destroy(cardShade);
             foreach(var icon in controlIcons.Values)if(icon!=null)Destroy(icon);
             controlIcons.Clear();
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
