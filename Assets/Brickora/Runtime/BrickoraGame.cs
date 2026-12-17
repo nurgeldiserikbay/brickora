@@ -106,7 +106,7 @@ namespace Brickora
         UIDocument homeDocument;
         readonly Dictionary<string,Texture2D> controlIcons=new Dictionary<string,Texture2D>();
         PanelSettings homePanel;
-        Texture2D homeBackdrop,plasticShade,cardShade;
+        Texture2D homeBackdrop,plasticShade,cardShade,connectionDot,connectionSelected;
         Texture2D PlasticShade(bool card)
         {
             var cached=card?cardShade:plasticShade;if(cached!=null)return cached;
@@ -774,13 +774,39 @@ namespace Brickora
             if(Btn(new Rect(12+unit*2,h-98,unit-4,42),"Layer +",referenceLayer<maxReferenceLayer))StepReferenceLayer(1);
             if(Btn(new Rect(12,h-50,w-24,44),levelIntro?"Start building":"Back to build",true,primary))CloseGoal();
         }
+        static Texture2D CreateConnectionArt(bool selected)
+        {
+            const int n=48;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){name=selected?"Selected connection":"Available connection",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float dx=x+.5f-n*.5f,dy=y+.5f-n*.5f,d=Mathf.Sqrt(dx*dx+dy*dy);
+                float alpha=Mathf.Clamp01(20.5f-d);
+                Color c;
+                if(selected)c=d>16?new Color(.13f,.42f,.16f):d>13?new Color(.91f,1f,.72f):Color.Lerp(new Color(.30f,.75f,.19f),new Color(.73f,.98f,.42f),y/(float)n);
+                else c=d>16?new Color(.08f,.24f,.43f):d>12?new Color(.85f,.96f,1f):new Color(.24f,.69f,.97f);
+                c.a=alpha;pixels[y*n+x]=c;
+            }
+            t.SetPixels32(pixels);t.Apply(false,true);return t;
+        }
         void DrawBuildMarkers()
         {
-            if(!completed&&!removeMode&&Event.current.type==EventType.Repaint)foreach(var candidate in visibleMarkers){
-                bool chosen=preview.HasValue&&preview.Value.Equals(candidate.brick);
-                if(!chosen)GUI.color=new Color(1,1,1,preview.HasValue?.12f:.55f);
-                var p=candidate.point;float size=chosen?22:8;
-                GUI.Label(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),chosen?"✓":"",marker);GUI.color=Color.white;
+            if(completed||removeMode||Event.current.type!=EventType.Repaint)return;
+            if(connectionDot==null)connectionDot=CreateConnectionArt(false);
+            if(connectionSelected==null)connectionSelected=CreateConnectionArt(true);
+            // Available connections stay small; selected placement is drawn last to remain visible.
+            foreach(var candidate in visibleMarkers){
+                if(preview.HasValue&&preview.Value.Equals(candidate.brick))continue;
+                var p=candidate.point;float size=preview.HasValue?9:13;
+                GUI.color=new Color(1,1,1,preview.HasValue?.25f:.88f);
+                GUI.DrawTexture(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),connectionDot);
+            }
+            GUI.color=Color.white;
+            if(preview.HasValue){
+                var p=Project(preview.Value);
+                if(buildRect.Contains(p)&&!BuildControls().Contains(p)&&VisibleCandidate(preview.Value)){
+                    const float size=28;
+                    GUI.DrawTexture(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),connectionSelected);
+                }
             }
 
         }
@@ -1013,7 +1039,7 @@ namespace Brickora
             buildHud=new VisualElement();buildHud.pickingMode=PickingMode.Ignore;buildHud.style.position=Position.Absolute;
             homeDocument.rootVisualElement.Add(buildHud);
             var dark=new Color(.12f,.20f,.38f);
-            hudHeader=new VisualElement();hudHeader.style.backgroundColor=dark;buildHud.Add(hudHeader);
+            hudHeader=new VisualElement();hudHeader.style.backgroundColor=dark;MoldedSurface(hudHeader,true);buildHud.Add(hudHeader);
             var top=HudRow();top.style.height=48;top.style.flexShrink=0;top.style.alignItems=Align.Center;top.style.paddingLeft=12;top.style.paddingRight=8;hudHeader.Add(top);
             HudButton(top,"Home",()=>{CancelAllPointers();homeOpen=true;},false,70);
             var names=new VisualElement();names.style.flexGrow=1;names.style.flexBasis=0;top.Add(names);
@@ -1061,8 +1087,8 @@ namespace Brickora
                     b.style.paddingLeft=0;b.style.paddingRight=0;b.style.height=44;b.style.minHeight=44;
                 }
             }
-            hudFooter=new VisualElement();hudFooter.style.backgroundColor=dark;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;buildHud.Add(hudFooter);
-            hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=24;hudInstruction.style.flexShrink=0;hudFooter.Add(hudInstruction);
+            hudFooter=new VisualElement();hudFooter.style.backgroundColor=new Color(.17f,.31f,.55f);MoldedSurface(hudFooter,true);hudFooter.style.borderTopWidth=1;hudFooter.style.borderTopColor=new Color(.40f,.58f,.84f);hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;buildHud.Add(hudFooter);
+            hudInstruction=HomeLabel("",13,Color.white);hudInstruction.style.height=24;hudInstruction.style.flexShrink=0;hudInstruction.style.unityFontStyleAndWeight=FontStyle.Bold;hudFooter.Add(hudInstruction);
             hudTray=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Horizontal);
             hudTray.style.height=64;hudTray.style.flexShrink=0;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;
             hudTray.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
@@ -1139,7 +1165,8 @@ namespace Brickora
                 HudPosition(hudTools,12,84,216,44);float footerHeight=completed?166:178;HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
                 hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudCount.text=$"{game.Bricks.Count} / {game.Puzzle.Target.Count}";
                 hudProgressFill.style.width=UnityEngine.UIElements.Length.Percent(100f*game.Bricks.Count/game.Puzzle.Target.Count);
-                hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Confirm to restart":removeIndex>=0?"Confirm removal":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":message;
+                hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Restart? again to clear this level":removeIndex>=0?"Return selected brick to tray?":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":game.Remaining(selected)>0&&candidates.Length==0?"Rotate or choose another brick":message;
+                hudInstruction.style.color=preview.HasValue?new Color(.82f,1f,.59f):removeMode||restartConfirm?new Color(1f,.82f,.62f):Color.white;
                 hudHint.SetEnabled(!completed);
                 hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;hudCompletion.style.width=Mathf.Min(w-24,440);hudTools.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
@@ -1169,7 +1196,7 @@ namespace Brickora
             goalHud=new VisualElement();goalHud.pickingMode=PickingMode.Ignore;goalHud.style.position=Position.Absolute;
             homeDocument.rootVisualElement.Add(goalHud);
             var dark=new Color(.12f,.20f,.38f);
-            goalHeader=new VisualElement();goalHeader.style.backgroundColor=dark;goalHeader.style.alignItems=Align.Center;goalHud.Add(goalHeader);
+            goalHeader=new VisualElement();goalHeader.style.backgroundColor=dark;MoldedSurface(goalHeader,true);goalHeader.style.alignItems=Align.Center;goalHud.Add(goalHeader);
             goalHeaderContent=new VisualElement();goalHeaderContent.style.flexShrink=0;goalHeader.Add(goalHeaderContent);
             goalSubtitle=HomeLabel("",13,new Color(.75f,.84f,.91f));goalSubtitle.style.height=30;goalHeaderContent.Add(goalSubtitle);
             goalTitle=HomeLabel("",27,Color.white,true);goalTitle.style.height=44;goalHeaderContent.Add(goalTitle);
@@ -1188,7 +1215,7 @@ namespace Brickora
             goalScene.RegisterCallback<PointerCaptureOutEvent>(_=>{goalPointer=-1;dragging=false;});
             goalScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelGoalPointer());
             goalScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{goalOrbit=false;zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
-            goalFooter=new VisualElement();goalFooter.style.backgroundColor=dark;goalFooter.style.alignItems=Align.Center;goalHud.Add(goalFooter);
+            goalFooter=new VisualElement();goalFooter.style.backgroundColor=new Color(.17f,.31f,.55f);MoldedSurface(goalFooter,true);goalFooter.style.alignItems=Align.Center;goalHud.Add(goalFooter);
             goalFooterContent=new VisualElement();goalFooterContent.style.flexShrink=0;goalFooterContent.style.paddingLeft=8;goalFooterContent.style.paddingRight=8;goalFooter.Add(goalFooterContent);
             goalLayers=HomeLabel("",12,new Color(.75f,.84f,.91f));goalLayers.style.height=22;goalFooterContent.Add(goalLayers);
             var row=HudRow();row.style.height=44;row.style.flexShrink=0;goalFooterContent.Add(row);
@@ -1716,6 +1743,7 @@ namespace Brickora
             if(homePanel!=null)Destroy(homePanel);
             if(homeBackdrop!=null)Destroy(homeBackdrop);
             if(plasticShade!=null)Destroy(plasticShade);if(cardShade!=null)Destroy(cardShade);
+            if(connectionDot!=null)Destroy(connectionDot);if(connectionSelected!=null)Destroy(connectionSelected);
             foreach(var icon in controlIcons.Values)if(icon!=null)Destroy(icon);
             controlIcons.Clear();
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
