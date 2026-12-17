@@ -21,7 +21,10 @@ namespace Brickora.Core
 
     public sealed class SpatialAssembly
     {
-        public const int MaxParts=216;
+        public const int MaxParts=216, HistoryLimit=256;
+        readonly List<SpatialPart[]> undo=new List<SpatialPart[]>(),redo=new List<SpatialPart[]>();
+        public bool CanUndo=>undo.Count!=0;
+        public bool CanRedo=>redo.Count!=0;
         SpatialPart[] parts=Array.Empty<SpatialPart>();
         IReadOnlyList<SpatialPart> view=Array.AsReadOnly(Array.Empty<SpatialPart>());
         SpatialConnectivity graph;
@@ -51,11 +54,30 @@ namespace Brickora.Core
             }
             return SpatialConnectivity.TryBuild(connectors,out result)&&result.IsConnected;
         }
+        void Apply(SpatialPart[] candidate,SpatialConnectivity next)
+        {
+            parts=candidate;view=Array.AsReadOnly(parts);graph=next;
+        }
+        static void Push(List<SpatialPart[]> stack,SpatialPart[] state)
+        {
+            if(stack.Count==HistoryLimit)stack.RemoveAt(0);
+            stack.Add(state);
+        }
         bool Commit(SpatialPart[] candidate)
         {
             if(!Validate(candidate,out var next))return false;
-            parts=candidate;view=Array.AsReadOnly(parts);graph=next;return true;
+            Push(undo,parts);redo.Clear();Apply(candidate,next);return true;
         }
+        bool Travel(List<SpatialPart[]> source,List<SpatialPart[]> destination)
+        {
+            if(source.Count==0)return false;
+            var target=source[source.Count-1];
+            if(!Validate(target,out var next))return false;
+            source.RemoveAt(source.Count-1);Push(destination,parts);Apply(target,next);return true;
+        }
+        public bool Undo()=>Travel(undo,redo);
+        public bool Redo()=>Travel(redo,undo);
+        public bool Reset()=>parts.Length!=0&&Commit(Array.Empty<SpatialPart>());
         int Find(int id)=>Array.FindIndex(parts,p=>p.Id==id);
         SpatialPart[] Added(SpatialPart part)
         {
@@ -77,12 +99,12 @@ namespace Brickora.Core
         public bool CanMove(int id,SpatialPart replacement)
         {
             int index=Find(id);
-            return index>=0&&replacement!=null&&replacement.Id==id&&Validate(Replaced(index,replacement),out _);
+            return index>=0&&replacement!=null&&replacement.Id==id&&!ReferenceEquals(parts[index],replacement)&&Validate(Replaced(index,replacement),out _);
         }
         public bool Move(int id,SpatialPart replacement)
         {
             int index=Find(id);
-            return index>=0&&replacement!=null&&replacement.Id==id&&Commit(Replaced(index,replacement));
+            return index>=0&&replacement!=null&&replacement.Id==id&&!ReferenceEquals(parts[index],replacement)&&Commit(Replaced(index,replacement));
         }
         public bool CanRemove(int id)
         {
@@ -101,7 +123,9 @@ namespace Brickora.Core
                 if(staged.Count==MaxParts)return false;
                 staged.Add(part);
             }
-            return Commit(staged.ToArray());
+            var candidate=staged.ToArray();
+            if(!Validate(candidate,out var next))return false;
+            Apply(candidate,next);undo.Clear();redo.Clear();return true;
         }
     }
 }
