@@ -62,15 +62,16 @@ namespace Brickora.Core
         readonly IReadOnlyList<Brick> view;
         // A placement/removal stores one brick and its original list index.
         // Only Reset needs a full snapshot. The two stacks share edit values.
-        enum EditKind : byte { Place, Remove, Reset }
+        enum EditKind : byte { Place, Remove, Reset, Move }
         readonly struct Edit
         {
             public readonly EditKind Kind;
             public readonly Brick Brick;
             public readonly int Index;
             public readonly Brick[] Snapshot;
-            public Edit(EditKind kind,Brick brick,int index,Brick[] snapshot=null)
-            {Kind=kind;Brick=brick;Index=index;Snapshot=snapshot;}
+            public readonly Brick Destination;
+            public Edit(EditKind kind,Brick brick,int index,Brick[] snapshot=null,Brick destination=default)
+            {Kind=kind;Brick=brick;Index=index;Snapshot=snapshot;Destination=destination;}
         }
         readonly List<Edit> undo = new List<Edit>(), redo = new List<Edit>();
         readonly Dictionary<Part,int> supply;
@@ -153,6 +154,21 @@ namespace Brickora.Core
             return LandingHeight(b)==b.Top;
         }
         public bool Remove(int i){if(!CanRemove(i))return false;Checkpoint(new Edit(EditKind.Remove,bricks[i],i));bricks.RemoveAt(i);Reindex();return true;}
+        // Evaluate a move without mutating stock, history or the live model.
+        public bool CanMove(int index, Brick destination)
+        {
+            if(!CanRemove(index)||!destination.Part.Equals(bricks[index].Part)||destination.Equals(bricks[index])||!InBounds(destination))return false;
+            int height=0;
+            for(int i=0;i<bricks.Count;i++)
+                if(i!=index&&destination.OverlapXZ(bricks[i]))height=Math.Max(height,bricks[i].Top);
+            return height==destination.Y;
+        }
+        public bool Move(int index, Brick destination)
+        {
+            if(!CanMove(index,destination))return false;
+            Checkpoint(new Edit(EditKind.Move,bricks[index],index,destination:destination));
+            bricks.RemoveAt(index);bricks.Add(destination);Reindex();return true;
+        }
         public void Reset(){if(bricks.Count==0)return;Checkpoint(new Edit(EditKind.Reset,default,0,bricks.ToArray()));bricks.Clear();Reindex();}
         public bool Undo()
         {
@@ -162,6 +178,7 @@ namespace Brickora.Core
                 case EditKind.Place:bricks.RemoveAt(edit.Index);break;
                 case EditKind.Remove:bricks.Insert(edit.Index,edit.Brick);break;
                 case EditKind.Reset:bricks.Clear();bricks.AddRange(edit.Snapshot);break;
+                case EditKind.Move:bricks.RemoveAt(bricks.Count-1);bricks.Insert(edit.Index,edit.Brick);break;
             }
             Reindex();Push(redo,edit);return true;
         }
@@ -173,6 +190,7 @@ namespace Brickora.Core
                 case EditKind.Place:bricks.Insert(edit.Index,edit.Brick);break;
                 case EditKind.Remove:bricks.RemoveAt(edit.Index);break;
                 case EditKind.Reset:bricks.Clear();break;
+                case EditKind.Move:bricks.RemoveAt(edit.Index);bricks.Add(edit.Destination);break;
             }
             Reindex();Push(undo,edit);return true;
         }
