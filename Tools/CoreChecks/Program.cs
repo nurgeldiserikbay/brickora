@@ -174,3 +174,14 @@ foreach(var o in SpatialOrientation.All){
     Check(transformed.Min.Equals(new SpatialPoint(corners.Min(p=>p.X),corners.Min(p=>p.Y),corners.Min(p=>p.Z)))&&transformed.Max.Equals(new SpatialPoint(corners.Max(p=>p.X),corners.Max(p=>p.Y),corners.Max(p=>p.Z))),"bounds match transformed corners");
     Check(transformed.Intersects(transformed),"rotated volume overlaps itself");
 }
+
+var sideVolume=new SpatialBounds(new SpatialPoint(2,0,0),new SpatialPoint(4,3,5));
+var seam=new SpatialPoint(2,1,1);
+var sideStud=new SpatialConnector(seam,ConnectorFace.PositiveX,ConnectorKind.Stud);
+var sideSocket=new SpatialConnector(seam,ConnectorFace.NegativeX,ConnectorKind.Socket);
+Check(SpatialPlacement.CanAttach(Array.Empty<SpatialBounds>(),new[]{sideVolume},Array.Empty<SpatialConnector>(),Array.Empty<SpatialConnector>()),"first part needs no platform");
+Check(SpatialPlacement.CanAttach(new[]{box3},new[]{sideVolume},new[]{sideStud},new[]{sideSocket}),"side attachment legal");
+Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{sideVolume},Array.Empty<SpatialConnector>(),new[]{sideSocket}),"no free connection rejected");
+Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{box3},new[]{sideStud},new[]{sideSocket}),"collision overrides mating connectors");
+Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{sideVolume},new[]{sideStud},Array.Empty<SpatialConnector>()),"disconnected part rejected");
+Check(!SpatialPlacement.CanAttach(Array.Empty<SpatialBounds>(),new[]{default(SpatialBounds)},Array.Empty<SpatialConnector>(),Array.Empty<SpatialConnector>()),"invalid first part rejected");
