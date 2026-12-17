@@ -103,3 +103,25 @@ CatalogProgressChecks.Run();
 SaveCompatibilityChecks.Run();
 
 LevelDraftChecks.Run();
+
+// Drag relocation is one command and preserves legal serialization order.
+var moveGame=new Assembly(Levels.All[0]);
+foreach(var brick in Levels.All[0].Target) Check(moveGame.Place(brick),"move fixture");
+var beforeMove=moveGame.Bricks.ToArray();
+var moved=new Brick(beforeMove[2].Part,3,6,3);
+Check(!moveGame.CanMove(0,new Brick(beforeMove[0].Part,0,0,0)),"blocked move rejected");
+Check(!moveGame.Move(2,new Brick(beforeMove[2].Part,3,9,3)),"unsupported move rejected");
+Check(moveGame.Bricks.SequenceEqual(beforeMove)&&moveGame.Complete,"failed move preserves state");
+Check(moveGame.CanMove(2,moved)&&moveGame.Move(2,moved),"valid move");
+Check(moveGame.Bricks.Last().Equals(moved)&&moveGame.Remaining(moved.Part)==0&&!moveGame.Complete,"move preserves inventory");
+Check(AssemblySave.TryDecode(AssemblySave.Encode(moveGame.Bricks),moveGame.Puzzle,out var movedSave)&&movedSave.SequenceEqual(moveGame.Bricks),"move save round trip");
+Check(moveGame.Undo()&&moveGame.Bricks.SequenceEqual(beforeMove)&&moveGame.Complete,"one undo restores move");
+Check(!moveGame.Move(2,beforeMove[2])&&moveGame.CanRedo,"no-op preserves redo");
+Check(moveGame.Redo()&&moveGame.Bricks.Last().Equals(moved),"redo restores move");
+var reorder=new Assembly(new Puzzle("Move order",new Brick(new Part(Shape.One,Ink.Blue),0,0,0),new Brick(new Part(Shape.One,Ink.Red),2,0,0)));
+foreach(var brick in reorder.Puzzle.Target) Check(reorder.Place(brick),"reorder fixture");
+var originalOrder=reorder.Bricks.ToArray();
+Check(reorder.Move(0,new Brick(originalOrder[0].Part,2,3,0)),"move earlier brick onto later brick");
+Check(AssemblySave.TryDecode(AssemblySave.Encode(reorder.Bricks),reorder.Puzzle,out _),"reordered move remains serializable");
+Check(reorder.Undo()&&reorder.Bricks.SequenceEqual(originalOrder),"undo restores original order");
+Check(reorder.Redo()&&reorder.Bricks[0].Equals(originalOrder[1]),"redo restores insertion order");
