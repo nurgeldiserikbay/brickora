@@ -579,16 +579,17 @@ namespace Brickora
             try{
                 if(Input.touchCount>=2&&sceneVisible){
                     var a=Input.GetTouch(0);var b=Input.GetTouch(1);float d=Vector2.Distance(a.position,b.position);
-                    if(!pinching){
+                    if(!pinching||previousPinch==0){
                         Vector2 p=TouchToUi(a.position),q=TouchToUi(b.position);
                         var activeRect=viewingGoal||collectionPreview?referenceRect:buildRect;
-                        pinchRejected=!(activeRect.Contains(p)&&activeRect.Contains(q))||(!viewingGoal&&!showcase&&(BuildControls().Contains(p)||BuildControls().Contains(q)));
+                        pinchRejected=(pinching&&pinchRejected)||!(activeRect.Contains(p)&&activeRect.Contains(q))||(!viewingGoal&&!showcase&&(BuildControls().Contains(p)||BuildControls().Contains(q)));
                         previousPinch=0;
                     }
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     if(!pinchRejected)goalOrbit=false;
                     previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();if(showcasePointer>=0)CancelShowcasePointer();
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
+                else if(pinching){previousPinch=0;}
             }catch(InvalidOperationException){}
         }
         void BackNavigation()
@@ -652,18 +653,12 @@ namespace Brickora
             if(e.type==EventType.ScrollWheel&&over){goalOrbit=false;zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.Use();}
             if(e.type==EventType.MouseDown&&over&&e.button==0){goalOrbit=false;restartConfirm=false;dragging=true;moved=false;startPointer=lastPointer=e.mousePosition;e.Use();}
             if(e.type==EventType.MouseDrag&&dragging){var d=e.mousePosition-lastPointer;lastPointer=e.mousePosition;
-                if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
+                if(Vector2.Distance(e.mousePosition,startPointer)>9)moved=true;
                 if(moved){autoOrbit=false;if(showcase){yaw+=showcaseYaw;showcaseYaw=0;}yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}e.Use();}
             if(e.type==EventType.MouseUp&&dragging){dragging=false;
-                if(Vector2.Distance(e.mousePosition,startPointer)>5)moved=true;
-                if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!BuildControls().Contains(e.mousePosition)&&removeMode){SelectRemoval(e.mousePosition);}
-                else if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!BuildControls().Contains(e.mousePosition)&&!completed){
-                    UpdateMarkerCache();
-                    var p=e.mousePosition;float best=26;Brick? pick=null;
-                    foreach(var candidate in visibleMarkers){float d=Vector2.Distance(p,candidate.point);if(d<best){best=d;pick=candidate.brick;}}
-                    if(pick.HasValue){if(!preview.HasValue||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
-                    else if(!preview.HasValue){message="Tap a connection on the board.";}
-                }e.Use();}
+                if(Vector2.Distance(e.mousePosition,startPointer)>9)moved=true;
+                if(!moved&&!showcase&&!viewingGoal&&buildRect.Contains(e.mousePosition)&&!BuildControls().Contains(e.mousePosition))PickBuildPosition(e.mousePosition);
+                e.Use();}
         }
         static Texture2D Texture(Color c,int radius=0){
             int size=radius>0?48:1;var t=new Texture2D(size,size,TextureFormat.RGBA32,false);t.wrapMode=TextureWrapMode.Clamp;
