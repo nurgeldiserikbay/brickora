@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Brickora.Core;
 static void Check(bool value,string name) { if(!value) throw new Exception(name); Console.WriteLine("PASS "+name); }
@@ -185,3 +186,18 @@ Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{sideVolume},Array.Empty<Spat
 Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{box3},new[]{sideStud},new[]{sideSocket}),"collision overrides mating connectors");
 Check(!SpatialPlacement.CanAttach(new[]{box3},new[]{sideVolume},new[]{sideStud},Array.Empty<SpatialConnector>()),"disconnected part rejected");
 Check(!SpatialPlacement.CanAttach(Array.Empty<SpatialBounds>(),new[]{default(SpatialBounds)},Array.Empty<SpatialConnector>(),Array.Empty<SpatialConnector>()),"invalid first part rejected");
+
+IReadOnlyList<SpatialConnector> chainA=new[]{new SpatialConnector(new SpatialPoint(1,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud)};
+IReadOnlyList<SpatialConnector> chainB=new[]{
+    new SpatialConnector(new SpatialPoint(1,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket),
+    new SpatialConnector(new SpatialPoint(2,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud)};
+IReadOnlyList<SpatialConnector> chainC=new[]{new SpatialConnector(new SpatialPoint(2,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket)};
+var chain3=new[]{chainA,chainB,chainC};
+Check(SpatialConnectivity.TryBuild(chain3,out var graph3)&&graph3.IsConnected&&graph3.Joints.Count==2,"connected three part chain");
+Check(graph3.IsOccupied(1,0)&&graph3.IsOccupied(1,1)&&graph3.AreConnected(0,2),"occupied endpoints and transitive connectivity");
+Check(!SpatialConnectivity.CanDetach(chain3,1)&&SpatialConnectivity.CanDetach(chain3,0)&&SpatialConnectivity.CanDetach(chain3,2),"bridge cannot detach, endpoints can");
+Check(!SpatialConnectivity.TryBuild(new[]{chainA,chainB,chainB},out _),"ambiguous multiple mates rejected");
+Check(!SpatialConnectivity.TryBuild(new IReadOnlyList<SpatialConnector>[]{new[]{chainA[0],chainA[0]}},out _),"duplicate connector rejected");
+Check(SpatialConnectivity.TryBuild(new[]{chainA,chainC},out var separate3)&&!separate3.IsConnected&&separate3.ComponentCount==2&&!separate3.IsOccupied(0,0),"disconnected components tracked");
+Check(SpatialConnectivity.TryBuild(Array.Empty<IReadOnlyList<SpatialConnector>>(),out var emptyGraph3)&&emptyGraph3.IsConnected&&emptyGraph3.ComponentCount==0,"empty model legal");
+Check(SpatialConnectivity.CanDetach(new[]{chainA},0),"last part can detach");
