@@ -1313,7 +1313,7 @@ namespace Brickora
         {
             libraryGrid.Clear();libraryCards.Clear();
             libraryColumns=columns;libraryWidth=w;libraryUnlocked=unlocked;libraryCollected=collected;libraryMode=collectionOnly;libraryDirty=false;
-            float cardWidth=Mathf.Floor((w-44)/columns)-8;
+            float cardWidth=Mathf.Floor((w-60)/columns)-8;
             float cardHeight=Mathf.Clamp(cardWidth+64,195,290);
             for(int i=0;i<levels.Length;i++){
                 int index=i;bool done=IsCollected(i),open=i<=unlocked||done;
@@ -1322,12 +1322,12 @@ namespace Brickora
                 card.style.width=cardWidth;card.style.height=cardHeight;card.style.minHeight=cardHeight;card.style.marginLeft=4;card.style.marginRight=4;card.style.marginBottom=10;
                 card.style.paddingLeft=6;card.style.paddingRight=6;card.style.paddingTop=5;card.style.paddingBottom=6;
                 card.SetEnabled(open);card.style.alignItems=Align.Stretch;card.style.justifyContent=Justify.FlexStart;card.style.backgroundColor=done?new Color(.24f,.42f,.61f):open?new Color(.25f,.43f,.73f):new Color(.17f,.28f,.48f);card.style.borderTopWidth=2;card.style.borderTopColor=done?new Color(.67f,.95f,.32f):open?new Color(.52f,.70f,.96f):new Color(.26f,.39f,.59f);card.style.borderBottomWidth=5;RoundElement(card,20);MoldedSurface(card,true);
-                var status=HomeLabel(done?"COLLECTED":open?$"LEVEL {i+1}":$"LEVEL {i+1} · LOCKED",11,done?new Color(.79f,1f,.47f):new Color(.84f,.92f,1f),true);status.style.height=25;status.style.flexShrink=0;card.Add(status);
+                var status=HomeLabel(done?$"LEVEL {i+1} · COLLECTED":open?$"LEVEL {i+1}":$"LEVEL {i+1} · LOCKED",11,done?new Color(.79f,1f,.47f):new Color(.84f,.92f,1f),true);status.style.height=25;status.style.flexShrink=0;card.Add(status);
                 var stage=new VisualElement();stage.style.flexGrow=1;stage.style.flexBasis=0;stage.style.minHeight=60;stage.style.marginLeft=4;stage.style.marginRight=4;stage.style.backgroundColor=open?new Color(.18f,.32f,.56f):new Color(.13f,.23f,.41f);RoundElement(stage,12);MoldedSurface(stage,true);stage.pickingMode=PickingMode.Ignore;card.Add(stage);
                 var art=new UnityEngine.UIElements.Image();art.scaleMode=ScaleMode.ScaleToFit;art.style.flexGrow=1;art.style.minHeight=0;art.pickingMode=PickingMode.Ignore;stage.Add(art);
                 var placeholder=HomeLabel(open?"Loading creation…":"Coming next",12,new Color(.75f,.84f,.91f));placeholder.style.position=Position.Absolute;placeholder.style.left=0;placeholder.style.right=0;placeholder.style.top=0;placeholder.style.bottom=0;stage.Add(placeholder);
                 var name=HomeLabel(levels[i].Name,15,Color.white,true);name.style.height=36;name.style.flexShrink=0;name.style.whiteSpace=WhiteSpace.Normal;card.Add(name);
-                var caption=HomeLabel(done?"View creation":open?$"{levels[i].Target.Count} bricks":"Unlock in order",12,new Color(.84f,.92f,1f));caption.style.height=20;caption.style.flexShrink=0;card.Add(caption);
+                var caption=HomeLabel(done?(collectionOnly?"View creation":"Open level"):open?$"{levels[i].Target.Count} bricks":"Unlock in order",12,new Color(.84f,.92f,1f));caption.style.height=20;caption.style.flexShrink=0;card.Add(caption);
                 libraryGrid.Add(card);libraryCards[i]=(card,art,placeholder);
             }
             if(libraryCards.Count==0){
@@ -1358,8 +1358,10 @@ namespace Brickora
                 libraryFill.style.width=UnityEngine.UIElements.Length.Percent(100f*collected/levels.Length);
                 libraryLevelsTab.style.backgroundColor=collectionOnly?new Color(.24f,.39f,.65f):new Color(.43f,.89f,.37f);
                 libraryLevelsTab.style.color=collectionOnly?Color.white:new Color(.04f,.20f,.16f);
+                libraryLevelsTab.style.borderBottomColor=collectionOnly?new Color(.07f,.12f,.19f):new Color(.18f,.53f,.20f);
                 libraryCollectionTab.style.backgroundColor=collectionOnly?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
                 libraryCollectionTab.style.color=collectionOnly?new Color(.04f,.20f,.16f):Color.white;
+                libraryCollectionTab.style.borderBottomColor=collectionOnly?new Color(.18f,.53f,.20f):new Color(.07f,.12f,.19f);
                 var viewport=retainedLibraryScroll.contentViewport.worldBound;
                 foreach(var pair in libraryCards){
                     int index=pair.Key;var item=pair.Value;
@@ -1564,7 +1566,7 @@ namespace Brickora
             VisualElement active=screen==1?helpHud:screen==2?settingsHud:screen==3?libraryHud:screen==4?homeSafe:screen==5?showcaseHud:screen==6?goalHud:buildHud;
             if(active==null)return;
             float t=reducedMotion?1:Mathf.Clamp01((Time.unscaledTime-retainedScreenStart)/.18f);
-            active.style.opacity=Mathf.Lerp(.78f,1f,t*(2-t));
+            active.style.opacity=screen==0||screen==5||screen==6?Mathf.Lerp(.78f,1f,t*(2-t)):1f;
         }
         void UpdateRetainedHome()
         {
