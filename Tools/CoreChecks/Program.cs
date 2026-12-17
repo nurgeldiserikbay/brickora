@@ -127,3 +127,20 @@ Check(reorder.Move(0,new Brick(originalOrder[0].Part,2,3,0)),"move earlier brick
 Check(AssemblySave.TryDecode(AssemblySave.Encode(reorder.Bricks),reorder.Puzzle,out _),"reordered move remains serializable");
 Check(reorder.Undo()&&reorder.Bricks.SequenceEqual(originalOrder),"undo restores original order");
 Check(reorder.Redo()&&reorder.Bricks[0].Equals(originalOrder[1]),"redo restores insertion order");
+
+var origin3=new SpatialPoint(0,0,0);
+var anchor3=new SpatialPoint(-7,23,100);
+for(int face=0;face<6;face++){
+    var stud3=new SpatialConnector(anchor3,(ConnectorFace)face,ConnectorKind.Stud);
+    var socket3=new SpatialConnector(origin3,(ConnectorFace)(face^1),ConnectorKind.Socket);
+    Check(stud3.Compatible(socket3),"opposite connector faces "+face);
+    Check(!stud3.Mates(socket3),"noncoincident connectors do not mate "+face);
+    Check(SpatialConnections.SnapTranslations(new[]{stud3,stud3},new[]{socket3}).SequenceEqual(new[]{anchor3}),"deduplicated unrestricted snap "+face);
+    Check(stud3.Mates(new SpatialConnector(anchor3,socket3.Face,socket3.Kind)),"aligned connector mates "+face);
+    Check(!stud3.Compatible(new SpatialConnector(anchor3,stud3.Face,ConnectorKind.Socket)),"same direction rejected "+face);
+    Check(!stud3.Compatible(new SpatialConnector(anchor3,socket3.Face,ConnectorKind.Stud)),"same kind rejected "+face);
+}
+var overflowStud=new SpatialConnector(new SpatialPoint(long.MaxValue,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud);
+var overflowSocket=new SpatialConnector(new SpatialPoint(-1,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket);
+Check(!SpatialConnections.SnapTranslations(new[]{overflowStud},new[]{overflowSocket}).Any(),"overflow snap rejected");
+Check(!new SpatialConnector(origin3,(ConnectorFace)99,ConnectorKind.Stud).Compatible(overflowSocket),"invalid connector face rejected");
