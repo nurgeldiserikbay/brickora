@@ -45,6 +45,7 @@ namespace Brickora.Editor
             SessionState.SetString(Prefix+"deadline",DateTime.UtcNow.AddMinutes(3).Ticks.ToString(CultureInfo.InvariantCulture));
             SessionState.SetInt(Prefix+"errors",0);
             SessionState.SetBool(Prefix+"passed",false);
+            SessionState.SetBool(Prefix+"spatialChecked",false);
             SessionState.SetBool(Prefix+"active",true);
             Attach();
             // Separate test identity; never clear the production PlayerPrefs store.
@@ -89,6 +90,15 @@ namespace Brickora.Editor
                 if(listeners!=1||sources.Length==0)throw new Exception("Audio scene not initialized.");
                 if(!roots.Any(r=>r.name=="Reference model")||!roots.Any(r=>r.name=="Player model"))
                     throw new Exception("Model roots not initialized.");
+                if(!SessionState.GetBool(Prefix+"spatialChecked",false))
+                {
+                    games[0].ValidateSpatialPlayModeSmoke();
+                    SessionState.SetBool(Prefix+"spatialChecked",true);
+                    // Give runtime callbacks and deferred destruction another
+                    // 30 frames to report failures after switching levels.
+                    firstFrame=Time.frameCount;started=EditorApplication.timeSinceStartup;
+                    return;
+                }
                 SessionState.SetBool(Prefix+"passed",true);
                 firstFrame=-1;
                 EditorApplication.ExitPlaymode();
@@ -113,7 +123,7 @@ namespace Brickora.Editor
             PlayerSettings.productName=SessionState.GetString(Prefix+"product","Brickora");
             EditorSettings.enterPlayModeOptionsEnabled=SessionState.GetBool(Prefix+"reload",false);
             AssetDatabase.SaveAssets();
-            if(success)Debug.Log("BRICKORA_STARTUP_SMOKE_PASSED (30+ frames; scene/audio initialization; no captured errors)");
+            if(success)Debug.Log("BRICKORA_STARTUP_SMOKE_PASSED (60+ frames; scene/audio initialization; spatial runtime smoke; no captured errors)");
             EditorApplication.Exit(success?0:1);
         }
     }
