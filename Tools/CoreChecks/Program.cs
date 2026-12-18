@@ -393,3 +393,28 @@ foreach(var goalPiece in spatialGoal.Target)
 }
 Check(!spatialGoal.IsComplete(wrongGoal),"same inventory in wrong relative geometry is not complete");
 Check(!spatialGoal.IsComplete(spatialGoal.CreateBuild()),"empty spatial build not complete");
+
+var dragBuild=new SpatialBuild(SpatialCatalog.Standard,new[]{new SpatialStock("One",Ink.Red,1),new SpatialStock("One",Ink.Blue,2)});
+var dragSession=new SpatialDragSession(dragBuild);
+var dragRootPose=new SpatialPose(new SpatialPoint(300,-400,800));
+var dragTopPose=new SpatialPose(new SpatialPoint(300,-304,800));
+var dragBottomPose=new SpatialPose(new SpatialPoint(300,-496,800));
+Check(dragSession.BeginPlace(7,"One",Ink.Red)&&dragSession.Update(7,dragRootPose,0)&&dragSession.Preview!=null,"drag root preview");
+Check(!dragSession.BeginPlace(8,"One",Ink.Blue)&&!dragSession.Update(8,dragTopPose,0)&&dragSession.Release(8)==SpatialDropResult.Rejected&&dragSession.Active&&dragSession.Preview.Pose.Equals(dragRootPose),"other pointer cannot hijack gesture");
+Check(dragBuild.Parts.Count==0&&dragSession.Release(7)==SpatialDropResult.Placed&&dragBuild.Parts.Count==1&&!dragSession.Active&&dragSession.Preview==null,"release commits exactly once");
+Check(dragSession.Release(7)==SpatialDropResult.Rejected&&!dragSession.BeginPlace(7,"One",Ink.Red),"repeated release and exhausted stock rejected");
+Check(dragSession.BeginPlace(7,"One",Ink.Blue)&&dragSession.Update(7,dragTopPose,0),"drag valid preview before invalid");
+Check(!dragSession.Update(7,new SpatialPose(new SpatialPoint(999,999,999)),0)&&dragSession.Preview==null&&dragSession.Release(7)==SpatialDropResult.Rejected&&dragBuild.Parts.Count==1,"invalid preview cannot commit prior valid position");
+Check(dragSession.BeginPlace(7,"One",Ink.Blue)&&dragSession.Update(7,dragTopPose,0),"drag cancel fixture");
+Check(!dragSession.Cancel(8)&&dragSession.Cancel(7)&&dragSession.Release(7)==SpatialDropResult.Rejected&&dragBuild.Remaining("One",Ink.Blue)==2,"cancel does not spend stock");
+Check(dragSession.BeginPlace(7,"One",Ink.Blue)&&dragSession.Update(7,dragTopPose,0),"invalid projection fixture");
+dragSession.ClearPreview(8);
+Check(dragSession.Preview!=null,"foreign pointer cannot clear preview");
+dragSession.ClearPreview(7);
+Check(dragSession.Preview==null&&dragSession.Release(7)==SpatialDropResult.Rejected,"lost ray cannot commit stale preview");
+Check(dragSession.BeginPlace(7,"One",Ink.Blue)&&dragSession.Update(7,dragTopPose,0)&&dragSession.Release(7)==SpatialDropResult.Placed,"drag second brick commit");
+Check(dragSession.BeginMove(7,2)&&dragSession.IsMoving&&dragSession.MovingId==2&&dragSession.Update(7,dragTopPose,0)&&dragSession.Release(7)==SpatialDropResult.Unchanged,"original pose release reports no movement");
+Check(dragSession.BeginMove(7,2)&&dragSession.Update(7,dragBottomPose,0)&&dragSession.Release(7)==SpatialDropResult.Moved&&dragBuild.Parts[1].Pose.Equals(dragBottomPose),"drag movement commit");
+Check(dragSession.BeginMove(7,2)&&dragSession.Update(7,dragTopPose,0)&&dragBuild.Undo()&&dragSession.Release(7)==SpatialDropResult.Rejected&&dragBuild.CanRedo,"external undo invalidates pending release");
+Check(dragSession.BeginMove(7,2)&&dragBuild.Redo()&&!dragSession.Update(7,dragTopPose,0)&&!dragSession.Active,"external edit invalidates preview on update");
+Check(!dragSession.BeginMove(7,99),"unknown dragged ID rejected");
