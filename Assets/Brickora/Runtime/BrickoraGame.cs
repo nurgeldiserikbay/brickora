@@ -1484,7 +1484,7 @@ namespace Brickora
         {
             helpHud=CreateModal("How to build",CloseHelp,out helpContent);
             string[] names={"Study the model","Drag a brick","Find a connection","Release to connect","Keep creating"};
-            string[] details={"Rotate the finished creation and tap Start building.","Pick a part from the tray. Rotate it if needed.","Tap a blue marker to preview the placement.","Tap Connect brick. Use Peek to check the finished model whenever you like.","Undo or remove mistakes. Hint is optional. No timer, no lives."};
+            string[] details={"Rotate the finished creation and tap Start building.","Drag a part from the tray. Rotate it if needed.","Move near an open connection. Red means the drop is invalid.","Release to connect. Drag an installed piece to move it. Peek opens the model.","Undo or remove mistakes. No timer, no lives."};
             for(int i=0;i<names.Length;i++){
                 var card=SettingCard(helpContent,(i+1)+".  "+names[i],details[i]);
                 card.style.minHeight=80;
