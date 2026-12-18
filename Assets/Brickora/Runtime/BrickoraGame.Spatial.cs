@@ -412,6 +412,59 @@ namespace Brickora
             button.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
             button.RegisterCallback<PointerCancelEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
         }
+#if UNITY_EDITOR
+        // Runs only in an isolated batch Play Mode identity. This exercises
+        // the actual game controller, scene objects and PlayerPrefs path,
+        // complementing the pure core and camera audits.
+        public void ValidateSpatialPlayModeSmoke()
+        {
+            if(!Application.isPlaying||!Application.isBatchMode||
+                Environment.GetEnvironmentVariable("BRICKORA_SMOKE_ISOLATED")!="1"||
+                Application.companyName!="BrickoraSmoke")
+                throw new InvalidOperationException("Spatial Play Mode smoke requires an isolated editor session.");
+            void Require(bool ok,string label)
+            {if(!ok)throw new InvalidOperationException("Spatial Play Mode smoke: "+label);}
+
+            LoadLevel(0);
+            Require(SpatialMode&&spatialPuzzle.Target.Count>0,"first level uses spatial gameplay");
+            Require(spatialBoards.Count==2&&spatialBoards.All(board=>board!=null&&!board.activeSelf),"no build surface");
+            Require(BuildCount==0&&placed.Count==0,"fresh build is empty");
+            var target=spatialPuzzle.Target[0];
+            Require(spatialBuild.TryPreviewPlace(target.Definition.Key,target.Ink,target.Pose,0,out var first),"first free placement");
+            var key=VisualPart(first);
+            int initialStock=RemainingPart(key);
+            spatialPending=first;DisplaySpatialGhost(first);
+            PlaceSpatial();
+            Require(BuildCount==1&&placed.Count==1&&RemainingPart(key)==initialStock-1,"placement updates scene and inventory");
+            Require(placed[0].transform.localPosition==SpatialDragProjection.LocalPosition(first.Pose),"placement pose");
+            Undo();Require(BuildCount==0&&placed.Count==0&&RemainingPart(key)==initialStock,"undo restores stock");
+            Redo();Require(BuildCount==1&&placed.Count==1,"redo restores scene");
+
+            var id=spatialBuild.Parts[0].Id;
+            var pose=new SpatialPose(first.Pose.Position+new SpatialPoint(100,0,0),first.Pose.OrientationIndex);
+            var originalView=placed[0];
+            Require(spatialDrag.BeginMove(17,id)&&spatialDrag.Update(17,pose,0)&&
+                spatialDrag.Release(17)==SpatialDropResult.Moved,"free piece movement transaction");
+            AfterSpatialEdit(key);
+            Require(placed.Count==1&&placed[0]==originalView&&spatialBuild.Parts[0].Pose.Equals(pose),"movement reuses scene object");
+            Require(placed[0].transform.localPosition==SpatialDragProjection.LocalPosition(pose),"moved scene pose");
+            Undo();Require(spatialBuild.Parts[0].Pose.Equals(first.Pose)&&placed[0]==originalView,"undo move preserves view");
+            Redo();Require(spatialBuild.Parts[0].Pose.Equals(pose)&&placed[0]==originalView,"redo move preserves view");
+
+            LoadLevel(0);
+            Require(BuildCount==1&&placed.Count==1&&spatialBuild.Parts[0].Pose.Equals(pose),"reload exact saved pose");
+            if(levels.Length>1)
+            {
+                LoadLevel(1);Require(BuildCount==0,"second level has separate progress");
+                LoadLevel(0);Require(BuildCount==1&&spatialBuild.Parts[0].Pose.Equals(pose),"switching levels preserves progress");
+            }
+            Require(spatialBuild.Reset(),"reset fixture");
+            Rebuild();completed=BuildComplete;Persist();
+            LoadLevel(0);
+            Require(BuildCount==0&&placed.Count==0&&RemainingPart(key)==initialStock,"restart reload stays empty");
+            Debug.Log("BRICKORA_SPATIAL_PLAYMODE_SMOKE_PASSED (board-free placement, movement, undo, redo, scene reuse, save and restart)");
+        }
+#endif
         void DrawSpatialFallback(float w,float h)
         {
             // Independent touch/mouse path when UI Toolkit initialization fails.
