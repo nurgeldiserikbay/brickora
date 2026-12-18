@@ -1,0 +1,348 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Brickora.Core;
+
+namespace Brickora
+{
+    public sealed partial class BrickoraGame
+    {
+        readonly List<GameObject> spatialBoards = new List<GameObject>();
+        SpatialPuzzle spatialPuzzle, spatialCollectionModel;
+        SpatialBuild spatialBuild;
+        SpatialDragSession spatialDrag;
+        SpatialDragProjection spatialProjection;
+        SpatialPart spatialPending;
+        SpatialPart spatialGhostPart;
+        VisualElement spatialCapture;
+        int spatialPointer=-1, spatialOrientation, spatialPage;
+        Vector2 spatialStart;
+        bool spatialMoved, spatialFromTray;
+        Part spatialHeld;
+        bool SpatialMode=>spatialPuzzle!=null;
+        int BuildCount=>SpatialMode?spatialBuild.Parts.Count:game.Bricks.Count;
+        int TargetCount=>SpatialMode?spatialPuzzle.Target.Count:game.Puzzle.Target.Count;
+        bool BuildComplete=>SpatialMode?spatialPuzzle.IsComplete(spatialBuild):game.Complete;
+        bool BuildCanUndo=>SpatialMode?spatialBuild.CanUndo:game.CanUndo;
+        bool BuildCanRedo=>SpatialMode?spatialBuild.CanRedo:game.CanRedo;
+        bool HasPreview=>SpatialMode?spatialPending!=null:preview.HasValue;
+        int RemainingPart(Part p)=>SpatialMode?spatialBuild.Remaining(p.Shape.ToString(),p.Ink):game.Remaining(p);
+        bool CanRotatePart=>(SpatialMode||selected.Width!=selected.Depth)&&RemainingPart(selected)>0;
+        string SpatialSaveKey=>"Brickora.Save.v2."+levels[level].Name;
+        static Part VisualPart(SpatialPart p)=>new Part((Shape)Enum.Parse(typeof(Shape),p.Definition.Key),p.Ink);
+        static Vector3 PointVector(SpatialPoint p)=>new Vector3(p.X*.01f,p.Y*.01f,p.Z*.01f);
+        static Bounds SpatialBoundsOf(IEnumerable<SpatialPart> parts)
+        {
+            bool first=true; Bounds result=default;
+            foreach(var part in parts)foreach(var b in part.Bounds)
+            {
+                var lo=PointVector(b.Min);var hi=PointVector(b.Max);
+                if(first){result=new Bounds((lo+hi)*.5f,hi-lo);first=false;}
+                else {result.Encapsulate(lo);result.Encapsulate(hi);}
+            }
+            return result;
+        }
+        GameObject MakeSpatialBrick(SpatialPart part,Transform parent,bool translucent=false)
+        {
+            var view=MakeBrick(new Brick(VisualPart(part),0,0,0),parent,translucent);
+            view.transform.GetChild(0).localPosition=Vector3.zero;
+            view.transform.localPosition=SpatialDragProjection.LocalPosition(part.Pose);
+            view.transform.localRotation=SpatialDragProjection.LocalRotation(part.Pose);
+            return view;
+        }
+        void PrepareSpatialMode()
+        {
+            CancelSpatialPointer();
+            foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
+            placed.Clear();displayedBricks.Clear();
+            ClearPreview();
+            spatialPuzzle=null;spatialBuild=null;spatialDrag=null;
+            SpatialPuzzle.TryFromLegacy(game.Puzzle,out spatialPuzzle);
+            foreach(var board in spatialBoards)board.SetActive(!SpatialMode);
+        }
+        bool TryLoadSpatialLevel()
+        {
+            if(!SpatialMode)return false;
+            spatialBuild=spatialPuzzle.CreateBuild();spatialDrag=new SpatialDragSession(spatialBuild);
+            foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
+            referenceViews.Clear();
+            foreach(var p in spatialPuzzle.Target)
+            {
+                var layer=(int)(p.Pose.Position.Y/SpatialCatalog.UnitsPerLayer);
+                referenceViews.Add((new Brick(VisualPart(p),0,layer,0),MakeSpatialBrick(p,referenceRoot)));
+            }
+            referenceLayers=referenceViews.Select(x=>x.brick.Y).Distinct().OrderBy(y=>y).ToArray();
+            maxReferenceLayer=referenceLayers.Last();referenceLayer=maxReferenceLayer;
+            modelCenterHeight=SpatialBoundsOf(spatialPuzzle.Target).center.y;
+            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
+            trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
+            selected=trayParts[0];turn=0;spatialOrientation=0;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
+            foreach(var p in trayParts)Thumbnail(p);
+            bool restored=true;
+            if(PlayerPrefs.HasKey(SpatialSaveKey))restored=SpatialBuildSave.TryLoad(PlayerPrefs.GetString(SpatialSaveKey),spatialBuild);
+            else if(PlayerPrefs.HasKey(SaveKey(level)))
+            {
+                // Import connected legacy progress only; never overwrite the V1 record.
+                if(AssemblySave.TryDecode(PlayerPrefs.GetString(SaveKey(level)),game.Puzzle,out var saved))
+                {
+                    var parts=new List<SpatialPart>();
+                    int rotated=Enumerable.Range(0,SpatialOrientation.All.Count).First(i=>SpatialOrientation.All[i].Y==ConnectorFace.PositiveY&&SpatialOrientation.All[i].Z==ConnectorFace.PositiveX);
+                    foreach(var b in saved)
+                    {
+                        var pos=new SpatialPoint(b.X*100+b.W*50,b.Y*32,b.Z*100+b.D*50);
+                        if(!spatialPuzzle.Catalog.TryCreate(b.Part.Shape.ToString(),parts.Count+1,b.Part.Ink,new SpatialPose(pos,b.Turn==0?0:rotated),out var part)){restored=false;break;}
+                        parts.Add(part);
+                    }
+                    if(restored)restored=spatialBuild.TryRestore(parts);
+                }
+                else restored=false;
+            }
+            completed=BuildComplete;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
+            message=!restored?"Previous save could not be converted. Original kept.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
+            FitSpatialView(spatialPuzzle.Target);
+            Persist();Rebuild();return true;
+        }
+        void FitSpatialView(IEnumerable<SpatialPart> parts)
+        {
+            zoom=Mathf.Clamp(SpatialBoundsOf(parts).size.magnitude*.62f,2.5f,8f);
+        }
+        Vector3 SpatialCenter(bool reference)
+        {
+            if(reference||BuildCount==0)return SpatialBoundsOf(spatialPuzzle.Target).center;
+            return SpatialBoundsOf(spatialBuild.Parts).center;
+        }
+        void RebuildSpatial()
+        {
+            CancelSpatialPointer();
+            foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
+            placed.Clear();displayedBricks.Clear();
+            foreach(var part in spatialBuild.Parts)placed.Add(MakeSpatialBrick(part,buildRoot));
+            removeIndex=-1;removeMode=false;ClearPreview();candidates=Array.Empty<Brick>();visibleMarkers.Clear();
+            if(RemainingPart(selected)==0)
+            {
+                var next=trayParts.Where(p=>RemainingPart(p)>0).ToArray();
+                if(next.Length>0){selected=next[0];spatialOrientation=0;trayReveal=true;}
+            }
+        }
+        void SelectSpatial(Part p)
+        {
+            if(RemainingPart(p)<=0)return;
+            ClearPreview();removeMode=false;removeIndex=-1;RestoreSpatialMaterials();
+            if(!p.Equals(selected))spatialOrientation=0;
+            selected=p;message="Drag the selected brick into the scene.";Play(false);
+        }
+        void RotateSpatial()
+        {
+            if(!CanRotatePart)return;
+            ClearPreview();spatialOrientation=(spatialOrientation+1)%SpatialOrientation.All.Count;
+            message=$"Orientation {spatialOrientation+1}/24. Drag to connect.";Cue(FeedbackEnvelope.Cue.Rotate);
+        }
+        Vector2 SpatialScreen(Vector2 p)=>new Vector2(uiOrigin.x+p.x*uiScale,Screen.height-uiOrigin.y-p.y*uiScale);
+        Vector2 SpatialPanelPoint(Vector3 p)=>buildRect.position+hudScene.WorldToLocal(new Vector2(p.x,p.y));
+        int PickSpatial(Vector2 p,out Vector3 pivot)
+        {
+            var ray=buildCamera.ScreenPointToRay(SpatialScreen(p));float nearest=float.PositiveInfinity;int result=-1;pivot=SpatialCenter(false);
+            for(int i=0;i<spatialBuild.Parts.Count;i++)
+            {
+                var part=spatialBuild.Parts[i];
+                foreach(var b in part.Bounds)
+                {
+                    var a=buildRoot.TransformPoint(PointVector(b.Min));var c=buildRoot.TransformPoint(PointVector(b.Max));
+                    var bounds=new Bounds((a+c)*.5f,c-a);bounds.Expand(.05f);
+                    if(bounds.IntersectRay(ray,out float distance)&&distance<nearest){nearest=distance;result=i;pivot=SpatialDragProjection.LocalPosition(part.Pose);}
+                }
+            }
+            return result;
+        }
+        bool SpatialDropArea(Vector2 p)=>buildRect.Contains(p)&&!BuildControls().Contains(p);
+        bool BeginSpatialTray(int pointer,Part p,Vector2 point,VisualElement capture)
+        {
+            if(completed||pinching||spatialPointer>=0||RemainingPart(p)<=0)return false;
+            SelectSpatial(p);
+            if(!spatialDrag.BeginPlace(pointer,p.Shape.ToString(),p.Ink))return false;
+            spatialPointer=pointer;spatialStart=point;spatialHeld=p;spatialFromTray=true;spatialMoved=false;spatialCapture=capture;
+            return true;
+        }
+        bool BeginSpatialScene(int pointer,Vector2 point)
+        {
+            if(completed||pinching||spatialPointer>=0||removeMode)return false;
+            int index=PickSpatial(point,out var pivot);
+            if(index<0)return false;
+            ClearPreview();
+            var p=spatialBuild.Parts[index];
+            if(!spatialDrag.BeginMove(pointer,p.Id))return false;
+            if(!SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(point),pivot,true,out spatialProjection)){spatialDrag.Cancel();return false;}
+            spatialPointer=pointer;spatialStart=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;
+            return true;
+        }
+        void DisplaySpatialGhost(SpatialPart p)
+        {
+            if(p==null){DestroySpatialGhost();return;}
+            if(spatialGhostPart!=null&&spatialGhostPart.Pose.Equals(p.Pose)&&spatialGhostPart.Definition==p.Definition&&spatialGhostPart.Ink==p.Ink)return;
+            DestroySpatialGhost();ghost=MakeSpatialBrick(p,buildRoot,true);spatialGhostPart=p;
+        }
+        void DestroySpatialGhost()
+        {
+            if(ghost!=null){ghost.SetActive(false);Destroy(ghost);ghost=null;}
+            spatialGhostPart=null;
+        }
+        void UpdateSpatialPointer(int pointer,Vector2 point)
+        {
+            if(pointer!=spatialPointer||pinching||!spatialDrag.Active)return;
+            if(Vector2.Distance(point,spatialStart)>6)spatialMoved=true;
+            if(!spatialMoved)return;
+            if(!SpatialDropArea(point)){spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
+            int orientation=spatialOrientation;
+            if(spatialDrag.IsMoving)orientation=spatialBuild.Parts.First(p=>p.Id==spatialDrag.MovingId).Pose.OrientationIndex;
+            if(spatialFromTray&&spatialProjection==null)
+            {
+                PickSpatial(point,out var pivot);
+                SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(point),pivot,false,out spatialProjection);
+            }
+            if(spatialProjection==null||!spatialProjection.TryPose(SpatialScreen(point),orientation,out var desired))
+            {spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
+            if(spatialDrag.Update(pointer,desired,155))
+            {
+                DisplaySpatialGhost(spatialDrag.Preview);message="Release to connect.";
+            }
+            else {DestroySpatialGhost();message="Move closer to an open connection.";}
+        }
+        void EndSpatialPointer(int pointer,Vector2 point)
+        {
+            if(pointer!=spatialPointer)return;
+            UpdateSpatialPointer(pointer,point);
+            bool moved=spatialMoved;
+            var result=moved&&SpatialDropArea(point)?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
+            var part=spatialHeld;CancelSpatialPointer();
+            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved)AfterSpatialEdit(part);
+            else if(moved&&result==SpatialDropResult.Rejected){message="Drop cancelled. Try another connection.";Cue(FeedbackEnvelope.Cue.Invalid);}
+        }
+        void CancelSpatialPointer()
+        {
+            int pointer=spatialPointer;var capture=spatialCapture;spatialPointer=-1;spatialCapture=null;spatialProjection=null;spatialMoved=false;
+            bool active=spatialDrag!=null&&spatialDrag.Active;
+            spatialDrag?.Cancel();
+            if(active||pointer>=0)DestroySpatialGhost();
+            if(capture!=null&&pointer>=0&&PointerCaptureHelper.HasPointerCapture(capture,pointer))PointerCaptureHelper.ReleasePointer(capture,pointer);
+        }
+        void AfterSpatialEdit(Part part)
+        {
+            CancelEffects();completed=BuildComplete;Rebuild();Persist();
+            tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);PlayerPrefs.Save();
+            Play(true,part);
+            message=completed?"Beautiful work! Model complete.":BuildCount==TargetCount?"Compare your model. Move or remove a brick.":"Drag the next brick into place.";
+            if(completed){celebrationStart=Time.unscaledTime;StartCoroutine(CompletionSound());}
+        }
+        void TapSpatial(Vector2 p)
+        {
+            if(completed||!SpatialDropArea(p))return;
+            if(removeMode){SelectSpatialRemoval(p);return;}
+            if(RemainingPart(selected)<=0)return;
+            ClearPreview();PickSpatial(p,out var pivot);
+            if(SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(p),pivot,false,out var projection)&&
+                projection.TryPose(SpatialScreen(p),spatialOrientation,out var desired)&&
+                spatialBuild.TryPreviewPlace(selected.Shape.ToString(),selected.Ink,desired,155,out spatialPending))
+            {DisplaySpatialGhost(spatialPending);message="Ready to connect.";}
+            else message="Drag closer to a connection.";
+        }
+        void PlaceSpatial()
+        {
+            var p=spatialPending;if(p==null)return;
+            if(spatialBuild.Place(p))AfterSpatialEdit(VisualPart(p));else{ClearPreview();message="Connection no longer available.";}
+        }
+        void RestoreSpatialMaterials()
+        {
+            for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[spatialBuild.Parts[i].Ink];
+        }
+        void SelectSpatialRemoval(Vector2 p)
+        {
+            RestoreSpatialMaterials();removeIndex=-1;
+            int i=PickSpatial(p,out _);
+            if(i<0||!spatialBuild.CanRemove(spatialBuild.Parts[i].Id)){message="Choose an exposed brick to remove.";return;}
+            removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
+            message="Confirm removal to return this brick.";
+        }
+        void RemoveSpatial()
+        {
+            if(removeIndex>=0&&spatialBuild.Remove(spatialBuild.Parts[removeIndex].Id))
+            {CancelEffects();completed=false;Rebuild();Persist();Cue(FeedbackEnvelope.Cue.Remove);message="Brick returned to tray.";return;}
+            ClearPreview();removeMode=!removeMode;removeIndex=-1;RestoreSpatialMaterials();message=removeMode?"Tap an exposed brick.":"Drag a brick into the scene.";
+        }
+        void RegisterSpatialTray(UnityEngine.UIElements.Button button,Part part)
+        {
+            button.RegisterCallback<PointerDownEvent>(e=>{
+                if(!SpatialMode||!RetainedHudActive||e.button!=0||!BeginSpatialTray(e.pointerId,part,SpatialPanelPoint(e.position),button))return;
+                PointerCaptureHelper.CapturePointer(button,e.pointerId);e.StopImmediatePropagation();
+            },TrickleDown.TrickleDown);
+            button.RegisterCallback<PointerMoveEvent>(e=>{
+                if(spatialCapture!=button||spatialPointer!=e.pointerId)return;
+                UpdateSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();
+            },TrickleDown.TrickleDown);
+            button.RegisterCallback<PointerUpEvent>(e=>{
+                if(spatialCapture!=button||spatialPointer!=e.pointerId)return;
+                EndSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();
+            },TrickleDown.TrickleDown);
+            button.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
+            button.RegisterCallback<PointerCancelEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
+        }
+        void DrawSpatialFallback(float w,float h)
+        {
+            // Independent touch/mouse path when UI Toolkit initialization fails.
+            var e=Event.current;float y=h-210;const int slots=4;
+            var available=trayParts.Where(p=>RemainingPart(p)>0).ToArray();
+            int pages=Mathf.Max(1,(available.Length+slots-1)/slots);spatialPage=Mathf.Clamp(spatialPage,0,pages-1);
+            float cell=(w-80)/slots;
+            if(!pinching&&e.type==EventType.MouseDown&&e.button==0&&!completed)
+            {
+                for(int i=0;i<slots;i++)
+                {
+                    int index=spatialPage*slots+i;var r=new Rect(40+i*cell,y+30,cell-4,68);
+                    if(index<available.Length&&r.Contains(e.mousePosition)&&BeginSpatialTray(0,available[index],e.mousePosition,null)){e.Use();break;}
+                }
+                if(e.type==EventType.MouseDown&&SpatialDropArea(e.mousePosition)&&BeginSpatialScene(0,e.mousePosition))e.Use();
+            }
+            if(spatialPointer==0&&e.type==EventType.MouseDrag){UpdateSpatialPointer(0,e.mousePosition);e.Use();}
+            if(spatialPointer==0&&e.type==EventType.MouseUp){EndSpatialPointer(0,e.mousePosition);e.Use();}
+            HandlePointer(e);
+            GUI.Box(new Rect(0,0,w,90),"",panel);
+            if(Btn(new Rect(12,10,62,46),"Home")){CancelAllPointers();homeOpen=true;}
+            if(Btn(new Rect(w-100,10,88,46),"Peek",true,primary))OpenGoal(false);
+            GUI.Label(new Rect(80,8,w-184,25),"LEVEL "+(level+1),smallNote);
+            GUI.Label(new Rect(80,32,w-184,28),game.Puzzle.Name,cardName);
+            GUI.DrawTexture(new Rect(16,66,w-32,5),trackTex);
+            GUI.DrawTexture(new Rect(16,66,(w-32)*BuildCount/(float)TargetCount,5),progressTex);
+            GUI.Label(new Rect(16,72,w-32,18),$"{BuildCount} / {TargetCount}",smallNote);
+            var c=BuildControls();
+            if(Btn(new Rect(c.x,c.y,64,44),"View")){ResetView();FitSpatialView(BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);}
+            if(Btn(new Rect(c.x+68,c.y,44,44),"−"))zoom=Mathf.Min(8,zoom+.5f);
+            if(Btn(new Rect(c.x+116,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-.5f);
+            if(Btn(new Rect(c.x+164,c.y,68,44),"Menu")){CancelAllPointers();settingsOpen=true;}
+            GUI.Box(new Rect(0,y,w,210),"",panel);
+            GUI.Label(new Rect(12,y+3,w-24,28),restartConfirm?"Confirm restart?":message,instructionStyle);
+            if(completed)
+            {
+                if(Btn(new Rect(12,y+45,w-24,55),"Admire your creation",true,primary))EnterShowcase();
+                if(Btn(new Rect(12,y+110,w-24,55),level+1<levels.Length?"Next level":"Collection")){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                return;
+            }
+            if(Btn(new Rect(4,y+38,32,48),"<",spatialPage>0))spatialPage--;
+            if(Btn(new Rect(w-36,y+38,32,48),">",spatialPage+1<pages))spatialPage++;
+            for(int i=0;i<slots;i++)
+            {
+                int index=spatialPage*slots+i;if(index>=available.Length)break;var p=available[index];var r=new Rect(40+i*cell,y+30,cell-4,68);
+                GUI.Box(r,"",p.Equals(selected)?selectedButton:button);
+                GUI.DrawTexture(new Rect(r.x+4,r.y+3,Mathf.Min(r.width-8,56),42),Thumbnail(p),ScaleMode.ScaleToFit,true);
+                GUI.Label(new Rect(r.x,r.y+44,r.width,20),$"{p.Width}×{p.Depth}  ×{RemainingPart(p)}",smallNote);
+            }
+            float bw=(w-24)/4;
+            if(Btn(new Rect(12,y+108,bw-4,42),"Undo",BuildCanUndo))Undo();
+            if(Btn(new Rect(12+bw,y+108,bw-4,42),"Redo",BuildCanRedo))Redo();
+            if(Btn(new Rect(12+bw*2,y+108,bw-4,42),"Rotate",CanRotatePart))Rotate();
+            if(Btn(new Rect(12+bw*3,y+108,bw-4,42),removeMode?"Cancel":"Remove",BuildCount>0))RemoveSpatial();
+            if(Btn(new Rect(12,y+158,100,44),restartConfirm?"Confirm":"Restart",BuildCount>0||HasPreview))CancelOrRestart();
+            if(Btn(new Rect(116,y+158,w-128,44),removeIndex>=0?"Confirm removal":HasPreview?"Connect brick":"Drag to build",removeIndex>=0||HasPreview,primary)){if(removeIndex>=0)RemoveSpatial();else PlaceSpatial();}
+        }
+    }
+}
