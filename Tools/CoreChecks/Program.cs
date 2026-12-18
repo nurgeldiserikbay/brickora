@@ -341,6 +341,15 @@ Check(!SpatialBuildSave.TryLoad("1|",loadedBuild)&&!SpatialBuildSave.TryLoad(bui
 var insufficientBuild=new SpatialBuild(SpatialCatalog.Standard,new[]{new SpatialStock("One",Ink.Red,1)});
 Check(!SpatialBuildSave.TryLoad(buildingSave,insufficientBuild)&&insufficientBuild.Parts.Count==0,"save cannot manufacture inventory");
 Check(SpatialBuildSave.TryLoad("2|",loadedBuild)&&loadedBuild.Parts.Count==0&&loadedBuild.Remaining("One",Ink.Red)==1&&!loadedBuild.CanUndo,"empty save resets stock and history");
+var recoveryBuild=new SpatialBuild(SpatialCatalog.Standard,inventoryBuild.Supply);
+Check(SpatialBuildSave.RestoreLatest("broken",buildingSave,recoveryBuild)==SpatialSaveSource.Backup&&recoveryBuild.Parts.Count==2,"invalid primary recovers last good snapshot");
+Check(SpatialBuildSave.RestoreLatest(null,buildingSave,recoveryBuild)==SpatialSaveSource.Backup&&recoveryBuild.Parts.Count==2,"missing primary recovers backup");
+Check(recoveryBuild.Move(2,buildBottomPose)&&recoveryBuild.CanUndo,"recovery atomic fixture");
+var recoveryBefore=recoveryBuild.Parts;
+Check(SpatialBuildSave.RestoreLatest("broken","also broken",recoveryBuild)==SpatialSaveSource.None&&ReferenceEquals(recoveryBefore,recoveryBuild.Parts)&&recoveryBuild.CanUndo,"two invalid slots preserve current model and history");
+Check(SpatialBuildSave.RestoreLatest("2|",buildingSave,recoveryBuild)==SpatialSaveSource.Primary&&recoveryBuild.Parts.Count==0,"intentional empty primary never resurrects backup");
+Check(SpatialBuildSave.RestoreLatest(buildingSave,"2|",recoveryBuild)==SpatialSaveSource.Primary&&recoveryBuild.Parts.Count==2,"valid primary wins over older backup");
+Check(SpatialBuildSave.RestoreLatest("bad",buildingSave,insufficientBuild)==SpatialSaveSource.None&&insufficientBuild.Parts.Count==0,"recovery cannot bypass level stock validation");
 Check(inventoryBuild.Reset()&&inventoryBuild.Remaining("One",Ink.Red)==1&&inventoryBuild.Undo()&&inventoryBuild.Remaining("One",Ink.Red)==0,"reset and undo stock");
 var unusualDefinition=new SpatialPartDefinition("step;雪,blue",snapOne.Bounds,snapOne.Connectors);
 var unusualCatalog=new SpatialCatalog(new[]{unusualDefinition});
