@@ -242,3 +242,35 @@ Check(spatialUndoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts.Count
 int spatialRedoCount=0;
 while(boundedSpatial.Redo())spatialRedoCount++;
 Check(spatialRedoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts[0].Bounds[0].Min.X==SpatialAssembly.HistoryLimit+19,"spatial redo bounded");
+
+var catalog3=SpatialCatalog.Standard;
+Check(catalog3.Definitions.Count==Enum.GetValues(typeof(Shape)).Length,"catalog covers all original shapes");
+foreach(Shape shape3 in Enum.GetValues(typeof(Shape))){
+    var legacy=new Part(shape3,Ink.Red);
+    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==2*legacy.Width*legacy.Depth,"standard shape ports");
+    var volume3=definition3.Bounds[0];
+    Check(volume3.Max.X-volume3.Min.X==legacy.Width*SpatialCatalog.UnitsPerStud&&volume3.Max.Y==legacy.Height*SpatialCatalog.UnitsPerLayer&&volume3.Max.Z-volume3.Min.Z==legacy.Depth*SpatialCatalog.UnitsPerStud,"standard shape nominal dimensions");
+    for(int ori3=0;ori3<24;ori3++){
+        var pose3=new SpatialPose(new SpatialPoint(-300,160,80),ori3);
+        Check(definition3.TryCreate(1,Ink.Blue,pose3,out var brick3)&&brick3.Definition==definition3&&brick3.Pose.Equals(pose3)&&brick3.Ink==Ink.Blue,"catalog orientation preserves identity");
+        Check(brick3.Bounds[0].Min.Equals(volume3.Transform(pose3.Orientation,pose3.Position).Min)&&brick3.Connectors[0].Face==pose3.Orientation.Transform(definition3.Connectors[0].Face),"catalog ports and volumes share pose");
+    }
+}
+var spatialStockModel=new SpatialAssembly();
+var rootPose3=new SpatialPose(new SpatialPoint(500,600,-700));
+var topPose3=new SpatialPose(new SpatialPoint(500,696,-700));
+var bottomPose3=new SpatialPose(new SpatialPoint(500,504,-700));
+Check(catalog3.TryCreate("One",1,Ink.Red,rootPose3,out var root3),"catalog root");
+Check(catalog3.TryCreate("One",2,Ink.Blue,topPose3,out var upper3),"catalog upper");
+Check(spatialStockModel.Place(root3)&&spatialStockModel.Place(upper3)&&spatialStockModel.Graph.Joints.Count==1,"catalog boardless stacked bricks");
+Check(!spatialStockModel.CanMove(2,topPose3)&&!spatialStockModel.Move(2,rootPose3),"catalog no-op and overlap rejected");
+Check(catalog3.TryCreate("One",2,Ink.Red,bottomPose3,out var wrongInk3)&&!spatialStockModel.Move(2,wrongInk3),"move cannot recolor");
+Check(catalog3.TryCreate("Two",2,Ink.Blue,bottomPose3,out var wrongShape3)&&!spatialStockModel.Move(2,wrongShape3),"move cannot change shape");
+Check(!spatialStockModel.Move(2,new SpatialPart(2,upper3.Bounds,upper3.Connectors)),"move cannot discard catalog identity");
+Check(spatialStockModel.CanMove(2,bottomPose3)&&spatialStockModel.Move(2,bottomPose3)&&spatialStockModel.Parts[1].Pose.Equals(bottomPose3),"catalog pose-only move");
+Check(spatialStockModel.Undo()&&spatialStockModel.Parts[1].Pose.Equals(topPose3)&&spatialStockModel.Redo()&&spatialStockModel.Parts[1].Pose.Equals(bottomPose3),"catalog pose survives history");
+Check(!catalog3.TryCreate("missing",3,Ink.Red,rootPose3,out _)&&!catalog3.TryCreate("One",3,Ink.Red,new SpatialPose(new SpatialPoint(long.MaxValue,0,0)),out _),"invalid catalog previews rejected");
+var customVolumes3=new[]{new SpatialBounds(new SpatialPoint(0,0,0),new SpatialPoint(2,1,1)),new SpatialBounds(new SpatialPoint(0,1,0),new SpatialPoint(1,2,1))};
+var stepped3=new SpatialPartDefinition("step",customVolumes3,Array.Empty<SpatialConnector>());
+customVolumes3[0]=default;
+Check(stepped3.TryCreate(3,Ink.Green,new SpatialPose(default,7),out var compound3)&&compound3.Bounds.Count==2&&compound3.Bounds.All(v=>v.IsValid),"compound shape is immutable and rotates all volumes");
