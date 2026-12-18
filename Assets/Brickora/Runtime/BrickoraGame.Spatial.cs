@@ -34,7 +34,33 @@ namespace Brickora
         Part spatialThumbnailPart;
         int spatialThumbnailOrientation=-1;
         Part spatialHeld;
+        // Instruction-booklet guidance: alignment of the build with the
+        // model, current stage, hints and misplaced parts.
+        SpatialGuide spatialGuide;
+        SpatialGuideState spatialGuideState;
+        int[] referenceStages;
+        int spatialStageSeen;
+        bool spatialStageAdvanced;
+        float spatialModelExtent=8f;
+        const int LargeModelParts=120;
+        bool largeModel;
+        int trayStage=-1;
+        static readonly Dictionary<string,Shape> shapeByKey=Enum.GetValues(typeof(Shape)).Cast<Shape>().ToDictionary(x=>x.ToString(),StringComparer.Ordinal);
         bool SpatialMode=>spatialPuzzle!=null;
+        bool StagedLevel=>SpatialMode&&spatialPuzzle.Stages.Count>1;
+        int CurrentStage=>!StagedLevel?0:completed||spatialGuideState==null?spatialPuzzle.Stages.Count-1:spatialGuideState.Stage;
+        // Large figures need a wider zoom range and a farther camera.
+        float MaxZoom=>Mathf.Max(8f,(collectionPreview&&spatialCollectionModel!=null?SpatialExtent(spatialCollectionModel):SpatialMode?spatialModelExtent:0f)*.75f);
+        float ZoomStep=>.5f*MaxZoom/8f;
+        float CameraDistance=>Mathf.Max(13f,MaxZoom*2.2f);
+        readonly Dictionary<SpatialPuzzle,Bounds> spatialExtentCache=new Dictionary<SpatialPuzzle,Bounds>();
+        Bounds SpatialModelBounds(SpatialPuzzle model)
+        {
+            if(!spatialExtentCache.TryGetValue(model,out var bounds)){bounds=SpatialBoundsOf(model.Target);spatialExtentCache[model]=bounds;}
+            return bounds;
+        }
+        float SpatialExtent(SpatialPuzzle model)=>SpatialModelBounds(model).size.magnitude;
+        bool ReferenceStageVisible(int index)=>referenceStages==null||levelIntro||collectionPreview||index>=referenceStages.Length||referenceStages[index]<=CurrentStage;
         int BuildCount=>SpatialMode?spatialBuild.Parts.Count:game.Bricks.Count;
         int TargetCount=>SpatialMode?spatialPuzzle.Target.Count:game.Puzzle.Target.Count;
         bool BuildComplete
@@ -61,11 +87,20 @@ namespace Brickora
             spatialBuildBounds=SpatialBoundsOf(snapshot);
             spatialCachedComplete=spatialPuzzle.IsComplete(spatialBuild);
             spatialCachedSnapshot=snapshot;
+            if(spatialGuide!=null)
+            {
+                spatialGuideState=spatialGuide.Evaluate(snapshot);
+                int stage=spatialCachedComplete?spatialPuzzle.Stages.Count-1:spatialGuideState.Stage;
+                spatialStageAdvanced=StagedLevel&&stage>spatialStageSeen&&spatialGuideState.Aligned;
+                spatialStageSeen=stage;
+                ApplyReferenceVisibility();
+                if(StagedLevel&&stage!=trayStage)OrderTrayForStage(stage);
+            }
         }
         bool CanRotatePart=>(SpatialMode||selected.Width!=selected.Depth)&&RemainingPart(selected)>0;
         string spatialLastGoodSave;
         string SpatialSaveKey=>"Brickora.Save.v2."+levels[level].Name;
-        static Part VisualPart(SpatialPart p)=>new Part((Shape)Enum.Parse(typeof(Shape),p.Definition.Key),p.Ink);
+        static Part VisualPart(SpatialPart p)=>new Part(shapeByKey[p.Definition.Key],p.Ink);
         static Vector3 PointVector(SpatialPoint p)=>new Vector3(p.X*.01f,p.Y*.01f,p.Z*.01f);
         static Bounds SpatialBoundsOf(IEnumerable<SpatialPart> parts)
         {
@@ -92,7 +127,7 @@ namespace Brickora
             foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
             placed.Clear();displayedBricks.Clear();spatialViews.Forget();spatialRemaining.Clear();spatialCachedSnapshot=null;spatialCameraInitialized=false;spatialLastGoodSave=null;
             ClearPreview();
-            spatialPuzzle=null;spatialBuild=null;spatialDrag=null;
+            spatialPuzzle=null;spatialBuild=null;spatialDrag=null;spatialGuide=null;spatialGuideState=null;referenceStages=null;spatialStageAdvanced=false;largeModel=false;
             SpatialPuzzle.TryFromLegacy(game.Puzzle,out spatialPuzzle);
             foreach(var board in spatialBoards)board.SetActive(!SpatialMode);
         }
@@ -102,6 +137,9 @@ namespace Brickora
             spatialBuild=spatialPuzzle.CreateBuild();spatialDrag=new SpatialDragSession(spatialBuild);
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             referenceViews.Clear();
+            largeModel=spatialPuzzle.Target.Count>LargeModelParts;
+            spatialGuide=new SpatialGuide(spatialPuzzle);spatialGuideState=null;spatialStageSeen=0;spatialStageAdvanced=false;trayStage=-1;
+            referenceStages=StagedLevel?Enumerable.Range(0,spatialPuzzle.Target.Count).Select(spatialPuzzle.StageOf).ToArray():null;
             foreach(var p in spatialPuzzle.Target)
             {
                 var layer=(int)(p.Pose.Position.Y/SpatialCatalog.UnitsPerLayer);
@@ -109,7 +147,7 @@ namespace Brickora
             }
             referenceLayers=referenceViews.Select(x=>x.brick.Y).Distinct().OrderBy(y=>y).ToArray();
             maxReferenceLayer=referenceLayers.Last();referenceLayer=maxReferenceLayer;
-            spatialTargetBounds=SpatialBoundsOf(spatialPuzzle.Target);modelCenterHeight=spatialTargetBounds.center.y;
+            spatialTargetBounds=SpatialModelBounds(spatialPuzzle);modelCenterHeight=spatialTargetBounds.center.y;spatialModelExtent=spatialTargetBounds.size.magnitude;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
@@ -142,7 +180,7 @@ namespace Brickora
                 }
                 else restored=false;
             }
-            completed=BuildComplete;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
+            completed=BuildComplete;spatialStageAdvanced=false;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
             message=!restored?"Previous save could not be opened. Start a new build.":recoveredBackup?"Recovered your previous build.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
             FitSpatialView(spatialPuzzle.Target);
             Persist();Rebuild();return true;
@@ -164,7 +202,69 @@ namespace Brickora
         }
         void FitSpatialView(IEnumerable<SpatialPart> parts)
         {
-            zoom=Mathf.Clamp(SpatialBoundsOf(parts).size.magnitude*.62f,2.5f,8f);
+            zoom=Mathf.Clamp(SpatialBoundsOf(parts).size.magnitude*.62f,2.5f,MaxZoom);
+        }
+        // Peek shows the model up to the current step, like a booklet page;
+        // the level intro and the collection show the finished figure.
+        void ApplyReferenceVisibility()
+        {
+            for(int i=0;i<referenceViews.Count;i++)
+            {
+                var item=referenceViews[i];
+                if(item.view!=null)item.view.SetActive(item.brick.Y<=referenceLayer&&ReferenceStageVisible(i));
+            }
+        }
+        // Big figures use many part types: show the ones the current step
+        // still needs first, in the order the step uses them.
+        void OrderTrayForStage(int stage)
+        {
+            trayStage=stage;
+            if(trayParts==null||trayParts.Length==0)return;
+            var range=spatialPuzzle.Stages[stage];var needed=new List<Part>();
+            for(int i=range.Start;i<range.Start+range.Count;i++)
+            {
+                if(spatialGuideState!=null&&spatialGuideState.IsMatched(i))continue;
+                var p=VisualPart(spatialPuzzle.Target[i]);if(!needed.Contains(p))needed.Add(p);
+            }
+            var ordered=needed.Concat(trayParts.Where(p=>!needed.Contains(p))).ToArray();
+            if(ordered.SequenceEqual(trayParts))return;
+            trayParts=ordered;hudLevelIndex=-1;scroll=Vector2.zero;spatialPage=0;
+            if(needed.Count>0&&spatialPointer<0&&!needed.Contains(selected)&&RemainingPart(needed[0])>0){selected=needed[0];spatialOrientation=0;}
+            trayReveal=true;
+        }
+        string StageCaption()
+        {
+            if(!StagedLevel)return "";
+            int stage=CurrentStage;
+            return $"Step {stage+1} of {spatialPuzzle.Stages.Count}: {spatialPuzzle.Stages[stage].Name}";
+        }
+        string StageProgress()
+        {
+            if(!StagedLevel||spatialGuideState==null||completed)return "";
+            return $"{spatialGuideState.StageMatched} / {spatialGuideState.StageCount} in this step";
+        }
+        // Hint: place a ghost of the next part of the current step. When the
+        // build has drifted from the model, highlight the bricks that differ.
+        void ShowSpatialHint()
+        {
+            if(completed||spatialPointer>=0)return;
+            RefreshSpatialSnapshot();
+            ClearPreview();removeMode=false;removeIndex=-1;spatialOrbitMode=false;RestoreSpatialMaterials();
+            var state=spatialGuideState??spatialGuide.Evaluate(spatialBuild.Parts);
+            if(!state.Aligned&&state.Misplaced.Count>0)
+            {
+                foreach(int id in state.Misplaced)spatialViews.SetMaterial(id,removalMaterial);
+                message=state.Misplaced.Count==1?"The highlighted brick does not match the model. Move or remove it.":$"{state.Misplaced.Count} highlighted bricks do not match the model. Move or remove them.";
+                Cue(FeedbackEnvelope.Cue.Invalid);return;
+            }
+            if(!spatialGuide.TryHint(spatialBuild,state,out var hint))
+            {
+                message="Compare your build with Peek. Undo or remove a brick that does not match.";return;
+            }
+            var part=VisualPart(hint);
+            if(!part.Equals(selected)){selected=part;spatialOrientation=0;trayReveal=true;}
+            spatialPending=hint;DisplaySpatialGhost(hint);
+            message="Hint: the green brick fits here. Tap Connect brick.";Play(false);
         }
         Vector3 SpatialCenter(bool reference)
         {
@@ -357,7 +457,8 @@ namespace Brickora
             CancelEffects();completed=BuildComplete;Rebuild();Persist();
             tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);PlayerPrefs.Save();
             Play(true,part);
-            message=completed?"Beautiful work! Model complete.":BuildCount==TargetCount?"Compare your model. Move or remove a brick.":"Drag the next brick into place.";
+            message=completed?"Beautiful work! Model complete.":spatialStageAdvanced?$"Step complete! Next: {spatialPuzzle.Stages[CurrentStage].Name}.":BuildCount==TargetCount?"Compare your model. Move or remove a brick.":"Drag the next brick into place.";
+            if(spatialStageAdvanced&&!completed){Cue(FeedbackEnvelope.Cue.Complete);spatialStageAdvanced=false;}
             if(completed){celebrationStart=Time.unscaledTime;StartCoroutine(CompletionSound());}
         }
         void TapSpatial(Vector2 p)
@@ -507,8 +608,8 @@ namespace Brickora
             GUI.Label(new Rect(16,72,w-32,18),$"{BuildCount} / {TargetCount}",smallNote);
             var c=BuildControls();
             if(Btn(new Rect(c.x,c.y,64,44),"View")){ResetView();FitSpatialView(BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);}
-            if(Btn(new Rect(c.x+68,c.y,44,44),"−"))zoom=Mathf.Min(8,zoom+.5f);
-            if(Btn(new Rect(c.x+116,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-.5f);
+            if(Btn(new Rect(c.x+68,c.y,44,44),"−"))zoom=Mathf.Min(MaxZoom,zoom+ZoomStep);
+            if(Btn(new Rect(c.x+116,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-ZoomStep);
             if(Btn(new Rect(c.x+164,c.y,68,44),"Menu")){CancelAllPointers();settingsOpen=true;}
             GUI.Box(new Rect(0,y,w,210),"",panel);
             GUI.Label(new Rect(12,y+3,w-24,28),restartConfirm?"Confirm restart?":message,instructionStyle);

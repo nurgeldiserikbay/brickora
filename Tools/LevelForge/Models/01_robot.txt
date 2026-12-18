@@ -1,0 +1,60 @@
+name: Brick Robot
+file: Z51_BrickRobot
+stage: Legs
+bricks
+..KK..KK..
+..KK..KK..
+..KK..KK..
+bricks
+..BB..BB..
+..BB..BB..
+bricks
+..BB..BB..
+..BB..BB..
+bricks
+..KKKKKK..
+..KKKKKK..
+stage: Body
+bricks
+..RRRRRR..
+..RRRRRR..
+bricks
+..RYYYYR..
+..RRRRRR..
+bricks
+..RYOOYR..
+..RRRRRR..
+bricks
+..RRRRRR..
+..RRRRRR..
+plates
+KKKKKKKKKK
+KKKKKKKKKK
+stage: Arms
+bricks @21
+WW......WW
+WW......WW
+bricks @18
+WW......WW
+WW......WW
+bricks @15
+KK......KK
+KK......KK
+stage: Head
+plates @25
+....KK....
+....KK....
+bricks
+...WWWW...
+...WWWW...
+bricks
+...WKKW...
+...WWWW...
+bricks
+...WWWW...
+...WWWW...
+plates
+....RR....
+....RR....
+bricks
+.....R....

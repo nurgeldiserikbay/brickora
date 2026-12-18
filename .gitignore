@@ -31,3 +31,6 @@
 # Disposable advertising engineering scene
 /Assets/Brickora/GeneratedAdMobSandbox/
 /Assets/Brickora/GeneratedAdMobSandbox.meta
+
+# Unity regenerates these at the project root
+/*.csproj

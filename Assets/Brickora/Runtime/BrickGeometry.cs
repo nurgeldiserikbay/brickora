@@ -8,9 +8,15 @@ namespace Brickora
     public static class BrickGeometry
     {
         public const float Gap=.026f, LayerHeight=.32f;
+        // Round-feature segment counts: full detail for normal levels, lite
+        // for large figures where hundreds of bricks share the screen.
+        public const int FullSegments=24, LiteSegments=12;
         const float Wall=.12f, Roof=.12f;
-        public static Mesh Create(int width,int depth,int layers)
+        public static Mesh Create(int width,int depth,int layers)=>Create(width,depth,layers,FullSegments);
+        public static Mesh Create(int width,int depth,int layers,int segments)
         {
+            segments=Mathf.Clamp(segments,8,48);
+            int small=Mathf.Max(8,segments*5/6);
             float w=width-Gap,d=depth-Gap,h=layers*LayerHeight-.014f;
             var result=new List<CombineInstance>();
             var temporary=new HashSet<Mesh>();
@@ -31,22 +37,22 @@ namespace Brickora
             // Solid studs with a curved shoulder instead of primitive cylinders.
             var stud=Lathe(new[]{new Vector2(0,0),new Vector2(.274f,0),new Vector2(.30f,.026f),
                     new Vector2(.30f,.112f),new Vector2(.298f,.125f),new Vector2(.291f,.137f),
-                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},24);
+                    new Vector2(.280f,.146f),new Vector2(.266f,.15f),new Vector2(0,.15f)},segments);
             for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
                 Add(stud,new Vector3(x+.5f-width*.5f,h-.008f,z+.5f-depth*.5f));
             // Clutch tubes between studs. Keep them clear of the incoming studs.
             if(width>1&&depth>1){
-                var tube=Tube(.28f,.205f,wallHeight,24);
+                var tube=Tube(.28f,.205f,wallHeight,segments);
                 for(int x=1;x<width;x++)for(int z=1;z<depth;z++)
                     Add(tube,new Vector3(x-width*.5f,0,z-depth*.5f));
             }else if(depth>1){
-                var tube=Tube(.13f,.085f,wallHeight,20);
+                var tube=Tube(.13f,.085f,wallHeight,small);
                 for(int z=1;z<depth;z++) Add(tube,new Vector3(0,0,z-depth*.5f));
             }else if(width>1){
-                var tube=Tube(.13f,.085f,wallHeight,20);
+                var tube=Tube(.13f,.085f,wallHeight,small);
                 for(int x=1;x<width;x++) Add(tube,new Vector3(x-width*.5f,0,0));
             }
-            var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"};
+            var mesh=new Mesh{name=$"Brick {width}x{depth}x{layers}"+(segments<FullSegments?" lite":"")};
             mesh.CombineMeshes(result.ToArray(),true,true);
             mesh.RecalculateBounds();
             foreach(var m in temporary) { if(Application.isPlaying)Object.Destroy(m);else Object.DestroyImmediate(m); }

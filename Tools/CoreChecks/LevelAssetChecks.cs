@@ -20,9 +20,18 @@ internal static class LevelAssetChecks
             foreach(var file in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories).OrderBy(p=>p,StringComparer.Ordinal)){
                 if(!string.Equals(Path.GetExtension(file),".txt",StringComparison.OrdinalIgnoreCase))continue;
                 if(!filenames.Add(Path.GetFileNameWithoutExtension(file)))throw new Exception("Duplicate Unity resource filename: "+file);
-                if(new FileInfo(file).Length>65536)throw new Exception("Oversize level asset: "+file);
-                if(!LevelFile.TryDecode(File.ReadAllText(file),out var puzzle,out var error))throw new Exception(file+": "+error);
+                string text=File.ReadAllText(file);
+                bool v2=SpatialLevelFile.IsVersion2(text);
+                if(new FileInfo(file).Length>(v2?SpatialLevelFile.MaxLength:65536))throw new Exception("Oversize level asset: "+file);
+                if(!LevelFile.TryDecode(text,out var puzzle,out var error))throw new Exception(file+": "+error);
                 if(!names.Add(puzzle.Name))throw new Exception("Duplicate puzzle name: "+puzzle.Name);
+                if(v2){
+                    // Free-space level: no board layout; checked by SpatialGuideChecks.
+                    if(puzzle.Spatial==null||puzzle.Target.Count!=0)throw new Exception("V2 level decoded as board level: "+puzzle.Name);
+                    catalog.Add(puzzle);count++;
+                    Console.WriteLine("PASS level asset "+puzzle.Name+" ("+puzzle.Spatial.Target.Count+" parts, "+puzzle.Spatial.Stages.Count+" stages)");
+                    continue;
+                }
                 var authored=new Assembly(puzzle);
                 foreach(var brick in puzzle.Target)if(!authored.Place(brick))throw new Exception("Illegal authored sequence: "+puzzle.Name);
                 if(!authored.Complete)throw new Exception("Authored model incomplete: "+puzzle.Name);
@@ -48,7 +57,7 @@ internal static class LevelAssetChecks
             if(!SpatialPuzzle.TryFromLegacy(puzzle,out var spatial))
                 throw new Exception("Disconnected spatial target: "+puzzle.Name);
             reinforced.TryGetValue(puzzle.Name,out int extras);
-            if(spatial.Target.Count!=puzzle.Target.Count+extras||AssemblySave.Encode(puzzle.Target)!=original)
+            if((puzzle.Spatial==null?spatial.Target.Count!=puzzle.Target.Count+extras:!ReferenceEquals(spatial,puzzle.Spatial))||AssemblySave.Encode(puzzle.Target)!=original)
                 throw new Exception("Unexpected spatial variant or mutation: "+puzzle.Name);
             if(extras>0){
                 reinforcedCount++;
@@ -80,19 +89,28 @@ internal static class LevelAssetChecks
         var spoofed=new Puzzle("Wind-up Penguin",new Brick(new Part(Shape.One,Ink.Red),0,0,0),new Brick(new Part(Shape.One,Ink.Blue),1,0,0));
         if(SpatialPuzzle.TryFromLegacy(spoofed,out _))throw new Exception("Unexpected repair of custom level by name.");
         Console.WriteLine("PASS spatial drag and save catalog: "+spatialCount+"/"+catalog.Count+" puzzles");
-        CoreRegression.Run(catalog);
-        HintPerformanceChecks.Run(catalog);
-        HistoryChecks.Run(catalog);
-        SaveRobustnessChecks.Run(catalog);
+        // Board (V1) oracles apply to board levels only.
+        var boardCatalog=catalog.Where(p=>p.Spatial==null).ToList();
+        CoreRegression.Run(boardCatalog);
+        HintPerformanceChecks.Run(boardCatalog);
+        HistoryChecks.Run(boardCatalog);
+        SaveRobustnessChecks.Run(boardCatalog);
+        SpatialGuideChecks.Run(catalog);
         // Structural proxies only: actual difficulty depends on camera, controls,
         // visibility and playtesting. Preserve the existing unlock order.
-        Console.WriteLine("Catalog difficulty proxy: "+catalog.Count(p=>p.Target.Count<=6)+" short (1–6 parts), "+
-            catalog.Count(p=>p.Target.Count>=7&&p.Target.Count<=12)+" medium (7–12 parts), "+
-            catalog.Count(p=>p.Target.Count>=13)+" extended (13+ parts).");
-        Console.WriteLine("Catalog maximum part count: "+catalog.Max(p=>p.Target.Count)+
-            "; maximum occupied height: "+catalog.Max(p=>p.Target.Max(b=>b.Top))+" plate units.");
+        Console.WriteLine("Catalog difficulty proxy: "+catalog.Count(p=>p.PartCount<=6)+" short (1–6 parts), "+
+            catalog.Count(p=>p.PartCount>=7&&p.PartCount<=12)+" medium (7–12 parts), "+
+            catalog.Count(p=>p.PartCount>=13&&p.PartCount<=40)+" extended (13–40 parts), "+
+            catalog.Count(p=>p.PartCount>40)+" large staged figures (41+ parts).");
+        Console.WriteLine("Catalog maximum part count: "+catalog.Max(p=>p.PartCount)+
+            "; maximum board height: "+boardCatalog.Max(p=>p.Target.Max(b=>b.Top))+" plate units.");
         for(int i=0;i<catalog.Count;i++){
             var p=catalog[i];
+            if(p.Spatial!=null){
+                Console.WriteLine("Catalog "+(i+1)+": "+p.Name+" | parts "+p.PartCount+
+                    " | types "+p.Spatial.Supply.Count+" | stages "+string.Join(", ",p.Spatial.Stages.Select(s=>s.Name+" "+s.Count)));
+                continue;
+            }
             Console.WriteLine("Catalog "+(i+1)+": "+p.Name+" | parts "+p.Target.Count+
                 " | types "+p.Target.Select(b=>b.Part).Distinct().Count()+
                 " | layers "+p.Target.Select(b=>b.Y).Distinct().Count());
