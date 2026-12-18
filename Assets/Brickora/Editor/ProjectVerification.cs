@@ -24,6 +24,7 @@ namespace Brickora.Editor
         internal static void ValidatePreparedProject()
         {
             GeometryAudit.Validate();
+            SpatialUnityAudit.Validate();
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int count=0;
             void CheckLevel(Puzzle puzzle)
