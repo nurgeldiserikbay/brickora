@@ -40,8 +40,9 @@ namespace Brickora.Core
         {
             if(!Active||pointerId!=pointer)return false;
             if(!ReferenceEquals(baseline,build.Parts)){Cancel();return false;}
+            SpatialPart candidate;
             bool valid=IsMoving
-                ?build.TryPreviewMove(movingId,desired,radius,out var candidate)
+                ?build.TryPreviewMove(movingId,desired,radius,out candidate)
                 :build.TryPreviewPlace(key,ink,desired,radius,out candidate);
             Preview=valid?candidate:null;
             return valid;
