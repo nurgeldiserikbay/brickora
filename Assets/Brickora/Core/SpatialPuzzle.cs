@@ -75,7 +75,7 @@ namespace Brickora.Core
             int turned = Enumerable.Range(0,24).First(i=>SpatialOrientation.All[i].Y==ConnectorFace.PositiveY &&
                 SpatialOrientation.All[i].Z==ConnectorFace.PositiveX);
             var pieces=new List<SpatialPart>();
-            foreach(var b in legacy.Target)
+            bool Append(Brick b)
             {
                 if(!b.Part.IsValid)return false;
                 long x=(long)b.X*SpatialCatalog.UnitsPerStud + b.W*SpatialCatalog.UnitsPerStud/2;
@@ -83,8 +83,15 @@ namespace Brickora.Core
                 long z=(long)b.Z*SpatialCatalog.UnitsPerStud + b.D*SpatialCatalog.UnitsPerStud/2;
                 var pose=new SpatialPose(new SpatialPoint(x,y,z),b.Turn==0?0:turned);
                 if(!catalog.TryCreate(b.Part.Shape.ToString(),pieces.Count+1,b.Part.Ink,pose,out var part))return false;
-                pieces.Add(part);
+                pieces.Add(part);return true;
             }
+            foreach(var b in legacy.Target)if(!Append(b))return false;
+            if(TryCreate(legacy.Name,catalog,pieces,out puzzle))return true;
+            // Only the exact three known disconnected legacy layouts receive
+            // permanent structural connectors; no generic platform is added.
+            var repairs=SpatialLevelRepairs.For(legacy);
+            if(repairs.Length==0||repairs.Length>SpatialAssembly.MaxParts-pieces.Count)return false;
+            foreach(var b in repairs)if(!Append(b))return false;
             return TryCreate(legacy.Name,catalog,pieces,out puzzle);
         }
 
