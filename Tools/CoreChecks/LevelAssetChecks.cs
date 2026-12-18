@@ -36,6 +36,30 @@ internal static class LevelAssetChecks
             }
         }
         Console.WriteLine("PASS imported level assets: "+count+"; total unique puzzles: "+names.Count);
+        // These three legacy assets currently rely on independent platform
+        // supports. Keep their V1 fallback explicit until redesigned, and
+        // prevent introducing new disconnected targets unnoticed.
+        var knownFallback=new HashSet<string>(StringComparer.Ordinal){"Wind-up Penguin","Coffee Mug","Moon Rover"};
+        int spatialCount=0;
+        foreach(var puzzle in catalog){
+            if(!SpatialPuzzle.TryFromLegacy(puzzle,out var spatial)){
+                if(!knownFallback.Contains(puzzle.Name))throw new Exception("New disconnected spatial target: "+puzzle.Name);
+                Console.WriteLine("V1 fallback (disconnected spatial target): "+puzzle.Name);
+                continue;
+            }
+            var build=spatial.CreateBuild();
+            var drag=new SpatialDragSession(build);
+            foreach(var target in spatial.Target){
+                if(!drag.BeginPlace(1,target.Definition.Key,target.Ink)||!drag.Update(1,target.Pose,0)||drag.Release(1)!=SpatialDropResult.Placed)
+                    throw new Exception("Spatial drag target sequence failed: "+puzzle.Name);
+            }
+            if(!spatial.IsComplete(build))throw new Exception("Spatial drag completion failed: "+puzzle.Name);
+            var loaded=spatial.CreateBuild();
+            if(!SpatialBuildSave.TryEncode(build,out var save)||!SpatialBuildSave.TryLoad(save,loaded)||!spatial.IsComplete(loaded))
+                throw new Exception("Spatial save round trip failed: "+puzzle.Name);
+            spatialCount++;
+        }
+        Console.WriteLine("PASS spatial drag and save catalog: "+spatialCount+"/"+catalog.Count+" puzzles");
         CoreRegression.Run(catalog);
         HintPerformanceChecks.Run(catalog);
         HistoryChecks.Run(catalog);
