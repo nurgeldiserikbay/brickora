@@ -36,16 +36,33 @@ internal static class LevelAssetChecks
             }
         }
         Console.WriteLine("PASS imported level assets: "+count+"; total unique puzzles: "+names.Count);
-        // These three legacy assets currently rely on independent platform
-        // supports. Keep their V1 fallback explicit until redesigned, and
-        // prevent introducing new disconnected targets unnoticed.
-        var knownFallback=new HashSet<string>(StringComparer.Ordinal){"Wind-up Penguin","Coffee Mug","Moon Rover"};
-        int spatialCount=0;
+        // Every shipped level must now be playable without the old platform.
+        // The three known repaired variants add only permanent connectors;
+        // they leave V1 authored data, stock and save compatibility intact.
+        var reinforced=new Dictionary<string,int>(StringComparer.Ordinal){
+            {"Wind-up Penguin",2},{"Coffee Mug",1},{"Moon Rover",1}
+        };
+        int spatialCount=0,reinforcedCount=0;
         foreach(var puzzle in catalog){
-            if(!SpatialPuzzle.TryFromLegacy(puzzle,out var spatial)){
-                if(!knownFallback.Contains(puzzle.Name))throw new Exception("New disconnected spatial target: "+puzzle.Name);
-                Console.WriteLine("V1 fallback (disconnected spatial target): "+puzzle.Name);
-                continue;
+            string original=AssemblySave.Encode(puzzle.Target);
+            if(!SpatialPuzzle.TryFromLegacy(puzzle,out var spatial))
+                throw new Exception("Disconnected spatial target: "+puzzle.Name);
+            reinforced.TryGetValue(puzzle.Name,out int extras);
+            if(spatial.Target.Count!=puzzle.Target.Count+extras||AssemblySave.Encode(puzzle.Target)!=original)
+                throw new Exception("Unexpected spatial variant or mutation: "+puzzle.Name);
+            if(extras>0){
+                reinforcedCount++;
+                if(!AssemblySave.TryDecode(original,puzzle,out var legacyRestored)||!legacyRestored.SequenceEqual(puzzle.Target))
+                    throw new Exception("Original V1 target no longer restores: "+puzzle.Name);
+                // All original identities, colors, and exact centers remain.
+                for(int i=0;i<puzzle.Target.Count;i++){
+                    var b=puzzle.Target[i];
+                    var actual=spatial.Target.Single(x=>x.Id==i+1);
+                    var expected=new SpatialPoint((long)b.X*100+b.W*50,(long)b.Y*32,(long)b.Z*100+b.D*50);
+                    if(actual.Definition.Key!=b.Part.Shape.ToString()||actual.Ink!=b.Part.Ink||!actual.Pose.Position.Equals(expected))
+                        throw new Exception("Original part altered in spatial variant: "+puzzle.Name);
+                }
+                Console.WriteLine("PASS spatial-only reinforcement "+puzzle.Name+" +"+extras+" connector(s)");
             }
             var build=spatial.CreateBuild();
             var drag=new SpatialDragSession(build);
@@ -59,6 +76,9 @@ internal static class LevelAssetChecks
                 throw new Exception("Spatial save round trip failed: "+puzzle.Name);
             spatialCount++;
         }
+        if(reinforcedCount!=reinforced.Count||spatialCount!=catalog.Count)throw new Exception("Spatial variant coverage mismatch.");
+        var spoofed=new Puzzle("Wind-up Penguin",new Brick(new Part(Shape.One,Ink.Red),0,0,0),new Brick(new Part(Shape.One,Ink.Blue),1,0,0));
+        if(SpatialPuzzle.TryFromLegacy(spoofed,out _))throw new Exception("Unexpected repair of custom level by name.");
         Console.WriteLine("PASS spatial drag and save catalog: "+spatialCount+"/"+catalog.Count+" puzzles");
         CoreRegression.Run(catalog);
         HintPerformanceChecks.Run(catalog);
