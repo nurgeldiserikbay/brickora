@@ -1,0 +1,123 @@
+#if UNITY_EDITOR
+using System;
+using Brickora.Core;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+
+namespace Brickora.Editor
+{
+    // Runs against actual Unity camera/transform APIs; the .NET core suite
+    // alone cannot verify this coordinate bridge.
+    public static class SpatialUnityAudit
+    {
+        static void Require(bool ok,string label)
+        { if(!ok)throw new BuildFailedException("Spatial Unity audit: "+label); }
+
+        [MenuItem("Brickora/Validate spatial drag integration")]
+        public static void Validate()
+        {
+            var rootObject=new GameObject("Spatial audit build root"){hideFlags=HideFlags.HideAndDontSave};
+            var cameraObject=new GameObject("Spatial audit camera"){hideFlags=HideFlags.HideAndDontSave};
+            var targetTexture=new RenderTexture(800,600,0){hideFlags=HideFlags.HideAndDontSave};
+            try
+            {
+                var root=rootObject.transform;
+                root.position=new Vector3(-2,4,3);
+                root.rotation=Quaternion.Euler(18,37,-12);
+                root.localScale=Vector3.one*1.25f;
+                var camera=cameraObject.AddComponent<Camera>();
+                camera.enabled=false;
+                camera.targetTexture=targetTexture;
+                camera.aspect=800f/600f;
+                camera.fieldOfView=55;
+                camera.nearClipPlane=.1f;
+                camera.farClipPlane=100f;
+
+                foreach(bool orthographic in new[]{false,true})
+                {
+                    camera.orthographic=orthographic;
+                    camera.orthographicSize=5;
+                    CheckProjection(camera,root);
+                }
+                // Exercise the same bridge against the stock, snap, completion
+                // and persistence API used by the game integration.
+                camera.orthographic=false;
+                Require(SpatialPuzzle.TryFromLegacy(Levels.All[0],out var puzzle),"convert first level");
+                var build=puzzle.CreateBuild();
+                var drag=new SpatialDragSession(build);
+                foreach(var piece in puzzle.Target)
+                {
+                    Vector3 local=SpatialDragProjection.LocalPosition(piece.Pose);
+                    Vector3 world=root.TransformPoint(local);
+                    Aim(camera,root,world);
+                    Vector2 screen=camera.WorldToScreenPoint(world);
+                    Require(SpatialDragProjection.TryBegin(camera,root,screen,local,false,out var projection),"tray projection");
+                    Require(drag.BeginPlace(11,piece.Definition.Key,piece.Ink),"tray begin");
+                    Require(projection.TryPose(screen,piece.Pose.OrientationIndex,out var pose),"tray pose");
+                    Require(pose.Equals(piece.Pose),"exact target lattice coordinate");
+                    Require(drag.Update(11,pose,2)&&drag.Release(11)==SpatialDropResult.Placed,"snap and place");
+                }
+                Require(puzzle.IsComplete(build),"complete model via camera projection");
+                Require(SpatialBuildSave.TryEncode(build,out var save),"save");
+                var restored=puzzle.CreateBuild();
+                Require(SpatialBuildSave.TryLoad(save,restored)&&puzzle.IsComplete(restored),"restore completed model");
+                Require(build.Undo()&&!puzzle.IsComplete(build)&&build.Redo()&&puzzle.IsComplete(build),"undo and redo");
+                Debug.Log("BRICKORA_SPATIAL_UNITY_AUDIT_PASSED (camera projection, 24 orientations, drag commits, completion, save and undo)");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(rootObject);
+                UnityEngine.Object.DestroyImmediate(targetTexture);
+            }
+        }
+
+        static void Aim(Camera camera,Transform root,Vector3 world)
+        {
+            camera.transform.position=world-root.forward*12f;
+            camera.transform.rotation=Quaternion.LookRotation(root.forward,root.up);
+        }
+
+        static void CheckProjection(Camera camera,Transform root)
+        {
+            var basis=new SpatialPose(new SpatialPoint(300,-200,150));
+            Vector3 pivot=SpatialDragProjection.LocalPosition(basis);
+            Vector3 world=root.TransformPoint(pivot);
+            Aim(camera,root,world);
+            Vector2 center=camera.WorldToScreenPoint(world);
+            Vector2 pickup=center+new Vector2(34,-22);
+            Require(SpatialDragProjection.TryBegin(camera,root,pickup,pivot,true,out var projection),"pickup offset");
+            Require(projection.TryPose(pickup,0,out var original)&&original.Equals(basis),"pickup must not jump");
+            Vector3 delta=new Vector3(.7f,-.4f,0);
+            Vector2 screen2=camera.WorldToScreenPoint(root.TransformPoint(pivot+delta));
+            // Both projected points are on the same root-local Z plane.
+            Require(SpatialDragProjection.TryBegin(camera,root,center,pivot,false,out var free),"free projection");
+            Require(free.TryPose(screen2,0,out var moved)&&moved.Position.Equals(new SpatialPoint(370,-240,150)),"free plane motion");
+            Require(!free.TryPose(screen2,-1,out _),"invalid orientation");
+            for(int i=0;i<24;i++)
+            {
+                var pose=new SpatialPose(default,i);
+                Quaternion rotation=SpatialDragProjection.LocalRotation(pose);
+                var orientation=pose.Orientation;
+                Require((rotation*Vector3.right-Direction(orientation.X)).sqrMagnitude<1e-6f,"rotation right "+i);
+                Require((rotation*Vector3.up-Direction(orientation.Y)).sqrMagnitude<1e-6f,"rotation up "+i);
+                Require((rotation*Vector3.forward-Direction(orientation.Z)).sqrMagnitude<1e-6f,"rotation forward "+i);
+            }
+        }
+
+        static Vector3 Direction(ConnectorFace face)
+        {
+            switch(face)
+            {
+                case ConnectorFace.PositiveX:return Vector3.right;
+                case ConnectorFace.NegativeX:return Vector3.left;
+                case ConnectorFace.PositiveY:return Vector3.up;
+                case ConnectorFace.NegativeY:return Vector3.down;
+                case ConnectorFace.PositiveZ:return Vector3.forward;
+                default:return Vector3.back;
+            }
+        }
+    }
+}
+#endif
