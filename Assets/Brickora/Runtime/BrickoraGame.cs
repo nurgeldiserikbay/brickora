@@ -224,7 +224,7 @@ namespace Brickora
             buildCamera.gameObject.AddComponent<AudioListener>();
             boardMaterial=BrickoraFinish.Board();
             studMaterial=BrickoraFinish.Stud();
-            ghostMaterial=MakeMaterial(new Color(.25f,.72f,1f,.38f),.38f);
+            ghostMaterial=MakeMaterial(new Color(.34f,.91f,.46f,.44f),.38f);
             ghostMaterial.SetFloat("_Mode",3);
             ghostMaterial.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
             ghostMaterial.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
@@ -232,7 +232,7 @@ namespace Brickora
             ghostMaterial.DisableKeyword("_ALPHATEST_ON"); ghostMaterial.EnableKeyword("_ALPHABLEND_ON");
             ghostMaterial.renderQueue=3000;
             foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=BrickoraFinish.Plastic(ink);
-            removalMaterial=MakeMaterial(new Color(.98f,.48f,.19f),.48f);
+            removalMaterial=MakeMaterial(new Color(.94f,.24f,.19f),.48f);
             CreateBoard(ReferenceOrigin); CreateBoard(Vector3.zero);
             thumbnailCamera=MakeCamera("Part preview camera",-1);thumbnailCamera.enabled=false;thumbnailCamera.cullingMask=1<<10;
             thumbnailCamera.backgroundColor=new Color(0,0,0,0);thumbnailCamera.allowHDR=false;thumbnailCamera.orthographicSize=2.4f;
@@ -507,7 +507,7 @@ namespace Brickora
         System.Collections.IEnumerator CompletionSound()
         {
             yield return new WaitForSecondsRealtime(.10f);
-            if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null)completionHalo.Trigger(buildRoot.TransformPoint(new Vector3(3,.04f,3)),3.4f,reducedMotion);}
+            if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null){var center=SpatialMode?SpatialCenter(false):new Vector3(3,.04f,3);float radius=SpatialMode?Mathf.Max(1f,SpatialBoundsOf(spatialBuild.Parts).size.magnitude*.55f):3.4f;completionHalo.Trigger(buildRoot.TransformPoint(center),radius,reducedMotion);}}
         }
         void Undo(){if(SpatialMode?spatialBuild.Undo():game.Undo()){CancelEffects();completed=BuildComplete;Persist();Rebuild();Play(false);message="Action undone.";}}
         void Redo(){if(SpatialMode?spatialBuild.Redo():game.Redo()){CancelEffects();completed=BuildComplete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
