@@ -8,12 +8,17 @@ namespace Brickora.Core
     public sealed class SpatialPart
     {
         public int Id {get;}
+        public SpatialPartDefinition Definition {get;}
+        public Ink Ink {get;}
+        public SpatialPose Pose {get;}
         public IReadOnlyList<SpatialBounds> Bounds {get;}
         public IReadOnlyList<SpatialConnector> Connectors {get;}
         public SpatialPart(int id,IEnumerable<SpatialBounds> bounds,IEnumerable<SpatialConnector> connectors)
+            :this(id,bounds,connectors,null,default,default) {}
+        internal SpatialPart(int id,IEnumerable<SpatialBounds> bounds,IEnumerable<SpatialConnector> connectors,SpatialPartDefinition definition,Ink ink,SpatialPose pose)
         {
             if(id<=0)throw new ArgumentOutOfRangeException(nameof(id));
-            Id=id;
+            Id=id;Definition=definition;Ink=ink;Pose=pose;
             Bounds=new List<SpatialBounds>(bounds??throw new ArgumentNullException(nameof(bounds))).AsReadOnly();
             Connectors=new List<SpatialConnector>(connectors??throw new ArgumentNullException(nameof(connectors))).AsReadOnly();
         }
@@ -96,15 +101,33 @@ namespace Brickora.Core
         }
         public bool CanPlace(SpatialPart part)=>parts.Length<MaxParts&&Validate(Added(part),out _);
         public bool Place(SpatialPart part)=>parts.Length<MaxParts&&Commit(Added(part));
+        bool ValidReplacement(int index,SpatialPart replacement)
+        {
+            if(index<0||replacement==null)return false;
+            var original=parts[index];
+            if(original.Id!=replacement.Id||ReferenceEquals(original,replacement))return false;
+            if(original.Definition==null)return replacement.Definition==null;
+            return ReferenceEquals(original.Definition,replacement.Definition)&&original.Ink==replacement.Ink&&!original.Pose.Equals(replacement.Pose);
+        }
+        public bool CanMove(int id,SpatialPose pose)
+        {
+            int index=Find(id);
+            return index>=0&&parts[index].Definition!=null&&parts[index].Definition.TryCreate(id,parts[index].Ink,pose,out var replacement)&&CanMove(id,replacement);
+        }
+        public bool Move(int id,SpatialPose pose)
+        {
+            int index=Find(id);
+            return index>=0&&parts[index].Definition!=null&&parts[index].Definition.TryCreate(id,parts[index].Ink,pose,out var replacement)&&Move(id,replacement);
+        }
         public bool CanMove(int id,SpatialPart replacement)
         {
             int index=Find(id);
-            return index>=0&&replacement!=null&&replacement.Id==id&&!ReferenceEquals(parts[index],replacement)&&Validate(Replaced(index,replacement),out _);
+            return ValidReplacement(index,replacement)&&Validate(Replaced(index,replacement),out _);
         }
         public bool Move(int id,SpatialPart replacement)
         {
             int index=Find(id);
-            return index>=0&&replacement!=null&&replacement.Id==id&&!ReferenceEquals(parts[index],replacement)&&Commit(Replaced(index,replacement));
+            return ValidReplacement(index,replacement)&&Commit(Replaced(index,replacement));
         }
         public bool CanRemove(int id)
         {
