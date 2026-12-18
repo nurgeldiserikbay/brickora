@@ -32,7 +32,7 @@ namespace Brickora.Core
             var entries = new List<SpatialStock>();
             foreach (var entry in supply ?? throw new ArgumentNullException(nameof(supply)))
             {
-                if (!catalog.TryGet(entry.Key, out _) || (uint)entry.Ink > (uint)Ink.Black ||
+                if (!catalog.TryGet(entry.Key, out _) || !PartRange.ValidInk(entry.Ink) ||
                     entry.Count <= 0 || stock.ContainsKey((entry.Key, entry.Ink)))
                     throw new ArgumentException("Invalid or duplicate stock entry", nameof(supply));
                 stock.Add((entry.Key, entry.Ink), entry.Count);

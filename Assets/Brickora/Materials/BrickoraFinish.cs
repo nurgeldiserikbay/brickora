@@ -10,17 +10,8 @@ namespace Brickora
     {
         public static Color Palette(Ink ink)
         {
-            switch(ink)
-            {
-                case Ink.Red: return new Color32(211,42,52,255);
-                case Ink.Blue: return new Color32(29,94,205,255);
-                case Ink.Yellow: return new Color32(250,190,32,255);
-                case Ink.Green: return new Color32(36,155,86,255);
-                case Ink.White: return new Color32(242,240,232,255);
-                case Ink.Orange: return new Color32(242,105,31,255);
-                case Ink.Purple: return new Color32(133,76,190,255);
-                default: return new Color32(34,39,48,255);
-            }
+            var (r,g,b)=InkPalette.Rgb(ink);
+            return new Color32(r,g,b,255);
         }
         public static Color BoardColor => new Color32(202,207,212,255);
         public static Color StudColor => new Color32(220,224,227,255);

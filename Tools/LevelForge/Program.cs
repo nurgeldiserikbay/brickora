@@ -21,8 +21,13 @@
 //   stage: Body
 //   ...
 //
+//   part SlopeSquare R 3 0 @12 N  (one explicit part: shape, colour, x, z of
+//                                  its footprint's min corner, plate layer and,
+//                                  for slopes, the side it slopes down to:
+//                                  N = -Z, S = +Z, E = +X, W = -X)
+//
 // Colours: R red, B blue, Y yellow, G green, W white, O orange, P purple,
-// K black. Each slice is tiled with the largest catalog bricks that fit,
+// K black, T tan, A gray, C azure, L lime, N brown, I pink. Each slice is tiled with the largest catalog bricks that fit,
 // alternating direction per slice so the courses interlock. The forge tries
 // different tilings until every stage attaches to the ones below it, then
 // writes Assets/Brickora/Resources/BrickoraLevels/<file>.txt.
@@ -35,13 +40,14 @@ using Brickora.Core;
 static class Forge
 {
     sealed class Slice { public bool Plate; public int? Layer; public List<string> Rows = new List<string>(); }
-    sealed class Stage { public string Name; public List<Slice> Slices = new List<Slice>(); }
+    sealed class Fixed { public Shape Shape; public Ink Ink; public int X, Z, Layer, W, D, Orientation; public HashSet<(int, int)> Studs = new HashSet<(int, int)>(); }
+    sealed class Stage { public string Name; public List<Slice> Slices = new List<Slice>(); public List<Fixed> Parts = new List<Fixed>(); }
     sealed class Model { public string Name, File; public int Seed = 1; public List<Stage> Stages = new List<Stage>(); }
 
     static readonly (Shape shape, int w, int d)[] BrickShapes = Shapes(false);
     static readonly (Shape shape, int w, int d)[] PlateShapes = Shapes(true);
     static (Shape, int, int)[] Shapes(bool plate) =>
-        Enum.GetValues<Shape>().Select(s => new Part(s, Ink.Red)).Where(p => (p.Height == 1) == plate)
+        Enum.GetValues<Shape>().Where(s => s <= PartRange.LastClassicShape).Select(s => new Part(s, Ink.Red)).Where(p => (p.Height == 1) == plate)
             .Select(p => (p.Shape, p.Width, p.Depth)).ToArray();
 
     static int Main(string[] args)
@@ -118,6 +124,12 @@ static class Forge
                 else if (words.Length != 1 || (words[0] != "bricks" && words[0] != "plates")) throw new Exception("Bad slice line: " + line);
                 model.Stages[^1].Slices.Add(slice);
             }
+            else if (line.StartsWith("part "))
+            {
+                if (model.Stages.Count == 0) throw new Exception("Part before first stage");
+                model.Stages[^1].Parts.Add(ParsePart(line));
+                slice = null;
+            }
             else if (slice != null) slice.Rows.Add(line);
             else throw new Exception("Unexpected line: " + line);
         }
@@ -127,7 +139,38 @@ static class Forge
     }
 
     static readonly Dictionary<char, Ink> Colours = new Dictionary<char, Ink>
-    { ['R'] = Ink.Red, ['B'] = Ink.Blue, ['Y'] = Ink.Yellow, ['G'] = Ink.Green, ['W'] = Ink.White, ['O'] = Ink.Orange, ['P'] = Ink.Purple, ['K'] = Ink.Black };
+    { ['R'] = Ink.Red, ['B'] = Ink.Blue, ['Y'] = Ink.Yellow, ['G'] = Ink.Green, ['W'] = Ink.White, ['O'] = Ink.Orange, ['P'] = Ink.Purple, ['K'] = Ink.Black,
+      ['T'] = Ink.Tan, ['A'] = Ink.Gray, ['C'] = Ink.Azure, ['L'] = Ink.Lime, ['N'] = Ink.Brown, ['I'] = Ink.Pink };
+
+    // Orientation that keeps +Y up and turns the part's local +Z (the back,
+    // where a slope keeps its studs) to the given world axis.
+    static int Facing(ConnectorFace back) => Enumerable.Range(0, 24).First(i =>
+        SpatialOrientation.All[i].Y == ConnectorFace.PositiveY && SpatialOrientation.All[i].Z == back);
+
+    static Fixed ParsePart(string line)
+    {
+        var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length < 6 || w.Length > 7 || !Enum.TryParse<Shape>(w[1], out var shape) || w[2].Length != 1 || !Colours.TryGetValue(w[2][0], out var ink)
+            || !int.TryParse(w[3], out int x) || !int.TryParse(w[4], out int z) || !w[5].StartsWith("@") || !int.TryParse(w[5].Substring(1), out int layer))
+            throw new Exception("Bad part line: " + line);
+        string facing = w.Length == 7 ? w[6] : "N";
+        // Slopes descend towards the facing side, so their back is opposite.
+        var back = facing switch { "N" => ConnectorFace.PositiveZ, "S" => ConnectorFace.NegativeZ, "E" => ConnectorFace.NegativeX, "W" => ConnectorFace.PositiveX, _ => throw new Exception("Bad facing: " + line) };
+        var part = new Part(shape, ink);
+        bool across = back == ConnectorFace.PositiveX || back == ConnectorFace.NegativeX;
+        var result = new Fixed { Shape = shape, Ink = ink, X = x, Z = z, Layer = layer, W = across ? part.Depth : part.Width, D = across ? part.Width : part.Depth, Orientation = Facing(back) };
+        // World cells that carry studs, from the part's local stud layout.
+        var o = SpatialOrientation.All[result.Orientation];
+        for (int lx = 0; lx < part.Width; lx++)
+            for (int lz = 0; lz < part.Depth; lz++)
+            {
+                if (!part.StudAt(lx, lz)) continue;
+                var local = new SpatialPoint(lx * 2 + 1 - part.Width, 0, lz * 2 + 1 - part.Depth); // doubled, centred
+                var world = o.Transform(local);
+                result.Studs.Add((x + (int)(world.X + result.W - 1) / 2, z + (int)(world.Z + result.D - 1) / 2));
+            }
+        return result;
+    }
 
     // Union-find over placed parts plus stud surfaces: lets the tiler prefer
     // bricks that bridge seams between pieces that are not yet connected.
@@ -140,9 +183,18 @@ static class Forge
         public void Union(int a, int b) { a = Root(a); b = Root(b); if (a != b) Parent[b] = a; }
     }
 
+    static Model current;
+    static void AddFixed(Context context, int maxStage)
+    {
+        for (int s = 0; s <= maxStage && s < current.Stages.Count; s++)
+            foreach (var f in current.Stages[s].Parts)
+                Add(context, f.X, f.Z, f.W, f.D, f.Layer, new Part(f.Shape, f.Ink).Height, f.Studs);
+    }
+
     static Context Build(List<(Shape shape, Ink ink, int x, int z, int turn)>[] tiles, int[] layers, int[] heights, int exclude, int[] stageOf)
     {
         var context = new Context();
+        AddFixed(context, stageOf[exclude]);
         for (int s = 0; s < tiles.Length; s++)
         {
             // Later stages cannot help: each stage must attach on its own.
@@ -157,7 +209,7 @@ static class Forge
         return context;
     }
 
-    static int Add(Context context, int ox, int oz, int w, int d, int layer, int height)
+    static int Add(Context context, int ox, int oz, int w, int d, int layer, int height, HashSet<(int, int)> studs = null)
     {
         int id = context.Parent.Count;
         context.Parent.Add(id);
@@ -166,7 +218,7 @@ static class Forge
             {
                 if (context.Tops.TryGetValue((a, b, layer), out int below)) context.Union(id, below);
                 if (context.Bottoms.TryGetValue((a, b, layer + height), out int above)) context.Union(id, above);
-                context.Tops[(a, b, layer + height)] = id;
+                if (studs == null || studs.Contains((a, b))) context.Tops[(a, b, layer + height)] = id;
                 context.Bottoms[(a, b, layer)] = id;
             }
         return id;
@@ -174,7 +226,7 @@ static class Forge
 
     static bool TryForge(Model model, out SpatialPuzzle puzzle, out int attempts)
     {
-        puzzle = null;
+        puzzle = null; current = model;
         int turned = Enumerable.Range(0, 24).First(i => SpatialOrientation.All[i].Y == ConnectorFace.PositiveY && SpatialOrientation.All[i].Z == ConnectorFace.PositiveX);
         var slices = model.Stages.SelectMany((stage, i) => stage.Slices.Select(slice => (slice, stage: i))).ToArray();
         var layers = new int[slices.Length];
@@ -220,9 +272,10 @@ static class Forge
     static int Cost(List<(Shape shape, Ink ink, int x, int z, int turn)>[] tiles, int[] layers, int[] heights, int[] stageOf)
     {
         int total = 0;
-        for (int stage = 0; stage <= stageOf.Max(); stage++)
+        for (int stage = 0; stage < current.Stages.Count; stage++)
         {
             var context = new Context();
+            AddFixed(context, stage);
             for (int s = 0; s < tiles.Length; s++)
             {
                 if (stageOf[s] > stage) continue;
@@ -252,6 +305,13 @@ static class Forge
                 var pose = new SpatialPose(new SpatialPoint(x * 100 + w * 50, layers[i] * 32, z * 100 + d * 50), turn == 0 ? 0 : turned);
                 Check(SpatialCatalog.Standard.TryCreate(shape.ToString(), id++, ink, pose, out var part), "create");
                 stages[stageOfSlice[i]].Item2.Add(part);
+            }
+        for (int s = 0; s < model.Stages.Count; s++)
+            foreach (var f in model.Stages[s].Parts)
+            {
+                var pose = new SpatialPose(new SpatialPoint(f.X * 100 + f.W * 50, f.Layer * 32, f.Z * 100 + f.D * 50), f.Orientation);
+                Check(SpatialCatalog.Standard.TryCreate(f.Shape.ToString(), id++, f.Ink, pose, out var part), "create part " + f.Shape);
+                stages[s].Item2.Add(part);
             }
         return stages.Select(s => (s.Name, (IEnumerable<SpatialPart>)s.Item2)).ToList();
     }

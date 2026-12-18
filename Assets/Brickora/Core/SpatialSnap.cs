@@ -11,7 +11,7 @@ namespace Brickora.Core
             SpatialPose desired, double maxDistance, out SpatialPart preview)
         {
             preview = null;
-            if (assembly == null || definition == null || id <= 0 || (uint)ink > (uint)Ink.Black ||
+            if (assembly == null || definition == null || id <= 0 || !PartRange.ValidInk(ink) ||
                 !ValidDistance(maxDistance) || assembly.Parts.Count >= SpatialAssembly.MaxParts) return false;
             foreach (var part in assembly.Parts)
                 if (part.Id == id) return false;

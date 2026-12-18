@@ -1,0 +1,102 @@
+# Alpine Chalet: shows the free-space parts - a stepped roof of slopes with
+# a tile ridge, a tile path, round-brick posts and a slope-tier pine tree.
+name: Alpine Chalet
+file: Z56_AlpineChalet
+seed: 3
+stage: Meadow
+plates
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+plates
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+GGGGGGGGGGGGGGGG
+stage: Walls
+bricks
+........
+........
+........
+.TT..TT.
+.T....T.
+.T....T.
+.TTTTTT.
+bricks
+........
+........
+........
+.TC..CT.
+.C....C.
+.C....C.
+.TTTTTT.
+bricks
+........
+........
+........
+.TTTTTT.
+.T....T.
+.T....T.
+.TTTTTT.
+bricks
+........
+........
+........
+.NNNNNN.
+.N....N.
+.N....N.
+.NNNNNN.
+part Two T 1 4 @14
+part Two T 6 4 @14
+stage: Roof
+part SlopeSquare R 0 2 @14 N
+part SlopeSquare R 2 2 @14 N
+part SlopeSquare R 4 2 @14 N
+part SlopeSquare R 6 2 @14 N
+part SlopeSquare R 0 6 @14 S
+part SlopeSquare R 2 6 @14 S
+part SlopeSquare R 4 6 @14 S
+part SlopeSquare R 6 6 @14 S
+part SlopeSquare R 0 3 @17 N
+part SlopeSquare R 2 3 @17 N
+part SlopeSquare R 4 3 @17 N
+part SlopeSquare R 6 3 @17 N
+part SlopeSquare R 0 5 @17 S
+part SlopeSquare R 2 5 @17 S
+part SlopeSquare R 4 5 @17 S
+part SlopeSquare R 6 5 @17 S
+part TileSquare N 0 4 @20
+part TileSquare N 2 4 @20
+part TileSquare N 4 4 @20
+part TileSquare N 6 4 @20
+stage: Garden
+part TileSquare T 3 0 @2
+part TileOne T 3 2 @2
+part TileOne T 4 2 @2
+part RoundOne L 1 1 @2
+part RoundOne L 1 0 @2
+part RoundPlate L 2 0 @2
+part RoundPlate I 6 1 @2
+part RoundPlate I 7 0 @2
+part RoundPlate Y 6 0 @2
+part RoundOne A 9 2 @2
+part RoundOne A 9 2 @5
+part RoundPlate Y 9 2 @8
+stage: Pine Tree
+part RoundOne N 12 4 @2
+part RoundOne N 12 4 @5
+part PlateSquare G 12 3 @8
+part SlopeSquare G 12 2 @9 N
+part SlopeSquare G 12 4 @9 S
+part PlateSquare G 12 3 @12
+part SlopeSquare G 12 3 @13 N
+part RoundPlate Y 12 4 @16

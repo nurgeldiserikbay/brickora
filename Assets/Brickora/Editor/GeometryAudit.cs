@@ -16,8 +16,9 @@ namespace Brickora.Editor
             int checkedMeshes=0,peakVertices=0,peakTriangles=0;
             foreach(Shape shape in Enum.GetValues(typeof(Shape)))
             for(int turn=0;turn<2;turn++){
+                if(turn==1&&shape>PartRange.LastClassicShape)continue;
                 var brick=new Brick(new Part(shape,Ink.Red),0,0,0,turn);
-                var mesh=BrickGeometry.Create(brick.W,brick.D,brick.Part.Height);
+                var mesh=BrickGeometry.Create(brick.Part,brick.Turn,BrickGeometry.FullSegments);
                 try{
                     var v=mesh.vertices;var n=mesh.normals;var t=mesh.triangles;
                     if(v.Length==0||v.Length!=n.Length||t.Length==0||t.Length%3!=0||mesh.subMeshCount!=1)

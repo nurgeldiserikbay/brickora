@@ -13,6 +13,14 @@ jobs:
       - run: dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release
       - name: Staged level assets match their Level Forge sketches
         run: dotnet run --project Tools/LevelForge/LevelForge.csproj --configuration Release -- --check
+      - name: Render part and level previews without Unity
+        run: |
+          dotnet run --project Tools/BrickPreview/BrickPreview.csproj --configuration Release -- parts previews/parts
+          dotnet run --project Tools/BrickPreview/BrickPreview.csproj --configuration Release -- level "Alpine Chalet" previews/alpine-chalet.png 600
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brickora-previews
+          path: previews/
       - name: Parse PowerShell build and smoke scripts
         shell: pwsh
         run: |

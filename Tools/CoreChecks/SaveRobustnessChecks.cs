@@ -21,7 +21,8 @@ internal static class SaveRobustnessChecks
             if(fields.Length!=6)return false;
             var n=new int[6];
             for(int i=0;i<6;i++)if(!int.TryParse(fields[i],NumberStyles.Integer,CultureInfo.InvariantCulture,out n[i]))return false;
-            if(!Enum.IsDefined(typeof(Shape),n[0])||!Enum.IsDefined(typeof(Ink),n[1])||n[5]<0||n[5]>1)return false;
+            // Frozen V1 ranges: 20 shapes, 8 inks. Later enum values are V2-only.
+            if(n[0]<0||n[0]>19||n[1]<0||n[1]>7||n[5]<0||n[5]>1)return false;
             var part=new Part((Shape)n[0],(Ink)n[1]);
             if(part.Width==part.Depth&&n[5]!=0)return false;
             result.Add(new Brick(part,n[2],n[3],n[4],n[5]));

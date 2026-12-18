@@ -24,7 +24,24 @@ In game: the header shows the current step and its progress; Peek shows the mode
 
 Authoring: draw a voxel sketch in `Tools/LevelForge/Models` (one brick-high slice per `bricks` block, rows are Z, columns are X, one letter per colour, see `Tools/LevelForge/Program.cs`), then run `dotnet run --project Tools/LevelForge -c Release`. The forge tiles every slice with catalog bricks so the courses interlock and every step attaches, and writes the level asset with a stable `.meta`. CI runs it with `--check` so assets cannot drift from their sketches. `Tools/LevelForge/make_sketches.py` regenerates the procedural sketches.
 
-Shipped figures: Brick Robot (37 parts, 4 steps), Star Rocket (93, 4), Harbor Lighthouse (143, 4), Garden Cottage (139, 4), Royal Fortress (646, 6). Figures over 120 parts use lighter stud meshes; zoom range and camera distance scale with the model.
+## Part styles and colours
+
+Free-space (V2) levels can use more than studded bricks and plates: tiles (1×1, 1×2, 2×2, smooth top, nothing attaches on top), slopes (1×2, 2×2, 2×3; studs only on the back row, the face slopes down to the front) and round parts (1×1 brick and plate). There are six extra colours: Tan, Gray, Azure, Lime, Brown and Pink. The classic 20 shapes and 8 colours keep their numeric identities, and the V1 board, V1 saves and the board designer accept only those. In a Level Forge sketch, place these parts with `part <Shape> <colour> <x> <z> @<layer> [N|S|E|W]` lines (see `Tools/LevelForge/Program.cs`); `Z56_AlpineChalet` is the example.
+
+Part meshes are built in `Assets/Brickora/Core/BrickMeshes.cs` (engine-free), so the game, the core checks (winding, footprint, studs matching connectors, mesh budget) and the preview renderer use the same geometry. Each brick has one seamless rounded outer shell with an open bottom.
+
+## Previews without Unity
+
+`Tools/BrickPreview` renders the game's own meshes to PNG on the CPU, at the in-game thumbnail angle:
+
+    dotnet run --project Tools/BrickPreview -c Release -- parts previews/parts
+    dotnet run --project Tools/BrickPreview -c Release -- palette previews/palette
+    dotnet run --project Tools/BrickPreview -c Release -- level "Alpine Chalet" previews/chalet.png 800
+    dotnet run --project Tools/BrickPreview -c Release -- levels previews/levels
+
+CI uploads the parts sheet and the Alpine Chalet render as the `brickora-previews` artifact.
+
+Shipped figures: Brick Robot (37 parts, 4 steps), Star Rocket (93, 4), Harbor Lighthouse (143, 4), Garden Cottage (139, 4), Royal Fortress (646, 6), Alpine Chalet (104, 5; slopes, tiles and round parts). Figures over 120 parts use lighter stud meshes; zoom range and camera distance scale with the model.
 
 Core performance (CI machine, diagnostic only): drag preview over the 645-part fortress takes about 1.5 ms per frame (previously about 23 ms: every frame rebuilt all open connectors and fully re-validated each candidate). The guide evaluates a 645-part build in under 1 ms. Device frame rates still need measurement.
 
