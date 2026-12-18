@@ -201,3 +201,44 @@ Check(!SpatialConnectivity.TryBuild(new IReadOnlyList<SpatialConnector>[]{new[]{
 Check(SpatialConnectivity.TryBuild(new[]{chainA,chainC},out var separate3)&&!separate3.IsConnected&&separate3.ComponentCount==2&&!separate3.IsOccupied(0,0),"disconnected components tracked");
 Check(SpatialConnectivity.TryBuild(Array.Empty<IReadOnlyList<SpatialConnector>>(),out var emptyGraph3)&&emptyGraph3.IsConnected&&emptyGraph3.ComponentCount==0,"empty model legal");
 Check(SpatialConnectivity.CanDetach(new[]{chainA},0),"last part can detach");
+
+SpatialPart UnitSpatial(int id,long x) => new SpatialPart(id,
+    new[]{new SpatialBounds(new SpatialPoint(x,0,0),new SpatialPoint(x+1,1,1))},
+    new[]{new SpatialConnector(new SpatialPoint(x,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket),
+          new SpatialConnector(new SpatialPoint(x+1,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud)});
+var spatialModel=new SpatialAssembly();
+var unitA=UnitSpatial(1,-20);var unitB=UnitSpatial(2,-19);var unitC=UnitSpatial(3,-18);
+Check(spatialModel.Place(unitA)&&spatialModel.Place(unitB)&&spatialModel.Place(unitC),"boardless chain placement");
+var spatialBefore=spatialModel.Parts;var graphBefore=spatialModel.Graph;
+Check(!spatialModel.Place(UnitSpatial(4,-19))&&!spatialModel.Place(UnitSpatial(4,20))&&!spatialModel.Place(UnitSpatial(1,-17)),"collision disconnected and duplicate placements rejected");
+Check(!spatialModel.Remove(2)&&!spatialModel.Move(2,UnitSpatial(2,-21)),"bridge edits rejected");
+Check(!spatialModel.Move(3,UnitSpatial(4,-21))&&ReferenceEquals(spatialBefore,spatialModel.Parts)&&ReferenceEquals(graphBefore,spatialModel.Graph),"rejected edits leave model and graph unchanged");
+Check(spatialModel.CanMove(3,UnitSpatial(3,-21))&&spatialModel.Move(3,UnitSpatial(3,-21))&&spatialModel.Graph.IsConnected,"atomic relocation to opposite side");
+Check(spatialModel.Remove(3)&&spatialModel.Parts.Count==2,"endpoint removal");
+Check(spatialModel.TryRestore(new[]{unitC,unitA,unitB})&&spatialModel.Graph.Joints.Count==2,"restore independent of insertion order");
+Check(!spatialModel.TryRestore(new[]{unitA,unitC})&&spatialModel.Parts.Count==3,"invalid restore atomic");
+Check(spatialModel.TryRestore(Array.Empty<SpatialPart>())&&spatialModel.Parts.Count==0,"empty spatial restore");
+
+var spatialHistory=new SpatialAssembly();
+Check(spatialHistory.Place(unitA)&&spatialHistory.Place(unitB)&&spatialHistory.Place(unitC),"spatial history fixture");
+var oldSpatialPose=spatialHistory.Parts[2];
+var newSpatialPose=UnitSpatial(3,-21);
+Check(spatialHistory.Move(3,newSpatialPose)&&spatialHistory.Undo()&&ReferenceEquals(spatialHistory.Parts[2],oldSpatialPose),"spatial undo relocation");
+Check(!spatialHistory.Remove(2)&&!spatialHistory.Move(3,oldSpatialPose)&&spatialHistory.CanRedo,"rejected spatial edits preserve redo");
+Check(spatialHistory.Redo()&&ReferenceEquals(spatialHistory.Parts[2],newSpatialPose)&&spatialHistory.Graph.IsConnected,"spatial redo relocation");
+Check(spatialHistory.Remove(3)&&spatialHistory.Undo()&&spatialHistory.Parts.Count==3&&spatialHistory.Graph.Joints.Count==2,"spatial undo removal restores joints");
+Check(spatialHistory.Reset()&&spatialHistory.Parts.Count==0&&!spatialHistory.CanRedo,"spatial reset clears redo");
+Check(spatialHistory.Undo()&&spatialHistory.Parts.Count==3&&spatialHistory.Redo()&&spatialHistory.Parts.Count==0,"spatial reset round trip");
+Check(!spatialHistory.TryRestore(new[]{unitA,unitC})&&spatialHistory.CanUndo,"failed restore preserves history");
+Check(spatialHistory.TryRestore(new[]{unitA,unitB})&&!spatialHistory.CanUndo&&!spatialHistory.CanRedo,"successful restore clears history");
+var boundedSpatial=new SpatialAssembly();
+Check(boundedSpatial.Place(unitA),"bounded history root");
+for(int i=0;i<SpatialAssembly.HistoryLimit+20;i++){
+    if(!boundedSpatial.Move(1,UnitSpatial(1,i)))throw new Exception("bounded history move failed");
+}
+int spatialUndoCount=0;
+while(boundedSpatial.Undo())spatialUndoCount++;
+Check(spatialUndoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts.Count==1,"spatial history bounded");
+int spatialRedoCount=0;
+while(boundedSpatial.Redo())spatialRedoCount++;
+Check(spatialRedoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts[0].Bounds[0].Min.X==SpatialAssembly.HistoryLimit+19,"spatial redo bounded");
