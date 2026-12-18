@@ -7,6 +7,8 @@ namespace Brickora.Core
 {
     // Version 2 stores canonical catalog keys, identity, color and exact pose.
     // Supply and geometry are always provided by the level, never by the save.
+    public enum SpatialSaveSource { None, Primary, Backup }
+
     public static class SpatialBuildSave
     {
         public const int MaxLength = 65536;
@@ -34,6 +36,16 @@ namespace Brickora.Core
             catch (EncoderFallbackException) { return false; }
             raw = result.ToString();
             return true;
+        }
+
+        // A confirmed empty primary is intentional (restart), not a reason
+        // to resurrect an older backup. Both rejected attempts leave the
+        // existing assembly and history unchanged.
+        public static SpatialSaveSource RestoreLatest(string primary,string backup,SpatialBuild build)
+        {
+            if(TryLoad(primary,build))return SpatialSaveSource.Primary;
+            if(TryLoad(backup,build))return SpatialSaveSource.Backup;
+            return SpatialSaveSource.None;
         }
 
         public static bool TryLoad(string raw, SpatialBuild build)

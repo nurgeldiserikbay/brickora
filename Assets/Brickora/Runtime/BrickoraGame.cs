@@ -25,7 +25,7 @@ using Brickora.ParallelFeedback;
 
 namespace Brickora
 {
-    public sealed class BrickoraGame : MonoBehaviour
+    public sealed partial class BrickoraGame : MonoBehaviour
     {
         const float LayerHeight=.32f, Gap=.026f;
         static readonly Vector3 ReferenceOrigin=new Vector3(-20,0,0);
@@ -224,7 +224,7 @@ namespace Brickora
             buildCamera.gameObject.AddComponent<AudioListener>();
             boardMaterial=BrickoraFinish.Board();
             studMaterial=BrickoraFinish.Stud();
-            ghostMaterial=MakeMaterial(new Color(.25f,.72f,1f,.38f),.38f);
+            ghostMaterial=MakeMaterial(new Color(.34f,.91f,.46f,.44f),.38f);
             ghostMaterial.SetFloat("_Mode",3);
             ghostMaterial.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
             ghostMaterial.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
@@ -232,7 +232,7 @@ namespace Brickora
             ghostMaterial.DisableKeyword("_ALPHATEST_ON"); ghostMaterial.EnableKeyword("_ALPHABLEND_ON");
             ghostMaterial.renderQueue=3000;
             foreach(Ink ink in Enum.GetValues(typeof(Ink))) materials[ink]=BrickoraFinish.Plastic(ink);
-            removalMaterial=MakeMaterial(new Color(.98f,.48f,.19f),.48f);
+            removalMaterial=MakeMaterial(new Color(.94f,.24f,.19f),.48f);
             CreateBoard(ReferenceOrigin); CreateBoard(Vector3.zero);
             thumbnailCamera=MakeCamera("Part preview camera",-1);thumbnailCamera.enabled=false;thumbnailCamera.cullingMask=1<<10;
             thumbnailCamera.backgroundColor=new Color(0,0,0,0);thumbnailCamera.allowHDR=false;thumbnailCamera.orthographicSize=2.4f;
@@ -293,7 +293,7 @@ namespace Brickora
         }
         void CreateBoard(Vector3 origin)
         {
-            var board=new GameObject("Build surface"); board.transform.position=origin;
+            var board=new GameObject("Build surface"); board.transform.position=origin;spatialBoards.Add(board);
             board.layer=origin==ReferenceOrigin?8:9;
             Box(board.transform,new Vector3(3,-.15f,3),new Vector3(6.22f,.27f,6.22f),.07f,boardMaterial);
             var grid=new GameObject("Combined board studs");grid.layer=board.layer;grid.transform.SetParent(board.transform,false);
@@ -354,12 +354,14 @@ namespace Brickora
             var model=levels[index].Target;
             var target=new RenderTexture(160,160,16,RenderTextureFormat.ARGB32){antiAliasing=2,name=levels[index].Name};
             try{
-                foreach(var b in model)MakeBrick(b,stage.transform);
+                SpatialPuzzle.TryFromLegacy(levels[index],out var thumbnailSpatial);
+                if(thumbnailSpatial!=null)foreach(var p in thumbnailSpatial.Target)MakeSpatialBrick(p,stage.transform);
+                else foreach(var b in model)MakeBrick(b,stage.transform);
                 float minX=model.Min(b=>b.X),maxX=model.Max(b=>b.X+b.W),minZ=model.Min(b=>b.Z),maxZ=model.Max(b=>b.Z+b.D),height=model.Max(b=>b.Top)*LayerHeight;
-                var center=stage.transform.position+new Vector3((minX+maxX)*.5f,height*.5f,(minZ+maxZ)*.5f);
+                var center=stage.transform.position+(thumbnailSpatial!=null?SpatialBoundsOf(thumbnailSpatial.Target).center:new Vector3((minX+maxX)*.5f,height*.5f,(minZ+maxZ)*.5f));
                 thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-14);
                 thumbnailCamera.transform.LookAt(center);
-                thumbnailCamera.orthographicSize=Mathf.Max(1.2f,Mathf.Sqrt(Mathf.Pow(maxX-minX,2)+Mathf.Pow(maxZ-minZ,2)+height*height)*.62f);
+                thumbnailCamera.orthographicSize=Mathf.Max(1.2f,(thumbnailSpatial!=null?SpatialBoundsOf(thumbnailSpatial.Target).size.magnitude:Mathf.Sqrt(Mathf.Pow(maxX-minX,2)+Mathf.Pow(maxZ-minZ,2)+height*height))*.62f);
                 target.Create();thumbnailCamera.targetTexture=target;thumbnailCamera.Render();modelThumbnails.Add(index,target);
             }catch(Exception e){failedModelThumbnails.Add(index);target.Release();Destroy(target);Debug.LogWarning("Model preview failed: "+e.Message);}
             finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);}
@@ -392,6 +394,7 @@ namespace Brickora
             CancelEffects();if(audioSource!=null)audioSource.Stop();
             CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;restartConfirm=false;goalOrbit=false;
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
+            PrepareSpatialMode();if(TryLoadSpatialLevel())return;
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             referenceViews.Clear();
             foreach(var b in game.Puzzle.Target)referenceViews.Add((b,MakeBrick(b,referenceRoot)));
@@ -404,12 +407,13 @@ namespace Brickora
             foreach(var p in trayParts)Thumbnail(p);
             string raw=PlayerPrefs.GetString(SaveKey(level),"1|");
             bool restored=AssemblySave.TryDecode(raw,game.Puzzle,out var saved)&&game.TryRestore(saved);
-            completed=game.Complete;goalPending=!completed&&game.Bricks.Count==0;viewingGoal=false;levelIntro=false;
-            message=!restored?"Invalid save ignored. Start a new build.":completed?"Model complete.":game.Bricks.Count>0?"Welcome back! Continue your build.":"Choose a brick, then tap a connection.";
+            completed=BuildComplete;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
+            message=!restored?"Invalid save ignored. Start a new build.":completed?"Model complete.":BuildCount>0?"Welcome back! Continue your build.":"Choose a brick, then tap a connection.";
             Persist();Rebuild();
         }
         void ShowHint()
         {
+            if(SpatialMode){if(!completed)OpenGoal(false);return;}
             if(completed)return;
             if(!AssemblyHint.TryNext(game,out var next)){message="Compare your build with the reference. Undo or remove a mismatched brick.";return;}
             Select(next.Part);turn=next.Turn;RefreshCandidates();Preview(next);
@@ -425,14 +429,15 @@ namespace Brickora
             int index=Array.IndexOf(referenceLayers,referenceLayer);
             SetReferenceLayer(referenceLayers[Mathf.Clamp(index+delta,0,referenceLayers.Length-1)]);
         }
-        void ResetView(){yaw=42;pitch=36;zoom=4.0f;showcaseYaw=0;goalOrbit=false;}
+        void ResetView(){yaw=42;pitch=36;zoom=4.0f;showcaseYaw=0;goalOrbit=false;if(SpatialMode&&!collectionPreview){FitSpatialView(viewingGoal||BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);spatialCameraInitialized=false;}}
         void Persist()
         {
             restartConfirm=false;
-            PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
+            if(SpatialMode)SaveSpatialProgress();
+            else PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
             PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
             PlayerPrefs.SetString("Brickora.ActiveLevelName.v1",levels[level].Name);
-            if(game.Complete){
+            if(BuildComplete){
                 PlayerPrefs.SetInt(CollectionKey(level),1);
                 unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,levels.Length-1));
             }
@@ -442,6 +447,7 @@ namespace Brickora
         }
         void Rebuild()
         {
+            if(SpatialMode){RebuildSpatial();return;}
             // Reuse meshes and objects; restore exact positions after interrupted placement animations.
             var old=new Dictionary<Brick,GameObject>();
             for(int i=0;i<displayedBricks.Count;i++)old.Add(displayedBricks[i],placed[i]);
@@ -454,24 +460,25 @@ namespace Brickora
             foreach(var g in old.Values){g.SetActive(false);Destroy(g);}
             removeIndex=-1;removeMode=false;ClearPreview(); RefreshCandidates();
         }
-        void ClearPreview(){restartConfirm=false;preview=null;if(ghost!=null){ghost.SetActive(false);Destroy(ghost);}ghost=null;}
+        void ClearPreview(){restartConfirm=false;preview=null;spatialPending=null;spatialGhostPart=null;if(ghost!=null){ghost.SetActive(false);Destroy(ghost);}ghost=null;}
         void RefreshCandidates()
         {
-            if(game.Remaining(selected)==0){var next=game.Parts.Where(p=>game.Remaining(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;trayReveal=true;}}
+            if(RemainingPart(selected)==0){var next=game.Parts.Where(p=>RemainingPart(p)>0).ToArray();if(next.Length>0){selected=next[0];turn=0;trayReveal=true;}}
             candidates=game.Candidates(selected,turn).ToArray();markerCacheDirty=true;
         }
-        void Select(Part p){if(game.Remaining(p)==0)return;restartConfirm=false;if(p.Equals(selected)&&!removeMode&&preview.HasValue)return; if(tutorialStep==0)tutorialStep=1;Play(false);if(haptics)HapticFeedback.Select();selected=p;turn=0;trayReveal=true;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
-        void Rotate(){if(selected.Width==selected.Depth||game.Remaining(selected)==0)return;removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();message=candidates.Length==0?"No connection here. Try another brick or rotation.":"Brick rotated. Tap a connection.";Cue(FeedbackEnvelope.Cue.Rotate);}
+        void Select(Part p){if(SpatialMode){SelectSpatial(p);return;}if(RemainingPart(p)==0)return;restartConfirm=false;if(p.Equals(selected)&&!removeMode&&HasPreview)return; if(tutorialStep==0)tutorialStep=1;Play(false);if(haptics)HapticFeedback.Select();selected=p;turn=0;trayReveal=true;removeMode=false;removeIndex=-1;RestoreMaterials();ClearPreview();RefreshCandidates();message="Tap a connection to preview your brick.";}
+        void Rotate(){if(SpatialMode){RotateSpatial();return;}if(selected.Width==selected.Depth||RemainingPart(selected)==0)return;removeMode=false;removeIndex=-1;RestoreMaterials();turn=(turn+1)%2;ClearPreview();RefreshCandidates();message=candidates.Length==0?"No connection here. Try another brick or rotation.":"Brick rotated. Tap a connection.";Cue(FeedbackEnvelope.Cue.Rotate);}
         void Preview(Brick b){if(tutorialStep>=0)tutorialStep=2;ClearPreview();preview=b;ghost=MakeBrick(b,buildRoot,true);message="Preview ready. Tap Connect brick.";Play(false);}
         void Place()
         {
-            if(!preview.HasValue)return;
+            if(SpatialMode){PlaceSpatial();return;}
+            if(!HasPreview)return;
             var b=preview.Value;
             if(!game.Place(b)){ClearPreview();RefreshCandidates();message="That connection is no longer available. Choose another.";Cue(FeedbackEnvelope.Cue.Invalid);return;}
             if(tutorialStep>=0){tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);}
             SettleSnap(true);
             Rebuild();var placedObject=placed[placed.Count-1];
-            completed=game.Complete;Persist();
+            completed=BuildComplete;Persist();
             if(reducedMotion){Contact(b);if(completed)StartCoroutine(CompletionSound());}
             else{
                 snapTransform=placedObject.transform;snapBrick=b;snapEnd=snapTransform.localPosition;
@@ -479,7 +486,7 @@ namespace Brickora
             }
             if(completed){
                 celebrationStart=Time.unscaledTime;message="Beautiful work! Model complete.";
-            }else message=game.Bricks.Count==game.Puzzle.Target.Count?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
+            }else message=BuildCount==TargetCount?"Not quite the same. Undo or remove a brick.":"Choose the next brick.";
         }
         System.Collections.IEnumerator Snap(bool finishesModel)
         {
@@ -500,26 +507,28 @@ namespace Brickora
         System.Collections.IEnumerator CompletionSound()
         {
             yield return new WaitForSecondsRealtime(.10f);
-            if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null)completionHalo.Trigger(buildRoot.TransformPoint(new Vector3(3,.04f,3)),3.4f,reducedMotion);}
+            if(completed){Cue(FeedbackEnvelope.Cue.Complete);if(haptics)HapticFeedback.Complete();if(completionHalo!=null){var center=SpatialMode?SpatialCenter(false):new Vector3(3,.04f,3);float radius=SpatialMode?Mathf.Max(1f,SpatialBoundsOf(spatialBuild.Parts).size.magnitude*.55f):3.4f;completionHalo.Trigger(buildRoot.TransformPoint(center),radius,reducedMotion);}}
         }
-        void Undo(){if(game.Undo()){CancelEffects();completed=game.Complete;Persist();Rebuild();Play(false);message="Action undone.";}}
-        void Redo(){if(game.Redo()){CancelEffects();completed=game.Complete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
-        void RestoreMaterials(){for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[game.Bricks[i].Part.Ink];}
+        void Undo(){if(SpatialMode?spatialBuild.Undo():game.Undo()){CancelEffects();completed=BuildComplete;Persist();Rebuild();Play(false);message="Action undone.";}}
+        void Redo(){if(SpatialMode?spatialBuild.Redo():game.Redo()){CancelEffects();completed=BuildComplete;Persist();Rebuild();Play(false);message=completed?"Model complete.":"Action restored.";}}
+        void RestoreMaterials(){if(SpatialMode){RestoreSpatialMaterials();return;}for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[game.Bricks[i].Part.Ink];}
         void Remove()
         {
+            if(SpatialMode){RemoveSpatial();return;}
             if(removeIndex>=0&&game.Remove(removeIndex)){CancelEffects();completed=false;Persist();Rebuild();Cue(FeedbackEnvelope.Cue.Remove);if(haptics)HapticFeedback.Remove();removeMode=false;removeIndex=-1;message="Brick returned to the tray.";return;}
             removeMode=!removeMode;removeIndex=-1;RestoreMaterials();ClearPreview();message=removeMode?"Tap the brick you want to remove.":"Choose a brick, then tap a connection.";
         }
         int PickBrick(Vector2 p)
         {
             var ray=buildCamera.ScreenPointToRay(new Vector3(uiOrigin.x+p.x*uiScale,Screen.height-uiOrigin.y-p.y*uiScale,0));int result=-1;float nearest=float.PositiveInfinity;
-            for(int i=0;i<game.Bricks.Count;i++){
+            for(int i=0;i<BuildCount;i++){
                 var b=game.Bricks[i];var bounds=new Bounds(new Vector3(b.X+b.W*.5f,b.Y*LayerHeight+b.Part.Height*LayerHeight*.5f,b.Z+b.D*.5f),new Vector3(b.W,b.Part.Height*LayerHeight+.1f,b.D));
                 if(bounds.IntersectRay(ray,out float d)&&d<nearest){nearest=d;result=i;}
             }return result;
         }
         void SelectRemoval(Vector2 p)
         {
+            if(SpatialMode){SelectSpatialRemoval(p);return;}
             int i=PickBrick(p);RestoreMaterials();removeIndex=-1;
             if(!game.CanRemove(i)){message="Choose an exposed brick to remove.";return;}
             removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
@@ -574,7 +583,7 @@ namespace Brickora
             UpdateRetainedHelp(w,h);
             UpdateRetainedShowcase(w,h);
             UpdateRetainedTransition();
-            if(sceneVisible&&!showcase&&!viewingGoal)UpdateMarkerCache();
+            if(sceneVisible&&!showcase&&!viewingGoal&&!SpatialMode)UpdateMarkerCache();
             // Legacy touch input is optional; mouse/touch taps are also handled by IMGUI.
             try{
                 if(Input.touchCount>=2&&sceneVisible){
@@ -587,7 +596,7 @@ namespace Brickora
                     }
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,8f);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     if(!pinchRejected)goalOrbit=false;
-                    previousPinch=d;pinching=true;dragging=false;if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();if(showcasePointer>=0)CancelShowcasePointer();
+                    previousPinch=d;pinching=true;dragging=false;CancelSpatialPointer();if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();if(showcasePointer>=0)CancelShowcasePointer();
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
                 else if(pinching){previousPinch=0;}
             }catch(InvalidOperationException){}
@@ -601,7 +610,7 @@ namespace Brickora
             if(viewingGoal){CloseGoal();return;}
             if(showcase){ExitShowcase();return;}
             if(homeOpen)return;
-            if(preview.HasValue){ClearPreview();message="Choose another connection.";return;}
+            if(HasPreview){ClearPreview();message=SpatialMode?"Drag a brick into the scene.":"Choose another connection.";return;}
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
             homeOpen=true;
         }
@@ -612,7 +621,9 @@ namespace Brickora
             c.rect=new Rect((uiOrigin.x+r.x*uiScale)/Screen.width,1-(uiOrigin.y+r.yMax*uiScale)/Screen.height,r.width*uiScale/Screen.width,r.height*uiScale/Screen.height);
             c.orthographicSize=zoom*Mathf.Max(1,1.05f/(r.width/Mathf.Max(r.height,1)));
             var center=origin+new Vector3(3,modelCenterHeight,3);
-            if((viewingGoal&&c==referenceCamera)||(showcase&&((collectionPreview&&c==referenceCamera)||(!collectionPreview&&c==buildCamera)))){
+            if(collectionPreview&&spatialCollectionModel!=null&&c==referenceCamera)center=origin+SpatialBoundsOf(spatialCollectionModel.Target).center;
+            else if(SpatialMode&&!collectionPreview)center=origin+(c==referenceCamera?SpatialCenter(true):SpatialBuildCameraCenter());
+            else if((viewingGoal&&c==referenceCamera)||(showcase&&((collectionPreview&&c==referenceCamera)||(!collectionPreview&&c==buildCamera)))){
                 IEnumerable<Brick> model=viewingGoal?game.Puzzle.Target:collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks;float x0=model.Min(b=>b.X),x1=model.Max(b=>b.X+b.W),z0=model.Min(b=>b.Z),z1=model.Max(b=>b.Z+b.D);
                 center=origin+new Vector3((x0+x1)*.5f,model.Max(b=>b.Top)*LayerHeight*.5f,(z0+z1)*.5f);
             }
@@ -728,7 +739,8 @@ namespace Brickora
             if(settingsOpen){if(!RetainedSettingsActive)DrawSettings(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(libraryOpen){if(!RetainedLibraryActive)DrawLibrary(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(homeOpen){if(homeDocument==null||retainedHomeFailed||homeSafe==null||homeSafe.panel==null)DrawHome(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
-            if(RetainedHudActive){if(Event.current.type==EventType.Repaint){DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
+            if(RetainedHudActive){if(Event.current.type==EventType.Repaint){if(!SpatialMode)DrawBuildMarkers();if(completed&&!reducedMotion)DrawCelebration();}GUI.matrix=Matrix4x4.identity;return;}
+            if(SpatialMode&&!viewingGoal&&!showcase){DrawSpatialFallback(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(!RetainedGoalActive&&!RetainedShowcaseActive)HandlePointer(Event.current);
             if(viewingGoal){if(!RetainedGoalActive)DrawGoal(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
             if(showcase){if(!RetainedShowcaseActive)DrawShowcase(w,h);DrawScreenFade(w,h);GUI.matrix=Matrix4x4.identity;return;}
@@ -792,13 +804,13 @@ namespace Brickora
             if(connectionSelected==null)connectionSelected=CreateConnectionArt(true);
             // Available connections stay small; selected placement is drawn last to remain visible.
             foreach(var candidate in visibleMarkers){
-                if(preview.HasValue&&preview.Value.Equals(candidate.brick))continue;
-                var p=candidate.point;float size=preview.HasValue?9:13;
-                GUI.color=new Color(1,1,1,preview.HasValue?.25f:.88f);
+                if(HasPreview&&preview.Value.Equals(candidate.brick))continue;
+                var p=candidate.point;float size=HasPreview?9:13;
+                GUI.color=new Color(1,1,1,HasPreview?.25f:.88f);
                 GUI.DrawTexture(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),connectionDot);
             }
             GUI.color=Color.white;
-            if(preview.HasValue){
+            if(HasPreview){
                 var p=Project(preview.Value);
                 if(buildRect.Contains(p)&&!BuildControls().Contains(p)&&VisibleCandidate(preview.Value)){
                     const float size=28;
@@ -815,8 +827,8 @@ namespace Brickora
             GUI.Label(new Rect(70,8,w-174,25),"LEVEL "+(level+1),smallNote);
             GUI.Label(new Rect(70,32,w-174,28),game.Puzzle.Name,cardName);
             GUI.DrawTexture(new Rect(16,66,w-32,5),trackTex);
-            GUI.DrawTexture(new Rect(16,66,(w-32)*game.Bricks.Count/(float)game.Puzzle.Target.Count,5),progressTex);
-            GUI.Label(new Rect(16,72,w-32,18),$"{game.Bricks.Count} / {game.Puzzle.Target.Count}",smallNote);
+            GUI.DrawTexture(new Rect(16,66,(w-32)*BuildCount/(float)TargetCount,5),progressTex);
+            GUI.Label(new Rect(16,72,w-32,18),$"{BuildCount} / {TargetCount}",smallNote);
             var c=BuildControls();
             if(Btn(new Rect(c.x,c.y,64,44),"Hint",!completed))ShowHint();
             if(Btn(new Rect(c.x+68,c.y,64,44),"Reset view"))ResetView();
@@ -826,7 +838,7 @@ namespace Brickora
             DrawBuildMarkers();
             float y=h-210;
             GUI.Box(new Rect(0,y,w,210),"",panel);
-            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Restart? again to clear this level":removeIndex>=0?"Return selected brick to tray?":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":game.Remaining(selected)>0&&candidates.Length==0?"Rotate or choose another brick":message,instructionStyle);
+            GUI.Label(new Rect(12,y+3,w-24,28),completed?"Beautiful work!":restartConfirm?"Tap Restart? again to clear this level":removeIndex>=0?"Return selected brick to tray?":HasPreview?"Ready to connect":removeMode?"Tap a brick to remove":RemainingPart(selected)>0&&candidates.Length==0?"Rotate or choose another brick":message,instructionStyle);
             if(completed){
                 if(!reducedMotion)DrawCelebration();
                 GUI.Label(new Rect(12,y+28,w-24,42),"Creation complete!",completionTitle);
@@ -848,7 +860,7 @@ namespace Brickora
             }
             scroll=GUI.BeginScrollView(new Rect(12,y+32,w-24,82),scroll,new Rect(0,0,Mathf.Max(w-26,parts.Length*cell),68));
             for(int i=0;i<parts.Length;i++){
-                var p=parts[i];int count=game.Remaining(p);var r=new Rect(i*cell,0,90,65);
+                var p=parts[i];int count=RemainingPart(p);var r=new Rect(i*cell,0,90,65);
                 if(Btn(r,"",count>0,p.Equals(selected)?selectedButton:button))Select(p);
                 var previousColor=GUI.color;if(count==0)GUI.color=new Color(1,1,1,.35f);
                 GUI.DrawTexture(new Rect(r.x+4,r.y+2,49,49),thumbnails[p],ScaleMode.ScaleToFit,true);
@@ -858,17 +870,17 @@ namespace Brickora
             }
             GUI.EndScrollView();
             float bw=(w-24)/4;
-            if(Btn(new Rect(12,y+115,bw-4,42),"Undo",game.CanUndo,secondary))Undo();
-            if(Btn(new Rect(12+bw,y+115,bw-4,42),"Redo",game.CanRedo,secondary))Redo();
-            if(Btn(new Rect(12+bw*2,y+115,bw-4,42),"Rotate",selected.Width!=selected.Depth&&game.Remaining(selected)>0,secondary))Rotate();
-            if(Btn(new Rect(12+bw*3,y+115,bw-4,42),removeMode?"Cancel":"Remove",game.Bricks.Count>0,secondary)){if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();}
+            if(Btn(new Rect(12,y+115,bw-4,42),"Undo",BuildCanUndo,secondary))Undo();
+            if(Btn(new Rect(12+bw,y+115,bw-4,42),"Redo",BuildCanRedo,secondary))Redo();
+            if(Btn(new Rect(12+bw*2,y+115,bw-4,42),"Rotate",CanRotatePart,secondary))Rotate();
+            if(Btn(new Rect(12+bw*3,y+115,bw-4,42),removeMode?"Cancel":"Remove",BuildCount>0,secondary)){if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();if(SpatialMode)message="Drag a brick to build or move it.";}else Remove();}
             float small=Mathf.Min(100,(w-24)*.3f);
-            if(Btn(new Rect(12,y+161,small,44),preview.HasValue?"Cancel":restartConfirm?"Confirm":"Restart",preview.HasValue||game.Bricks.Count>0,secondary)){
-                if(preview.HasValue)ClearPreview();
+            if(Btn(new Rect(12,y+161,small,44),HasPreview?"Cancel":restartConfirm?"Confirm":"Restart",HasPreview||BuildCount>0,secondary)){
+                if(HasPreview)ClearPreview();
                 else if(!restartConfirm)restartConfirm=true;
-                else{restartConfirm=false;CancelEffects();game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);}
+                else{restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);}
             }
-            if(Btn(new Rect(20+small,y+161,w-32-small,44),removeIndex>=0?"Confirm removal":"Connect brick",removeIndex>=0||preview.HasValue,primary)){if(removeIndex>=0)Remove();else Place();}
+            if(Btn(new Rect(20+small,y+161,w-32-small,44),removeIndex>=0?"Confirm removal":"Connect brick",removeIndex>=0||HasPreview,primary)){if(removeIndex>=0)Remove();else Place();}
         }
         void OpenLibrary(bool collectedOnly)
         {
@@ -1066,13 +1078,16 @@ namespace Brickora
             hudCount=HomeLabel("",12,Color.white);hudCount.style.height=20;hudHeader.Add(hudCount);
             hudScene=new VisualElement();buildHud.Add(hudScene);
             hudScene.RegisterCallback<PointerDownEvent>(e=>{
-                if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0)return;
+                if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0||spatialPointer>=0)return;
                 hudPointer=e.pointerId;PointerCaptureHelper.CapturePointer(hudScene,e.pointerId);
+                if(SpatialMode&&BeginSpatialScene(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y))){e.StopPropagation();return;}
                 dragging=true;moved=false;restartConfirm=false;startPointer=lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
-                if(hudPointer!=e.pointerId||!dragging||pinching)return;
+                if(hudPointer!=e.pointerId||pinching)return;
+                if(SpatialMode&&spatialPointer==e.pointerId){UpdateSpatialPointer(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y));e.StopPropagation();return;}
+                if(!dragging)return;
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);var d=p-lastPointer;lastPointer=p;
                 if(Vector2.Distance(p,startPointer)>9)moved=true;
                 if(moved){yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}
@@ -1080,6 +1095,7 @@ namespace Brickora
             });
             hudScene.RegisterCallback<PointerUpEvent>(e=>{
                 if(hudPointer!=e.pointerId)return;
+                if(SpatialMode&&spatialPointer==e.pointerId){EndSpatialPointer(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y));CancelHudPointer();e.StopPropagation();return;}
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);
                 bool tap=dragging&&!pinching&&!moved&&Vector2.Distance(p,startPointer)<=9;
                 CancelHudPointer();
@@ -1087,9 +1103,9 @@ namespace Brickora
                 if(tap&&buildRect.Contains(p)&&!BuildControls().Contains(p))PickBuildPosition(p);
                 e.StopPropagation();
             });
-            hudScene.RegisterCallback<PointerCaptureOutEvent>(_=>{hudPointer=-1;dragging=false;});
+            hudScene.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialPointer==hudPointer)CancelSpatialPointer();hudPointer=-1;dragging=false;});
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelHudPointer());
-            hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
+            hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{if(spatialPointer>=0){e.StopPropagation();return;}zoom=Mathf.Clamp(zoom+e.delta.y*.18f,2.5f,8f);e.StopPropagation();});
             hudTools=HudRow();hudTools.style.alignItems=Align.Center;buildHud.Add(hudTools);
             hudHint=HudButton(hudTools,"Hint",ShowHint,false,44);
             HudButton(hudTools,"Reset view",ResetView,false,44);
@@ -1108,15 +1124,19 @@ namespace Brickora
             hudTray.style.height=64;hudTray.style.flexShrink=0;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;
             hudTray.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
             hudTray.verticalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
-            hudFooter.Add(hudTray);
+            var trayRow=HudRow();trayRow.style.height=64;trayRow.style.flexShrink=0;hudFooter.Add(trayRow);
+            HudButton(trayRow,"‹",()=>hudTray.scrollOffset+=new Vector2(-160,0),false,36);
+            hudTray.style.flexGrow=1;hudTray.style.flexBasis=0;hudTray.style.minWidth=0;trayRow.Add(hudTray);
+            HudButton(trayRow,"›",()=>hudTray.scrollOffset+=new Vector2(160,0),false,36);
             hudActions=HudRow();hudActions.style.marginTop=2;hudActions.style.height=38;hudActions.style.flexShrink=0;hudFooter.Add(hudActions);
             hudUndo=HudButton(hudActions,"Undo",Undo);hudRedo=HudButton(hudActions,"Redo",Redo);
             hudRotate=HudButton(hudActions,"Rotate",Rotate);
+            hudTilt=HudButton(hudActions,"Tilt",()=>RotateSpatial(true));
             hudRemove=HudButton(hudActions,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();});
             foreach(var action in hudActions.Children()){action.style.height=36;action.style.minHeight=36;}
             hudConfirmRow=HudRow();hudConfirmRow.style.marginTop=2;hudConfirmRow.style.height=44;hudConfirmRow.style.flexShrink=0;hudFooter.Add(hudConfirmRow);
             hudCancel=HudButton(hudConfirmRow,"Restart",CancelOrRestart,false,100);
-            hudConnect=HudButton(hudConfirmRow,"Connect brick",()=>{if(removeIndex>=0)Remove();else Place();},true);
+            hudConnect=HudButton(hudConfirmRow,"Connect brick",()=>{if(SpatialMode)ConfirmSpatialAction();else if(removeIndex>=0)Remove();else Place();},true);
             hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudCompletion.style.alignSelf=Align.Center;hudCompletion.style.paddingLeft=10;hudCompletion.style.paddingRight=10;hudFooter.Add(hudCompletion);
             victoryHeading=HudRow();victoryHeading.style.height=56;victoryHeading.style.flexShrink=0;victoryHeading.style.alignItems=Align.Center;victoryHeading.style.justifyContent=Justify.Center;hudCompletion.Add(victoryHeading);
             var medal=new UnityEngine.UIElements.Image{image=VictoryMedal(),scaleMode=ScaleMode.ScaleToFit};medal.style.width=52;medal.style.height=52;medal.style.flexShrink=0;medal.style.marginRight=8;medal.pickingMode=PickingMode.Ignore;victoryHeading.Add(medal);
@@ -1128,6 +1148,7 @@ namespace Brickora
         }
         void CancelAllPointers()
         {
+            CancelSpatialPointer();
             if(hudPointer>=0)CancelHudPointer();
             if(goalPointer>=0)CancelGoalPointer();
             if(showcasePointer>=0)CancelShowcasePointer();
@@ -1139,24 +1160,26 @@ namespace Brickora
         }
         void CancelHudPointer()
         {
+            if(spatialPointer==hudPointer)CancelSpatialPointer();
             int pointer=hudPointer;hudPointer=-1;dragging=false;
             if(pointer>=0&&hudScene!=null&&PointerCaptureHelper.HasPointerCapture(hudScene,pointer))PointerCaptureHelper.ReleasePointer(hudScene,pointer);
         }
         void PickBuildPosition(Vector2 p)
         {
             if(completed||BuildControls().Contains(p))return;
+            if(SpatialMode){TapSpatial(p);return;}
             if(removeMode){SelectRemoval(p);return;}
             UpdateMarkerCache();float best=32;Brick? pick=null;
             foreach(var candidate in visibleMarkers){float distance=Vector2.Distance(p,candidate.point);if(distance<best){best=distance;pick=candidate.brick;}}
-            if(pick.HasValue){if(!preview.HasValue||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
-            else if(!preview.HasValue){message="Tap a connection on the board.";}
+            if(pick.HasValue){if(!HasPreview||!preview.Value.Equals(pick.Value))Preview(pick.Value);}
+            else if(!HasPreview){message="Tap a connection on the board.";}
         }
         void CancelOrRestart()
         {
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
-            if(preview.HasValue){ClearPreview();message="Choose another connection.";return;}
+            if(HasPreview){ClearPreview();message=SpatialMode?"Drag a brick into the scene.":"Choose another connection.";return;}
             if(!restartConfirm){restartConfirm=true;return;}
-            restartConfirm=false;CancelEffects();game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);
+            restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);
         }
         void RebuildHudTray()
         {
@@ -1166,14 +1189,14 @@ namespace Brickora
                 var art=new UnityEngine.UIElements.Image();art.image=thumbnails[p];art.scaleMode=ScaleMode.ScaleToFit;art.style.width=48;art.style.height=40;art.style.position=Position.Absolute;art.style.left=5;art.style.top=2;art.pickingMode=PickingMode.Ignore;b.Add(art);
                 var count=HomeLabel("",12,Color.white,true);HudPosition(count,48,5,24,22);count.style.backgroundColor=new Color(.10f,.22f,.43f);RoundElement(count,10);b.Add(count);
                 var size=HomeLabel($"{p.Width}×{p.Depth}",12,Color.white);HudPosition(size,0,41,78,15);b.Add(size);
-                hudTray.Add(b);hudParts[p]=(b,count,art);
+                hudTray.Add(b);hudParts[p]=(b,count,art);if(SpatialMode)RegisterSpatialTray(b,p);
             }
             hudTray.scrollOffset=Vector2.zero;
         }
         void UpdateRetainedHud(float w,float h)
         {
             if(retainedHomeFailed||retainedHudFailed)return;
-            if(homeOpen||libraryOpen||settingsOpen||helpOpen||showcase||viewingGoal){if(buildHud!=null)buildHud.style.display=DisplayStyle.None;if(hudPointer>=0)CancelHudPointer();return;}
+            if(homeOpen||libraryOpen||settingsOpen||helpOpen||showcase||viewingGoal){if(buildHud!=null)buildHud.style.display=DisplayStyle.None;if(spatialPointer>=0)CancelSpatialPointer();if(hudPointer>=0)CancelHudPointer();return;}
             try{
                 if(homeDocument==null)CreateRetainedHome();
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
@@ -1181,40 +1204,43 @@ namespace Brickora
                 buildHud.style.display=DisplayStyle.Flex;HudPosition(buildHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 HudPosition(hudHeader,0,0,w,76);HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
                 HudPosition(hudTools,12,84,216,44);float footerHeight=completed?166:178;HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
-                hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudCount.text=$"{game.Bricks.Count} / {game.Puzzle.Target.Count}";
-                hudProgressFill.style.width=UnityEngine.UIElements.Length.Percent(100f*game.Bricks.Count/game.Puzzle.Target.Count);
-                hudInstruction.text=completed?"Beautiful work!":restartConfirm?"Tap Restart? again to clear this level":removeIndex>=0?"Return selected brick to tray?":preview.HasValue?"Ready to connect":removeMode?"Tap a brick to remove":game.Remaining(selected)>0&&candidates.Length==0?"Rotate or choose another brick":message;
-                hudInstruction.style.color=preview.HasValue?new Color(.82f,1f,.59f):removeMode||restartConfirm?new Color(1f,.82f,.62f):Color.white;
+                hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudCount.text=$"{BuildCount} / {TargetCount}";
+                hudProgressFill.style.width=UnityEngine.UIElements.Length.Percent(100f*BuildCount/TargetCount);
+                hudInstruction.text=SpatialMode&&!completed?restartConfirm?"Tap Restart? again to clear this level":message:completed?"Beautiful work!":restartConfirm?"Tap Restart? again to clear this level":removeIndex>=0?"Return selected brick to tray?":HasPreview?"Ready to connect":removeMode?"Tap a brick to remove":RemainingPart(selected)>0&&candidates.Length==0?"Rotate or choose another brick":message;
+                hudInstruction.style.color=HasPreview?new Color(.82f,1f,.59f):removeMode||restartConfirm?new Color(1f,.82f,.62f):Color.white;
                 hudHint.SetEnabled(!completed);
-                hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
+                hudTray.parent.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;hudCompletion.style.width=Mathf.Min(w-24,440);hudTools.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 hudNext.text=level+1<levels.Length?"Next level":"Collection";
                 hudInstruction.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
                 if(completed){
-                    victoryCaption.text=$"{game.Bricks.Count} bricks · {CompletedCount}/{levels.Length} collected";
+                    victoryCaption.text=$"{BuildCount} bricks · {CompletedCount}/{levels.Length} collected";
                     float t=reducedMotion?1f:Mathf.Clamp01((Time.unscaledTime-celebrationStart)/.36f);float eased=1f-Mathf.Pow(1f-t,3f);
                     victoryHeading.style.opacity=Mathf.Lerp(.65f,1f,eased);victoryHeading.style.scale=new UnityEngine.UIElements.Scale(new Vector3(Mathf.Lerp(.94f,1f,eased),Mathf.Lerp(.90f,1f,eased),1f));
                     hudNext.style.opacity=Mathf.Lerp(.65f,1f,eased);hudAdmire.style.opacity=Mathf.Lerp(.65f,1f,eased);return;
                 }
                 if(hudLevelIndex!=level)RebuildHudTray();
                 foreach(var pair in hudParts){
-                    var p=pair.Key;var item=pair.Value;int count=game.Remaining(p);
+                    var p=pair.Key;var item=pair.Value;int count=RemainingPart(p);
                     item.button.SetEnabled(count>0);item.button.style.display=count>0?DisplayStyle.Flex:DisplayStyle.None;item.button.style.opacity=1f;item.count.text="×"+count;
                     item.image.style.opacity=count>0?1f:.35f;
+                    item.image.image=SpatialMode?SpatialThumbnail(p):thumbnails[p];
                     bool chosen=p.Equals(selected);item.button.style.backgroundColor=chosen?new Color(.24f,.48f,.68f):new Color(.24f,.39f,.65f);
                     item.button.style.borderTopColor=chosen?new Color(.69f,.98f,.42f):new Color(1,1,1,.28f);item.button.style.borderTopWidth=chosen?3:1;item.button.style.borderLeftColor=chosen?new Color(.69f,.98f,.42f):new Color(1,1,1,.13f);item.button.style.borderRightColor=chosen?new Color(.69f,.98f,.42f):new Color(0,0,0,.19f);
                 }
-                if(trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
-                hudUndo.SetEnabled(game.CanUndo);hudRedo.SetEnabled(game.CanRedo);hudUndo.style.opacity=game.CanUndo?1f:.4f;hudRedo.style.opacity=game.CanRedo?1f:.4f;
-                hudRotate.SetEnabled(selected.Width!=selected.Depth&&game.Remaining(selected)>0);hudRotate.style.opacity=selected.Width!=selected.Depth&&game.Remaining(selected)>0?1f:.4f;
-                hudRemove.SetEnabled(game.Bricks.Count>0);hudRemove.text=removeMode?"Exit remove":"Remove";hudRemove.style.backgroundColor=removeMode?new Color(.67f,.31f,.25f):new Color(.24f,.39f,.65f);
-                hudCancel.SetEnabled(removeMode||preview.HasValue||game.Bricks.Count>0);hudCancel.text=removeMode||preview.HasValue?"Cancel":restartConfirm?"Restart?":"Restart";
+                if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
+                hudUndo.SetEnabled(BuildCanUndo);hudRedo.SetEnabled(BuildCanRedo);hudUndo.style.opacity=BuildCanUndo?1f:.4f;hudRedo.style.opacity=BuildCanRedo?1f:.4f;
+                hudRotate.SetEnabled(CanRotatePart&&spatialPointer<0);hudRotate.style.opacity=CanRotatePart?1f:.4f;
+                hudTilt.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&CanRotatePart&&spatialPointer<0);
+                hudRemove.SetEnabled(BuildCount>0);hudRemove.text=removeMode?"Exit remove":"Remove";hudRemove.style.backgroundColor=removeMode?new Color(.67f,.31f,.25f):new Color(.24f,.39f,.65f);
+                hudCancel.SetEnabled(removeMode||HasPreview||BuildCount>0);hudCancel.text=removeMode||HasPreview?"Cancel":restartConfirm?"Restart?":"Restart";
                 hudCancel.style.backgroundColor=restartConfirm?new Color(.76f,.33f,.25f):new Color(.24f,.39f,.65f);
-                hudConnect.SetEnabled(removeIndex>=0||preview.HasValue);hudConnect.text=removeIndex>=0?"Confirm removal":preview.HasValue?"Connect brick":"Tap a connection";hudConnect.style.opacity=removeIndex>=0||preview.HasValue?1f:.55f;
-                hudConnect.style.backgroundColor=removeIndex>=0?new Color(.96f,.48f,.30f):preview.HasValue?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
-                hudConnect.style.color=preview.HasValue||removeIndex>=0?new Color(.08f,.20f,.16f):Color.white;
-                hudConnect.style.borderBottomColor=removeIndex>=0?new Color(.60f,.23f,.13f):preview.HasValue?new Color(.18f,.53f,.20f):new Color(.10f,.22f,.43f);
-            }catch(Exception error){retainedHudFailed=true;CancelHudPointer();if(buildHud!=null)buildHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained HUD unavailable; using legacy build. "+error.Message);}
+                bool canConfirm=removeIndex>=0||HasPreview||(SpatialMode&&!removeMode);
+                hudConnect.SetEnabled(canConfirm&&spatialPointer<0);hudConnect.text=removeIndex>=0?"Confirm removal":HasPreview?"Connect brick":SpatialMode?(spatialOrbitMode?"Move bricks":"Orbit view"):"Tap a connection";hudConnect.style.opacity=canConfirm?1f:.55f;
+                hudConnect.style.backgroundColor=removeIndex>=0?new Color(.96f,.48f,.30f):HasPreview?new Color(.43f,.89f,.37f):new Color(.24f,.39f,.65f);
+                hudConnect.style.color=HasPreview||removeIndex>=0?new Color(.08f,.20f,.16f):Color.white;
+                hudConnect.style.borderBottomColor=removeIndex>=0?new Color(.60f,.23f,.13f):HasPreview?new Color(.18f,.53f,.20f):new Color(.10f,.22f,.43f);
+            }catch(Exception error){retainedHudFailed=true;CancelSpatialPointer();CancelHudPointer();if(buildHud!=null)buildHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained HUD unavailable; using legacy build. "+error.Message);}
         }
         void CreateRetainedGoal()
         {
@@ -1461,8 +1487,8 @@ namespace Brickora
         void CreateRetainedHelp()
         {
             helpHud=CreateModal("How to build",CloseHelp,out helpContent);
-            string[] names={"Study the model","Choose a brick","Find a connection","Connect","Keep creating"};
-            string[] details={"Rotate the finished creation and tap Start building.","Pick a part from the tray. Rotate it if needed.","Tap a blue marker to preview the placement.","Tap Connect brick. Use Peek to check the finished model whenever you like.","Undo or remove mistakes. Hint is optional. No timer, no lives."};
+            string[] names={"Study the model","Drag a brick","Find a connection","Release to connect","Keep creating"};
+            string[] details={"Rotate the finished creation and tap Start building.","Drag a part from the tray. Rotate it if needed.","Move near an open connection. Red means the drop is invalid.","Release to connect. Drag an installed piece to move it. Peek opens the model.","Undo or remove mistakes. No timer, no lives."};
             for(int i=0;i<names.Length;i++){
                 var card=SettingCard(helpContent,(i+1)+".  "+names[i],details[i]);
                 card.style.minHeight=80;
@@ -1583,12 +1609,12 @@ namespace Brickora
                     homeHero.style.marginRight=wide?22:0;homeHero.style.marginBottom=wide?0:16;
                     homeActions.style.width=wide?new UnityEngine.UIElements.Length(Mathf.Min(355,(w-70)*.44f)):UnityEngine.UIElements.Length.Percent(100);
                 }
-                int collected=CompletedCount,bricks=game.Bricks.Count;
+                int collected=CompletedCount,bricks=BuildCount;
                 if(retainedHomeLevel!=level||retainedHomeBricks!=bricks||retainedHomeCollected!=collected||retainedHomeComplete!=completed){
                     retainedHomeLevel=level;retainedHomeBricks=bricks;retainedHomeCollected=collected;retainedHomeComplete=completed;
                     homeModelName.text=game.Puzzle.Name;
-                    homeLevelTag.text=$"LEVEL {level+1}";homeProgress.text=$"{bricks} / {game.Puzzle.Target.Count} bricks";
-                    homeProgressBar.style.width=UnityEngine.UIElements.Length.Percent(100f*bricks/game.Puzzle.Target.Count);
+                    homeLevelTag.text=$"LEVEL {level+1}";homeProgress.text=$"{bricks} / {TargetCount} bricks";
+                    homeProgressBar.style.width=UnityEngine.UIElements.Length.Percent(100f*bricks/TargetCount);
                     homePlay.text=completed?"View creation":bricks==0?"Play":"Continue";
                     homeCollection.text=$"{collected} of {levels.Length} creations collected";
                 }
@@ -1612,9 +1638,9 @@ namespace Brickora
                 GUI.DrawTexture(new Rect(x+10,top+8,width-20,hero-60),image,ScaleMode.ScaleToFit,true);
             else if(!failedModelThumbnails.Contains(level)&&pendingModelThumbnail<0&&Event.current.type==EventType.Repaint)pendingModelThumbnail=level;
             GUI.Label(new Rect(x+12,top+hero-56,width-24,28),game.Puzzle.Name,note);
-            GUI.Label(new Rect(x+12,top+hero-30,width-24,22),$"Level {level+1}   •   {game.Bricks.Count}/{game.Puzzle.Target.Count} bricks",smallNote);
+            GUI.Label(new Rect(x+12,top+hero-30,width-24,22),$"Level {level+1}   •   {BuildCount}/{TargetCount} bricks",smallNote);
             float actions=top+hero+14;
-            if(Btn(new Rect(x,actions,width,62),completed?"View creation":game.Bricks.Count==0?"Play":"Continue",true,primary))EnterBuild();
+            if(Btn(new Rect(x,actions,width,62),completed?"View creation":BuildCount==0?"Play":"Continue",true,primary))EnterBuild();
             if(Btn(new Rect(x,actions+74,(width-12)*.5f,58),"Levels",true,secondary))OpenLibrary(false);
             if(Btn(new Rect(x+(width+12)*.5f,actions+74,(width-12)*.5f,58),$"Collection {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
             if(Btn(new Rect(x,actions+144,(width-12)*.5f,46),"Settings",true,secondary))settingsOpen=true;
@@ -1624,7 +1650,7 @@ namespace Brickora
         {
             GUI.Box(new Rect(0,0,w,h),"",panel);GUI.Label(new Rect(24,12,w-48,40),"How to build",title);
             float width=Mathf.Min(620,w-48),x=(w-width)*.5f;
-            string[] steps={"1. Study the finished model. Drag to rotate, then start building.","2. Pick a brick from the tray. Rotate if needed.","3. Tap a blue connection marker to preview the placement.","4. Tap Connect brick to snap it in. Use Peek whenever you like.","5. Use Undo or Remove to fix mistakes. Hint is optional."};
+            string[] steps={"1. Study the finished model. Drag to rotate, then start building.","2. Drag a brick from the tray. Rotate it if needed.","3. Move it near a compatible connection.","4. Release to connect. Drag a placed brick to move it.","5. Use Undo or Remove to fix mistakes. Peek opens the model."};
             var stepStyle=new GUIStyle(leftNote){wordWrap=true};
             for(int i=0;i<steps.Length;i++)GUI.Label(new Rect(x,76+i*56,width,48),steps[i],stepStyle);
             GUI.Label(new Rect(x,365,width,30),"Build at your own pace. No timer and no lives.",note);
@@ -1635,18 +1661,22 @@ namespace Brickora
             if(index<0||index>=levels.Length||!IsCollected(index))return;
             collectionPreviewIndex=index;collectionPreview=true;collectionReturnHome=homeOpen;showcaseReturnZoom=zoom;showcaseReturnYaw=yaw;showcaseReturnPitch=pitch;
             foreach(var item in referenceViews)item.view.SetActive(false);
-            foreach(var b in levels[index].Target)collectionPreviewObjects.Add(MakeBrick(b,referenceRoot));
+            SpatialPuzzle.TryFromLegacy(levels[index],out spatialCollectionModel);
+            if(spatialCollectionModel!=null)foreach(var p in spatialCollectionModel.Target)collectionPreviewObjects.Add(MakeSpatialBrick(p,referenceRoot));
+            else foreach(var b in levels[index].Target)collectionPreviewObjects.Add(MakeBrick(b,referenceRoot));
             homeOpen=false;libraryOpen=false;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
             FitShowcase(levels[index].Target);
         }
         void EnterShowcase()
         {
-            if(!game.Complete)return;
+            if(!BuildComplete)return;
             showcaseReturnZoom=zoom;showcaseReturnYaw=yaw;showcaseReturnPitch=pitch;showcase=true;autoOrbit=!reducedMotion;dragging=false;showcaseYaw=0;
             FitShowcase(game.Bricks);
         }
         void FitShowcase(IEnumerable<Brick> model)
         {
+            if(collectionPreview&&spatialCollectionModel!=null){FitSpatialView(spatialCollectionModel.Target);return;}
+            if(SpatialMode&&!collectionPreview){FitSpatialView(viewingGoal||BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);return;}
             float width=model.Max(b=>b.X+b.W)-model.Min(b=>b.X),depth=model.Max(b=>b.Z+b.D)-model.Min(b=>b.Z),height=model.Max(b=>b.Top)*LayerHeight;
             zoom=Mathf.Clamp(Mathf.Sqrt(width*width+depth*depth+height*height)*.62f,2.5f,8f);
         }
@@ -1655,7 +1685,7 @@ namespace Brickora
             CancelShowcasePointer();yaw=showcaseReturnYaw;pitch=showcaseReturnPitch;showcase=false;autoOrbit=false;showcaseYaw=0;zoom=showcaseReturnZoom;dragging=false;markerCacheDirty=true;
             if(collectionPreview){
                 foreach(var item in collectionPreviewObjects){item.SetActive(false);Destroy(item);}
-                collectionPreviewObjects.Clear();collectionPreview=false;collectionPreviewIndex=-1;SetReferenceLayer(referenceLayer);homeOpen=collectionReturnHome;OpenLibrary(true);
+                collectionPreviewObjects.Clear();spatialCollectionModel=null;collectionPreview=false;collectionPreviewIndex=-1;SetReferenceLayer(referenceLayer);homeOpen=collectionReturnHome;OpenLibrary(true);
             }
         }
         void DrawShowcase(float w,float h)
@@ -1777,6 +1807,7 @@ namespace Brickora
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
+            if(spatialOrientationThumbnail!=null){spatialOrientationThumbnail.Release();Destroy(spatialOrientationThumbnail);}
             foreach(var t in thumbnails.Values){t.Release();Destroy(t);}
             foreach(var t in modelThumbnails.Values){t.Release();Destroy(t);}
             foreach(var m in new[]{boardMaterial,studMaterial,ghostMaterial,removalMaterial})if(m!=null)Destroy(m);

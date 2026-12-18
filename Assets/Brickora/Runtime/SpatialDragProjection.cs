@@ -36,10 +36,25 @@ namespace Brickora
 
         public bool TryPose(Vector2 screenPixelsBottomLeft,int orientationIndex,out SpatialPose pose)
         {
+            return TryPoseOnPlane(screenPixelsBottomLeft,orientationIndex,plane,out pose);
+        }
+
+        // Depth assist preserves the pickup offset while letting the caller
+        // retry near the visible brick under the pointer.
+        public bool TryPoseAtDepth(Vector2 screenPixelsBottomLeft,int orientationIndex,Vector3 pivotLocal,out SpatialPose pose)
+        {
+            pose=default;
+            if(camera==null||root==null)return false;
+            return TryPoseOnPlane(screenPixelsBottomLeft,orientationIndex,
+                new Plane(camera.transform.forward,root.TransformPoint(pivotLocal)),out pose);
+        }
+
+        bool TryPoseOnPlane(Vector2 screenPixelsBottomLeft,int orientationIndex,Plane surface,out SpatialPose pose)
+        {
             pose=default;
             if(camera==null||root==null||(uint)orientationIndex>=SpatialOrientation.All.Count)return false;
             Ray ray=camera.ScreenPointToRay(screenPixelsBottomLeft);
-            if(!plane.Raycast(ray,out float distance))return false;
+            if(!surface.Raycast(ray,out float distance))return false;
             Vector3 local=root.InverseTransformPoint(ray.GetPoint(distance))+localOffset;
             if(!TryLattice(local.x,out long x)||!TryLattice(local.y,out long y)||!TryLattice(local.z,out long z))return false;
             pose=new SpatialPose(new SpatialPoint(x,y,z),orientationIndex);
@@ -67,6 +82,21 @@ namespace Brickora
             var orientation=pose.Orientation;
             return Quaternion.LookRotation(Direction(orientation.Z),Direction(orientation.Y));
         }
+        // World-axis quarter turns, resolved to one of the exact 24 lattice
+        // orientations, so repeated taps do not accumulate floating-point drift.
+        public static int QuarterTurn(int current,bool tilt)
+        {
+            if((uint)current>=SpatialOrientation.All.Count)throw new ArgumentOutOfRangeException(nameof(current));
+            var rotation=Quaternion.AngleAxis(90f,tilt?Vector3.right:Vector3.up)*LocalRotation(new SpatialPose(default,current));
+            int best=0;float similarity=-1f;
+            for(int i=0;i<SpatialOrientation.All.Count;i++)
+            {
+                float score=Mathf.Abs(Quaternion.Dot(rotation,LocalRotation(new SpatialPose(default,i))));
+                if(score>similarity){similarity=score;best=i;}
+            }
+            return best;
+        }
+
         static Vector3 Direction(ConnectorFace face)
         {
             switch(face)

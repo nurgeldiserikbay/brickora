@@ -5,8 +5,8 @@ This is an initial Unity source prototype, not a validated release or APK.
 1. Open this repository in Unity 6 (the project version file uses 6000.0.23f1; a compatible Unity 6 editor may upgrade it).
 2. Wait for scripts to import.
 3. Select **Brickora > Create or open prototype**. Press Play.
-4. Select a brick from the tray, tap a blue placement marker, then press Place. Drag either scene to orbit both models; scroll or pinch to zoom. Rotate changes the selected rectangular footprint. Undo, redo, remove and restart are available. Tap Remove, select an exposed brick, then Confirm. The tray contains rendered 3D part thumbnails.
-5. Complete the thirty models. Whole-model translation and quarter-turn are allowed. Each level's in-progress assembly, the active level, unlocked levels and collected models are persisted locally. Use Collection to revisit any unlocked level.
+4. Drag a brick from the tray into the empty 3D scene; release when the connection preview is green. Red previews are invalid and must not commit. Drag a placed brick to move it, or drag empty space to orbit. Use **Orbit view** to rotate from anywhere, then **Move bricks** to resume building. Scroll/pinch or use zoom controls. **Rotate** and **Tilt** change orientation by 90°; the selected tray thumbnail reflects it. Undo, redo, remove and restart are available. Tap Remove, select an exposed brick, then Confirm. Custom legacy levels that cannot be converted retain the original marker/board interaction.
+5. Complete the models. Whole-model translation and all 24 proper lattice orientations are allowed in spatial levels. Each level's in-progress assembly, the active level, unlocked levels and collected models are persisted locally. Spatial saves use a separate V2 key and the previous validated save as backup; a valid empty primary means an intentional restart. Connected V1 saves can migrate, while incompatible V1 saves remain untouched. Use Collection to revisit any unlocked level.
 
 Run license-free core checks with `dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release`.
 
@@ -32,6 +32,21 @@ The first launch shows a short tutorial, which can be reopened through Help. Ref
 
 ## Unity verification
 Run **Brickora > Verify project** or use `Unity -batchmode -quit -projectPath . -executeMethod Brickora.Editor.ProjectVerification.Verify -logFile verify.log` on an activated Unity editor with graphics support. This verifies scene setup, the plastic shader, generated mesh geometry and solvability of built-in and imported level assets. The APK build also invokes this gate. The gate does not replace Play Mode, screenshot, audio or device testing.
+
+## Spatial integration acceptance (PR #27)
+
+Run **Brickora > Verify project** first. The Unity audit covers camera coordinate projection, depth assistance, quarter turns, view reuse, geometry and save round trips. It does not simulate phone input.
+
+On a development APK, verify these scenarios with a fresh install and one upgrade that preserves data:
+
+- From a new level, the scene contains no insertion board. Drag a tray piece into free space, connect another at a different height, then rotate and tilt a selected part.
+- Drag an exposed placed piece; release at a valid connection. Try an invalid connection, release outside the scene, switch focus or begin a two-finger pinch mid-drag; the original piece must return without losing stock.
+- Use Orbit view, zoom and Peek. In portrait and landscape, check that the tray, tools and scene do not overlap and remain reachable through the safe area.
+- Undo/redo placement, movement and removal. Restart and reopen: the empty state should remain empty.
+- Place one or more pieces, close/relaunch the app, and reopen the same level. Confirm exact pose, color, count and the next unlocked/collected level.
+- Finish a model; check celebration, collection preview, next level and resumed progress after switching levels.
+
+Record actual device model, Android version, pass/fail, screenshot and logs for failures. These are manual acceptance criteria, not passed results.
 
 ## Release gate
 - [ ] Unity compilation and Play Mode smoke check
