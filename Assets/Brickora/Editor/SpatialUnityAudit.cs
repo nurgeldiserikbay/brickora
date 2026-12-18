@@ -40,6 +40,7 @@ namespace Brickora.Editor
                     camera.orthographicSize=5;
                     CheckProjection(camera,root);
                 }
+                CheckQuarterTurns();
                 // Exercise the same bridge against the stock, snap, completion
                 // and persistence API used by the game integration.
                 camera.orthographic=false;
@@ -95,6 +96,10 @@ namespace Brickora.Editor
             Require(SpatialDragProjection.TryBegin(camera,root,center,pivot,false,out var free),"free projection");
             Require(free.TryPose(screen2,0,out var moved)&&moved.Position.Equals(new SpatialPoint(370,-240,150)),"free plane motion");
             Require(!free.TryPose(screen2,-1,out _),"invalid orientation");
+            Vector3 deeper=pivot+new Vector3(.5f,.25f,2);
+            Vector2 deepScreen=camera.WorldToScreenPoint(root.TransformPoint(deeper));
+            Require(free.TryPoseAtDepth(deepScreen,0,deeper,out var deepPose)&&deepPose.Position.Equals(new SpatialPoint(350,-175,350)),"depth assist reaches alternate plane");
+            Require(projection.TryPoseAtDepth(pickup,0,pivot,out var depthPickup)&&depthPickup.Equals(basis),"depth assist preserves pickup offset");
             for(int i=0;i<24;i++)
             {
                 var pose=new SpatialPose(default,i);
@@ -104,6 +109,29 @@ namespace Brickora.Editor
                 Require((rotation*Vector3.up-Direction(orientation.Y)).sqrMagnitude<1e-6f,"rotation up "+i);
                 Require((rotation*Vector3.forward-Direction(orientation.Z)).sqrMagnitude<1e-6f,"rotation forward "+i);
             }
+        }
+
+        static void CheckQuarterTurns()
+        {
+            var reached=new System.Collections.Generic.HashSet<int>{0};
+            var queue=new System.Collections.Generic.Queue<int>();queue.Enqueue(0);
+            while(queue.Count>0)
+            {
+                int current=queue.Dequeue();
+                foreach(bool tilt in new[]{false,true})
+                {
+                    int next=SpatialDragProjection.QuarterTurn(current,tilt);
+                    var from=SpatialDragProjection.LocalRotation(new SpatialPose(default,current));
+                    var to=SpatialDragProjection.LocalRotation(new SpatialPose(default,next));
+                    var expected=Quaternion.AngleAxis(90,tilt?Vector3.right:Vector3.up)*from;
+                    Require(Quaternion.Angle(expected,to)<.05f,"quarter turn is exactly 90 degrees");
+                    int repeated=current;
+                    for(int i=0;i<4;i++)repeated=SpatialDragProjection.QuarterTurn(repeated,tilt);
+                    Require(repeated==current,"four turns return original orientation");
+                    if(reached.Add(next))queue.Enqueue(next);
+                }
+            }
+            Require(reached.Count==24,"turn and tilt reach all orientations");
         }
 
         static Vector3 Direction(ConnectorFace face)
