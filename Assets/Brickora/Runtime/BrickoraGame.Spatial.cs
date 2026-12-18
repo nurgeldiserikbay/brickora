@@ -62,6 +62,7 @@ namespace Brickora
             spatialCachedSnapshot=snapshot;
         }
         bool CanRotatePart=>(SpatialMode||selected.Width!=selected.Depth)&&RemainingPart(selected)>0;
+        string spatialLastGoodSave;
         string SpatialSaveKey=>"Brickora.Save.v2."+levels[level].Name;
         static Part VisualPart(SpatialPart p)=>new Part((Shape)Enum.Parse(typeof(Shape),p.Definition.Key),p.Ink);
         static Vector3 PointVector(SpatialPoint p)=>new Vector3(p.X*.01f,p.Y*.01f,p.Z*.01f);
@@ -88,7 +89,7 @@ namespace Brickora
         {
             CancelSpatialPointer();
             foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
-            placed.Clear();displayedBricks.Clear();spatialViews.Forget();spatialRemaining.Clear();spatialCachedSnapshot=null;spatialCameraInitialized=false;
+            placed.Clear();displayedBricks.Clear();spatialViews.Forget();spatialRemaining.Clear();spatialCachedSnapshot=null;spatialCameraInitialized=false;spatialLastGoodSave=null;
             ClearPreview();
             spatialPuzzle=null;spatialBuild=null;spatialDrag=null;
             SpatialPuzzle.TryFromLegacy(game.Puzzle,out spatialPuzzle);
@@ -112,8 +113,17 @@ namespace Brickora
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
-            bool restored=true;
-            if(PlayerPrefs.HasKey(SpatialSaveKey))restored=SpatialBuildSave.TryLoad(PlayerPrefs.GetString(SpatialSaveKey),spatialBuild);
+            bool restored=true,recoveredBackup=false;
+            if(PlayerPrefs.HasKey(SpatialSaveKey)||PlayerPrefs.HasKey(SpatialSaveKey+".last-good"))
+            {
+                string primary=PlayerPrefs.HasKey(SpatialSaveKey)?PlayerPrefs.GetString(SpatialSaveKey):null;
+                string backup=PlayerPrefs.HasKey(SpatialSaveKey+".last-good")?PlayerPrefs.GetString(SpatialSaveKey+".last-good"):null;
+                var source=SpatialBuildSave.RestoreLatest(primary,backup,spatialBuild);
+                restored=source!=SpatialSaveSource.None;recoveredBackup=source==SpatialSaveSource.Backup;
+                spatialLastGoodSave=source==SpatialSaveSource.Primary?primary:source==SpatialSaveSource.Backup?backup:null;
+                if(source!=SpatialSaveSource.Primary&&!string.IsNullOrEmpty(primary)&&primary.Length<=SpatialBuildSave.MaxLength)
+                    PlayerPrefs.SetString(SpatialSaveKey+".rejected",primary);
+            }
             else if(PlayerPrefs.HasKey(SaveKey(level)))
             {
                 // Import connected legacy progress only; never overwrite the V1 record.
@@ -132,9 +142,24 @@ namespace Brickora
                 else restored=false;
             }
             completed=BuildComplete;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
-            message=!restored?"Previous save could not be converted. Original kept.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
+            message=!restored?"Previous save could not be opened. Start a new build.":recoveredBackup?"Recovered your previous build.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
             FitSpatialView(spatialPuzzle.Target);
             Persist();Rebuild();return true;
+        }
+        void SaveSpatialProgress()
+        {
+            if(!SpatialBuildSave.TryEncode(spatialBuild,out var raw))
+            {
+                Debug.LogWarning("Brickora: could not encode spatial progress; earlier save retained.");
+                return;
+            }
+            // Keep the last validated/committed state, not a corrupt primary.
+            // Reopening an unchanged level must not overwrite its backup.
+            if(spatialLastGoodSave!=null&&spatialLastGoodSave!=raw)
+                PlayerPrefs.SetString(SpatialSaveKey+".last-good",spatialLastGoodSave);
+            if(!PlayerPrefs.HasKey(SpatialSaveKey)||PlayerPrefs.GetString(SpatialSaveKey)!=raw)
+                PlayerPrefs.SetString(SpatialSaveKey,raw);
+            spatialLastGoodSave=raw;
         }
         void FitSpatialView(IEnumerable<SpatialPart> parts)
         {
