@@ -242,3 +242,71 @@ Check(spatialUndoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts.Count
 int spatialRedoCount=0;
 while(boundedSpatial.Redo())spatialRedoCount++;
 Check(spatialRedoCount==SpatialAssembly.HistoryLimit&&boundedSpatial.Parts[0].Bounds[0].Min.X==SpatialAssembly.HistoryLimit+19,"spatial redo bounded");
+
+var catalog3=SpatialCatalog.Standard;
+Check(catalog3.Definitions.Count==Enum.GetValues(typeof(Shape)).Length,"catalog covers all original shapes");
+foreach(Shape shape3 in Enum.GetValues(typeof(Shape))){
+    var legacy=new Part(shape3,Ink.Red);
+    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==2*legacy.Width*legacy.Depth,"standard shape ports");
+    var volume3=definition3.Bounds[0];
+    Check(volume3.Max.X-volume3.Min.X==legacy.Width*SpatialCatalog.UnitsPerStud&&volume3.Max.Y==legacy.Height*SpatialCatalog.UnitsPerLayer&&volume3.Max.Z-volume3.Min.Z==legacy.Depth*SpatialCatalog.UnitsPerStud,"standard shape nominal dimensions");
+    for(int ori3=0;ori3<24;ori3++){
+        var pose3=new SpatialPose(new SpatialPoint(-300,160,80),ori3);
+        Check(definition3.TryCreate(1,Ink.Blue,pose3,out var brick3)&&brick3.Definition==definition3&&brick3.Pose.Equals(pose3)&&brick3.Ink==Ink.Blue,"catalog orientation preserves identity");
+        Check(brick3.Bounds[0].Min.Equals(volume3.Transform(pose3.Orientation,pose3.Position).Min)&&brick3.Connectors[0].Face==pose3.Orientation.Transform(definition3.Connectors[0].Face),"catalog ports and volumes share pose");
+    }
+}
+var spatialStockModel=new SpatialAssembly();
+var rootPose3=new SpatialPose(new SpatialPoint(500,600,-700));
+var topPose3=new SpatialPose(new SpatialPoint(500,696,-700));
+var bottomPose3=new SpatialPose(new SpatialPoint(500,504,-700));
+Check(catalog3.TryCreate("One",1,Ink.Red,rootPose3,out var root3),"catalog root");
+Check(catalog3.TryCreate("One",2,Ink.Blue,topPose3,out var upper3),"catalog upper");
+Check(spatialStockModel.Place(root3)&&spatialStockModel.Place(upper3)&&spatialStockModel.Graph.Joints.Count==1,"catalog boardless stacked bricks");
+Check(!spatialStockModel.CanMove(2,topPose3)&&!spatialStockModel.Move(2,rootPose3),"catalog no-op and overlap rejected");
+Check(catalog3.TryCreate("One",2,Ink.Red,bottomPose3,out var wrongInk3)&&!spatialStockModel.Move(2,wrongInk3),"move cannot recolor");
+Check(catalog3.TryCreate("Two",2,Ink.Blue,bottomPose3,out var wrongShape3)&&!spatialStockModel.Move(2,wrongShape3),"move cannot change shape");
+Check(!spatialStockModel.Move(2,new SpatialPart(2,upper3.Bounds,upper3.Connectors)),"move cannot discard catalog identity");
+Check(spatialStockModel.CanMove(2,bottomPose3)&&spatialStockModel.Move(2,bottomPose3)&&spatialStockModel.Parts[1].Pose.Equals(bottomPose3),"catalog pose-only move");
+Check(spatialStockModel.Undo()&&spatialStockModel.Parts[1].Pose.Equals(topPose3)&&spatialStockModel.Redo()&&spatialStockModel.Parts[1].Pose.Equals(bottomPose3),"catalog pose survives history");
+Check(!catalog3.TryCreate("missing",3,Ink.Red,rootPose3,out _)&&!catalog3.TryCreate("One",3,Ink.Red,new SpatialPose(new SpatialPoint(long.MaxValue,0,0)),out _),"invalid catalog previews rejected");
+var customVolumes3=new[]{new SpatialBounds(new SpatialPoint(0,0,0),new SpatialPoint(2,1,1)),new SpatialBounds(new SpatialPoint(0,1,0),new SpatialPoint(1,2,1))};
+var stepped3=new SpatialPartDefinition("step",customVolumes3,Array.Empty<SpatialConnector>());
+customVolumes3[0]=default;
+Check(stepped3.TryCreate(3,Ink.Green,new SpatialPose(default,7),out var compound3)&&compound3.Bounds.Count==2&&compound3.Bounds.All(v=>v.IsValid),"compound shape is immutable and rotates all volumes");
+
+var snapAssembly=new SpatialAssembly();
+var snapCatalog=SpatialCatalog.Standard;
+Check(snapCatalog.TryGet("One",out var snapOne)&&snapCatalog.TryGet("Two",out _),"snap fixture definitions");
+var snapOrigin=new SpatialPose(new SpatialPoint(-500,800,250));
+Check(SpatialSnap.TryPlace(snapAssembly,snapOne,1,Ink.Red,snapOrigin,0,out var snapRoot)&&snapRoot.Pose.Equals(snapOrigin)&&snapAssembly.Parts.Count==0,"first drag freely previews without platform");
+Check(snapAssembly.Place(snapRoot),"first drag commit");
+var snapNearTop=new SpatialPose(new SpatialPoint(-500,900,250));
+var snapExactTop=new SpatialPose(new SpatialPoint(-500,896,250));
+var snapExactBottom=new SpatialPose(new SpatialPoint(-500,704,250));
+var snapBefore=snapAssembly.Parts;
+Check(!SpatialSnap.TryPlace(snapAssembly,snapOne,2,Ink.Blue,snapNearTop,3,out _),"snap outside radius rejects");
+Check(SpatialSnap.TryPlace(snapAssembly,snapOne,2,Ink.Blue,snapNearTop,4,out var snappedTop)&&snappedTop.Pose.Equals(snapExactTop),"closest snap at exact radius");
+Check(ReferenceEquals(snapBefore,snapAssembly.Parts)&&!snapAssembly.CanRedo&&snapAssembly.Parts.Count==1,"snap preview does not edit");
+Check(snapAssembly.Place(snappedTop),"snap commit");
+Check(!SpatialSnap.TryPlace(snapAssembly,snapOne,3,Ink.Green,snapExactTop,0,out _),"occupied connectors cannot snap");
+Check(SpatialSnap.TryMove(snapAssembly,2,snapExactTop,0,out var unchangedSnap)&&ReferenceEquals(snappedTop,unchangedSnap),"no-op preview holds original pose");
+Check(SpatialSnap.TryMove(snapAssembly,2,snapOrigin,96,out var tiedSnap)&&tiedSnap.Pose.Equals(snapExactBottom),"equal-distance snaps use deterministic coordinate tie break");
+Check(snapAssembly.Move(2,tiedSnap)&&snapAssembly.Undo()&&snapAssembly.Parts[1].Pose.Equals(snapExactTop),"drag commit supports undo");
+Check(SpatialSnap.TryMove(snapAssembly,2,snapExactTop,0,out _)&&snapAssembly.CanRedo,"preview preserves redo");
+Check(!SpatialSnap.TryMove(snapAssembly,99,snapOrigin,50,out _)&&!SpatialSnap.TryPlace(snapAssembly,snapOne,1,Ink.Blue,snapOrigin,50,out _)&&!SpatialSnap.TryMove(snapAssembly,1,snapOrigin,double.NaN,out _),"invalid drag requests rejected");
+var sideSnapAssembly=new SpatialAssembly();
+int sideSnapOrientation=Enumerable.Range(0,24).First(i=>SpatialOrientation.All[i].Transform(ConnectorFace.PositiveY)==ConnectorFace.PositiveX);
+Check(SpatialSnap.TryPlace(sideSnapAssembly,snapOne,1,Ink.Yellow,new SpatialPose(default,sideSnapOrientation),0,out var sideSnapRoot)&&sideSnapAssembly.Place(sideSnapRoot),"side snap root");
+Check(SpatialSnap.TryPlace(sideSnapAssembly,snapOne,2,Ink.Yellow,new SpatialPose(new SpatialPoint(99,0,0),sideSnapOrientation),3,out var sideSnapPart)&&sideSnapPart.Pose.Position.Equals(new SpatialPoint(96,0,0))&&sideSnapAssembly.Place(sideSnapPart),"sideways snap with no board");
+var fallbackSnapAssembly=new SpatialAssembly();
+Check(snapCatalog.TryCreate("Two",1,Ink.Red,default,out var fallbackRoot)&&fallbackSnapAssembly.Place(fallbackRoot),"fallback two-stud root");
+Check(snapCatalog.TryCreate("One",2,Ink.Blue,new SpatialPose(new SpatialPoint(0,96,-50)),out var obstacleSnap),"fallback obstacle fixture");
+var obstacleSocket=new SpatialPart(2,obstacleSnap.Bounds,new[]{obstacleSnap.Connectors[0]});
+Check(fallbackSnapAssembly.Place(obstacleSocket),"fallback obstructed connector");
+Check(snapCatalog.TryGet("Two",out var snapTwo),"fallback two-stud definition");
+Check(SpatialSnap.TryPlace(fallbackSnapAssembly,snapTwo,3,Ink.Green,new SpatialPose(new SpatialPoint(0,96,0)),100,out var fallbackSnap)&&fallbackSnap.Pose.Position.Equals(new SpatialPoint(0,96,100)),"colliding nearest candidate skipped for next valid fit");
+var extremeSnapAssembly=new SpatialAssembly();
+var extremeSnapOrigin=new SpatialPose(new SpatialPoint(long.MaxValue-200,0,0));
+Check(SpatialSnap.TryPlace(extremeSnapAssembly,snapOne,1,Ink.Red,extremeSnapOrigin,0,out var extremeSnapRoot)&&extremeSnapAssembly.Place(extremeSnapRoot),"large coordinate snap root");
+Check(!SpatialSnap.TryPlace(extremeSnapAssembly,snapOne,2,Ink.Red,new SpatialPose(new SpatialPoint(long.MaxValue-199,96,0)),0,out _)&&SpatialSnap.TryPlace(extremeSnapAssembly,snapOne,2,Ink.Red,new SpatialPose(new SpatialPoint(long.MaxValue-199,96,0)),1,out _),"large coordinate preserves one-unit radius");
