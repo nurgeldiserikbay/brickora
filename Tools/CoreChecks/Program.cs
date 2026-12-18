@@ -362,7 +362,7 @@ foreach(var legacyPuzzle in Levels.All)
         Check(levelBuild.Place(targetPiece),"connected spatial target prefix "+legacyPuzzle.Name);
     Check(converted.IsComplete(levelBuild),"converted spatial level complete "+legacyPuzzle.Name);
 }
-Check(spatialCompatibleLevels>=20,"most built-in levels can use spatial mode");
+Check(spatialCompatibleLevels==Levels.All.Length,"all built-in levels can use spatial mode");
 Console.WriteLine("Spatial-compatible built-in levels: "+spatialCompatibleLevels+"/"+Levels.All.Length);
 var disjointLegacy=new Puzzle("Disjoint",new Brick(new Part(Shape.One,Ink.Red),0,0,0),new Brick(new Part(Shape.One,Ink.Blue),1,0,0));
 Check(!SpatialPuzzle.TryFromLegacy(disjointLegacy,out _),"disconnected legacy target stays in V1");
