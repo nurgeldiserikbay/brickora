@@ -30,6 +30,16 @@ namespace Brickora.Editor
             void CheckLevel(Puzzle puzzle)
             {
                 if(!names.Add(puzzle.Name))throw new BuildFailedException("Duplicate puzzle name: "+puzzle.Name);
+                if(puzzle.Spatial!=null)
+                {
+                    // Staged free-space level: the build guide must reach completion.
+                    var spatial=puzzle.Spatial;var build=spatial.CreateBuild();var guide=new SpatialGuide(spatial);
+                    for(int i=0;i<spatial.Target.Count;i++)
+                        if(!guide.TryHint(build,guide.Evaluate(build.Parts),out var part)||!build.Place(part))
+                            throw new BuildFailedException("Unsolvable guided path: "+puzzle.Name);
+                    if(!spatial.IsComplete(build))throw new BuildFailedException("Guided path did not complete "+puzzle.Name);
+                    count++;return;
+                }
                 if(!LevelFile.TryCreate(puzzle.Name,puzzle.Target,out _,out var error))
                     throw new BuildFailedException(puzzle.Name+": "+error);
                 var game=new Assembly(puzzle);

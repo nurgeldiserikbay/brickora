@@ -79,6 +79,7 @@ namespace Brickora.Editor
             try{
                 if(new FileInfo(path).Length>65536){status="Level file too large.";return;}
                 if(!LevelFile.TryDecode(File.ReadAllText(path),out var puzzle,out status))return;
+                if(puzzle.Spatial!=null){status="Staged 3D levels are authored with Tools/LevelForge, not the board designer.";return;}
                 if(!draft.TryImport(puzzle)){status="Invalid draft.";return;}
                 levelName=puzzle.Name;selectedIndex=-1;status="Imported valid level.";
             }catch(IOException e){status=e.Message;}catch(UnauthorizedAccessException e){status=e.Message;}

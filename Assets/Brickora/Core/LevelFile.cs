@@ -29,6 +29,11 @@ namespace Brickora.Core
         public static bool TryDecode(string text,out Puzzle puzzle,out string error)
         {
             puzzle=null;error="Invalid level file.";
+            if(SpatialLevelFile.IsVersion2(text))
+            {
+                if(!SpatialLevelFile.TryDecode(text,SpatialCatalog.Standard,out var spatial,out error))return false;
+                puzzle=new Puzzle(spatial);return true;
+            }
             if(text==null||text.Length>65536)return false;
             var lines=text.Replace("\r\n","\n").TrimEnd('\n').Split('\n');
             if(lines.Length!=3||lines[0]!="BRICKORA-LEVEL-1"||!AssemblySave.TryParse(lines[2],MaxParts,out var parts))return false;

@@ -52,45 +52,56 @@ namespace Brickora.Core
 
             // Ignore joints incident to the dragged part: its old mates become
             // available during preview, but all other occupied ports stay closed.
-            var blocked = new HashSet<(int, int)>();
-            foreach (var joint in assembly.Graph.Joints)
-                if (joint.PartA != moving && joint.PartB != moving)
-                {
-                    blocked.Add((joint.PartA, joint.ConnectorA));
-                    blocked.Add((joint.PartB, joint.ConnectorB));
-                }
-
-            var world = new List<SpatialConnector>();
-            for (int i = 0; i < assembly.Parts.Count; i++)
-                if (i != moving)
-                    for (int j = 0; j < assembly.Parts[i].Connectors.Count; j++)
-                        if (!blocked.Contains((i, j))) world.Add(assembly.Parts[i].Connectors[j]);
+            var world = assembly.FreeConnectors(moving);
 
             var local = new List<SpatialConnector>(definition.Connectors.Count);
+            long minX = long.MaxValue, minY = long.MaxValue, minZ = long.MaxValue;
+            long maxX = long.MinValue, maxY = long.MinValue, maxZ = long.MinValue;
             try
             {
                 foreach (var connector in definition.Connectors)
-                    local.Add(desired.Orientation.Transform(connector));
+                {
+                    var c = desired.Orientation.Transform(connector);
+                    local.Add(c);
+                    minX = Math.Min(minX, c.Position.X); maxX = Math.Max(maxX, c.Position.X);
+                    minY = Math.Min(minY, c.Position.Y); maxY = Math.Max(maxY, c.Position.Y);
+                    minZ = Math.Min(minZ, c.Position.Z); maxZ = Math.Max(maxZ, c.Position.Z);
+                }
             }
             catch (OverflowException) { return false; }
+            if (local.Count == 0) return false;
 
-            // Generate exact poses only from compatible ports, discard out-of-range
-            // targets before full model validation, then test nearest first.
+            // A translation a-b lies within maxDistance of the desired position
+            // only if the world port a lies within maxDistance of the desired
+            // local port box. Reject distant ports before pairing them, so a
+            // drag over a 1000-part figure only considers nearby connectors.
             double limit = maxDistance * maxDistance;
+            long reach = maxDistance >= long.MaxValue / 4 ? long.MaxValue / 4 : (long)Math.Ceiling(maxDistance);
+            var d = desired.Position;
             var candidates = new List<(SpatialPoint position, double distance)>();
-            foreach (var position in SpatialConnections.SnapTranslations(world, local))
+            var seen = new HashSet<SpatialPoint>();
+            foreach (var a in world)
             {
-                double distance = DistanceSquared(position, desired.Position);
-                if (distance <= limit) candidates.Add((position, distance));
+                if (!Near(a.Position.X, d.X, minX, maxX, reach) || !Near(a.Position.Y, d.Y, minY, maxY, reach) ||
+                    !Near(a.Position.Z, d.Z, minZ, maxZ, reach)) continue;
+                foreach (var b in local)
+                {
+                    if (!a.Compatible(b)) continue;
+                    SpatialPoint position;
+                    try { position = a.Position - b.Position; } catch (OverflowException) { continue; }
+                    if (!seen.Add(position)) continue;
+                    double distance = DistanceSquared(position, d);
+                    if (distance <= limit) candidates.Add((position, distance));
+                }
             }
-            candidates.Sort((a, b) =>
+            candidates.Sort((x, y) =>
             {
-                int c = a.distance.CompareTo(b.distance);
+                int c = x.distance.CompareTo(y.distance);
                 if (c != 0) return c;
-                c = a.position.X.CompareTo(b.position.X);
+                c = x.position.X.CompareTo(y.position.X);
                 if (c != 0) return c;
-                c = a.position.Y.CompareTo(b.position.Y);
-                return c != 0 ? c : a.position.Z.CompareTo(b.position.Z);
+                c = x.position.Y.CompareTo(y.position.Y);
+                return c != 0 ? c : x.position.Z.CompareTo(y.position.Z);
             });
 
             foreach (var candidate in candidates)
@@ -99,10 +110,21 @@ namespace Brickora.Core
                 if (original != null && original.Pose.Equals(pose))
                 { preview = original; return true; }
                 if (!definition.TryCreate(id, ink, pose, out var part)) continue;
+                // Cheap collision rejection first; full validation (ambiguous
+                // mates, connectivity after a move) only for survivors.
+                if (assembly.CollidesWithOthers(part, moving)) continue;
                 if (moving < 0 ? assembly.CanPlace(part) : assembly.CanMove(id, part))
                 { preview = part; return true; }
             }
             return false;
+        }
+
+        // Is world coordinate w inside [desired+lo-reach, desired+hi+reach]?
+        // Computed in decimal so extreme lattice coordinates cannot overflow.
+        static bool Near(long w, long desired, long lo, long hi, long reach)
+        {
+            decimal value = w, centre = desired;
+            return value >= centre + lo - reach && value <= centre + hi + reach;
         }
 
         static double DistanceSquared(SpatialPoint a, SpatialPoint b)

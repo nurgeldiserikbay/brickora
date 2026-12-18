@@ -17,6 +17,17 @@ Run **Brickora > Validate brick geometry** in Unity to check footprint bounds, n
 ## Add a level
 Open **Brickora > Level designer**. Select shape, color, rotation and base layer. Green cells are legal insertions. Build the target from bottom to top, then save. The editor exports a validated versioned text asset under `Assets/Brickora/Resources/BrickoraLevels`; the runtime discovers it on the next launch. Names must be unique and should stay stable after release. Twenty standard brick/plate geometries are available. Editor and game integration still require Unity validation.
 
+## Staged figures (V2 levels)
+Large models are free-space levels with named build steps, like pages of an instruction booklet. They live next to board levels in `Assets/Brickora/Resources/BrickoraLevels` and start with the header `BRICKORA-LEVEL-2` (format documented in `Assets/Brickora/Core/SpatialLevelFile.cs`). Limits: up to 1024 parts, 32 steps, any of the 24 orientations. Each step must attach to the steps before it, so following the steps never needs a floating part.
+
+In game: the header shows the current step and its progress; Peek shows the model up to the current step (the level intro and the collection show the finished figure); the tray lists the parts the current step needs first. Hint places a green ghost of the next brick of the step (tap Connect brick), or highlights the bricks that do not match the model. Steps complete in any whole-model rotation or position.
+
+Authoring: draw a voxel sketch in `Tools/LevelForge/Models` (one brick-high slice per `bricks` block, rows are Z, columns are X, one letter per colour, see `Tools/LevelForge/Program.cs`), then run `dotnet run --project Tools/LevelForge -c Release`. The forge tiles every slice with catalog bricks so the courses interlock and every step attaches, and writes the level asset with a stable `.meta`. CI runs it with `--check` so assets cannot drift from their sketches. `Tools/LevelForge/make_sketches.py` regenerates the procedural sketches.
+
+Shipped figures: Brick Robot (37 parts, 4 steps), Star Rocket (93, 4), Harbor Lighthouse (143, 4), Garden Cottage (139, 4), Royal Fortress (646, 6). Figures over 120 parts use lighter stud meshes; zoom range and camera distance scale with the model.
+
+Core performance (CI machine, diagnostic only): drag preview over the 645-part fortress takes about 1.5 ms per frame (previously about 23 ms: every frame rebuilt all open connectors and fully re-validated each candidate). The guide evaluates a 645-part build in under 1 ms. Device frame rates still need measurement.
+
 ## Android development APK
 Install Unity 6 with Android Build Support, Android SDK & NDK Tools and OpenJDK via Unity Hub. Switch the active build profile to Android. Choose **Brickora > Build Android development APK**. The script generates the scene, validates all geometry and builds an ARM64 development APK at `Builds/Android/Brickora-development.apk`. This uses debug signing and is for device tests, not Play Store distribution.
 

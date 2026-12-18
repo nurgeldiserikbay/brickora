@@ -6,18 +6,36 @@ namespace Brickora.Core
 {
     // A playable spatial target is connected without a platform. Legacy levels
     // that fail this contract remain playable in their original V1 mode.
+    public sealed class SpatialStage
+    {
+        public string Name { get; }
+        // Range in SpatialPuzzle.Target.
+        public int Start { get; }
+        public int Count { get; }
+        public SpatialStage(string name, int start, int count) { Name = name ?? string.Empty; Start = start; Count = count; }
+    }
+
     public sealed class SpatialPuzzle
     {
         public string Name { get; }
         public SpatialCatalog Catalog { get; }
         public IReadOnlyList<SpatialPart> Target { get; }
         public IReadOnlyList<SpatialStock> Supply { get; }
+        // Build steps, like pages of an instruction booklet. Target is ordered
+        // stage by stage; every stage prefix is a connected construction.
+        public IReadOnlyList<SpatialStage> Stages { get; }
+        readonly int[] stageOf;
         readonly string[] targetKey;
-        SpatialPuzzle(string name, SpatialCatalog catalog, SpatialPart[] ordered, IReadOnlyList<SpatialStock> supply)
+        SpatialPuzzle(string name, SpatialCatalog catalog, SpatialPart[] ordered, IReadOnlyList<SpatialStock> supply, SpatialStage[] stages)
         {
             Name = name; Catalog = catalog; Target = Array.AsReadOnly(ordered); Supply = supply;
+            Stages = Array.AsReadOnly(stages);
+            stageOf = new int[ordered.Length];
+            for (int s = 0; s < stages.Length; s++)
+                for (int i = stages[s].Start; i < stages[s].Start + stages[s].Count; i++) stageOf[i] = s;
             targetKey = Key(Target, SpatialOrientation.Identity);
         }
+        public int StageOf(int targetIndex) => stageOf[targetIndex];
         public SpatialBuild CreateBuild() => new SpatialBuild(Catalog, Supply);
         public bool IsComplete(SpatialBuild build)
         {
@@ -30,17 +48,38 @@ namespace Brickora.Core
         public static bool TryCreate(string name, SpatialCatalog catalog, IEnumerable<SpatialPart> target, out SpatialPuzzle puzzle)
         {
             puzzle = null;
-            if (catalog == null || target == null || string.IsNullOrWhiteSpace(name)) return false;
+            if (target == null) return false;
+            return TryCreateStaged(name, catalog, new[] { (string.Empty, target) }, out puzzle);
+        }
+
+        // Each stage must attach to the construction of all earlier stages
+        // (the first stage must itself be connected), so following the steps
+        // in order never requires a floating part.
+        public static bool TryCreateStaged(string name, SpatialCatalog catalog,
+            IEnumerable<(string name, IEnumerable<SpatialPart> parts)> stages, out SpatialPuzzle puzzle)
+        {
+            puzzle = null;
+            if (catalog == null || stages == null || string.IsNullOrWhiteSpace(name)) return false;
             var pieces = new List<SpatialPart>();
+            var pieceStage = new List<int>();
+            var names = new List<string>();
             var supply = new Dictionary<(string,Ink),int>();
-            foreach (var part in target)
+            foreach (var stage in stages)
             {
-                if (pieces.Count >= SpatialAssembly.MaxParts || part == null || part.Definition == null ||
-                    !catalog.TryGet(part.Definition.Key, out var definition) || !ReferenceEquals(definition, part.Definition)) return false;
-                var key = (definition.Key, part.Ink);
-                supply.TryGetValue(key, out int n);
-                supply[key] = n+1;
-                pieces.Add(part);
+                if (stage.parts == null || stage.name == null) return false;
+                int before = pieces.Count;
+                foreach (var part in stage.parts)
+                {
+                    if (pieces.Count >= SpatialAssembly.MaxParts || part == null || part.Definition == null ||
+                        !catalog.TryGet(part.Definition.Key, out var definition) || !ReferenceEquals(definition, part.Definition)) return false;
+                    var key = (definition.Key, part.Ink);
+                    supply.TryGetValue(key, out int n);
+                    supply[key] = n+1;
+                    pieces.Add(part);
+                    pieceStage.Add(names.Count);
+                }
+                if (pieces.Count == before) return false;
+                names.Add(stage.name);
             }
             if (pieces.Count == 0) return false;
             var stock = supply.OrderBy(x=>x.Key.Item1,StringComparer.Ordinal).ThenBy(x=>x.Key.Item2)
@@ -53,23 +92,41 @@ namespace Brickora.Core
             for(int i=0;i<neighbors.Length;i++) neighbors[i]=new List<int>();
             foreach(var j in build.Graph.Joints)
             { neighbors[j.PartA].Add(j.PartB); neighbors[j.PartB].Add(j.PartA); }
+            foreach(var list in neighbors) list.Sort();
             var order = new List<SpatialPart>();
-            var seen = new HashSet<int>{0};
-            var queue = new Queue<int>(); queue.Enqueue(0);
-            while(queue.Count>0)
+            var ranges = new SpatialStage[names.Count];
+            var seen = new HashSet<int>();
+            var queue = new Queue<int>();
+            for (int s = 0; s < names.Count; s++)
             {
-                int i=queue.Dequeue();order.Add(pieces[i]);
-                neighbors[i].Sort();
-                foreach(int next in neighbors[i])if(seen.Add(next))queue.Enqueue(next);
+                int start = order.Count;
+                // Seeds: the stage's parts that touch the earlier construction,
+                // or its first part for the very first stage.
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    if (pieceStage[i] != s || seen.Contains(i)) continue;
+                    bool seed = s == 0 ? order.Count == 0 && queue.Count == 0 : neighbors[i].Exists(n => seen.Contains(n) && pieceStage[n] < s);
+                    if (seed && seen.Add(i)) queue.Enqueue(i);
+                }
+                while (queue.Count > 0)
+                {
+                    int i = queue.Dequeue(); order.Add(pieces[i]);
+                    foreach (int next in neighbors[i])
+                        if (pieceStage[next] == s && seen.Add(next)) queue.Enqueue(next);
+                }
+                int count = order.Count - start;
+                if (count != pieceStage.Count(x => x == s)) return false;
+                ranges[s] = new SpatialStage(names[s], start, count);
             }
             if(order.Count!=pieces.Count)return false;
-            puzzle = new SpatialPuzzle(name,catalog,order.ToArray(),build.Supply);
+            puzzle = new SpatialPuzzle(name,catalog,order.ToArray(),build.Supply,ranges);
             return true;
         }
 
         public static bool TryFromLegacy(Puzzle legacy, out SpatialPuzzle puzzle)
         {
             puzzle = null;
+            if (legacy?.Spatial != null) { puzzle = legacy.Spatial; return true; }
             if (legacy == null || legacy.Target.Count > SpatialAssembly.MaxParts) return false;
             var catalog = SpatialCatalog.Standard;
             int turned = Enumerable.Range(0,24).First(i=>SpatialOrientation.All[i].Y==ConnectorFace.PositiveY &&

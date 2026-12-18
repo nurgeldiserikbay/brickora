@@ -52,7 +52,16 @@ namespace Brickora.Core
     {
         public readonly string Name;
         public readonly IReadOnlyList<Brick> Target;
+        // Free-space (V2) levels have no board layout: Target is empty and the
+        // spatial model, with its build stages, is the level.
+        public SpatialPuzzle Spatial { get; }
         public Puzzle(string name, params Brick[] target) { Name = name; Target = Array.AsReadOnly((Brick[])target.Clone()); }
+        public Puzzle(SpatialPuzzle spatial)
+        {
+            Spatial = spatial ?? throw new ArgumentNullException(nameof(spatial));
+            Name = spatial.Name; Target = Array.AsReadOnly(Array.Empty<Brick>());
+        }
+        public int PartCount => Spatial != null ? Spatial.Target.Count : Target.Count;
     }
 
     public sealed class Assembly

@@ -11,6 +11,8 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release
+      - name: Staged level assets match their Level Forge sketches
+        run: dotnet run --project Tools/LevelForge/LevelForge.csproj --configuration Release -- --check
       - name: Parse PowerShell build and smoke scripts
         shell: pwsh
         run: |

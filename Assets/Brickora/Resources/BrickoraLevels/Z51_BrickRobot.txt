@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Brick Robot
+Legs|Wide,Black,300,0,150,0;Square,Blue,300,96,100,0;Square,Blue,300,192,100,0;WideSix,Black,500,288,100,22;Square,Blue,700,192,100,0;Square,Blue,700,96,100,0;Wide,Black,700,0,150,0
+Body|WideSix,Red,500,384,100,22;Two,Red,250,480,100,0;Four,Yellow,500,480,50,22;Two,Red,750,480,100,0;Four,Red,500,480,150,22;One,Red,250,576,50,0;Six,Red,500,576,150,22;One,Yellow,350,576,50,0;Two,Orange,500,576,50,22;One,Yellow,650,576,50,0;One,Red,750,576,50,0;WideSix,Red,500,672,100,22;PlateLong,Black,200,768,100,22;PlateLong,Black,800,768,100,22;PlateSquare,Black,500,768,100,0
+Arms|Square,White,100,672,100,0;Square,White,900,672,100,0;Square,White,100,576,100,0;Square,White,900,576,100,0;Square,Black,100,480,100,0;Square,Black,900,480,100,0
+Head|PlateSquare,Black,500,800,100,0;WideFour,White,500,832,100,22;One,White,350,928,50,0;Two,Black,500,928,50,22;One,White,650,928,50,0;Four,White,500,928,150,22;WideFour,White,500,1024,100,22;PlateSquare,Red,500,1120,100,0;One,Red,550,1152,50,0
