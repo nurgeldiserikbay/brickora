@@ -462,7 +462,19 @@ namespace Brickora
             Rebuild();completed=BuildComplete;Persist();
             LoadLevel(0);
             Require(BuildCount==0&&placed.Count==0&&RemainingPart(key)==initialStock,"restart reload stays empty");
+            EnterBuild();if(viewingGoal)CloseGoal();
             Debug.Log("BRICKORA_SPATIAL_PLAYMODE_SMOKE_PASSED (board-free placement, movement, undo, redo, scene reuse, save and restart)");
+        }
+        public void ValidateSpatialHudSmoke()
+        {
+            if(!Application.isPlaying||!Application.isBatchMode||
+                Environment.GetEnvironmentVariable("BRICKORA_SMOKE_ISOLATED")!="1"||
+                Application.companyName!="BrickoraSmoke")
+                throw new InvalidOperationException("Spatial HUD smoke requires an isolated editor session.");
+            if(!SpatialMode||!RetainedHudActive||!buildCamera.enabled||hudParts.Count!=trayParts.Length||
+                buildRect.width<=0||buildRect.height<=0)
+                throw new InvalidOperationException("Spatial HUD did not initialize the build camera, viewport and tray.");
+            Debug.Log("BRICKORA_SPATIAL_HUD_SMOKE_PASSED (retained build screen, camera and tray initialized)");
         }
 #endif
         void DrawSpatialFallback(float w,float h)
