@@ -31,7 +31,7 @@ namespace Brickora
         static readonly Vector3 ReferenceOrigin=new Vector3(-20,0,0);
         readonly Dictionary<Ink,Material> materials=new Dictionary<Ink,Material>();
         readonly Dictionary<Vector3,Mesh> meshes=new Dictionary<Vector3,Mesh>();
-        readonly Dictionary<Vector3Int,Mesh> brickMeshes=new Dictionary<Vector3Int,Mesh>();
+        readonly Dictionary<(Shape shape,int turn,bool lite),Mesh> brickMeshes=new Dictionary<(Shape shape,int turn,bool lite),Mesh>();
         readonly Dictionary<Part,RenderTexture> thumbnails=new Dictionary<Part,RenderTexture>();
         Camera thumbnailCamera;
         readonly Dictionary<int,RenderTexture> modelThumbnails=new Dictionary<int,RenderTexture>();
@@ -278,19 +278,7 @@ namespace Brickora
             m.enableInstancing=true;
             m.SetFloat("_Metallic",0); m.SetFloat("_Glossiness",smooth); return m;
         }
-        static Color Colour(Ink ink)
-        {
-            switch(ink){
-                case Ink.Red:return new Color(.83f,.065f,.085f);
-                case Ink.Blue:return new Color(.055f,.32f,.82f);
-                case Ink.Yellow:return new Color(1f,.72f,.055f);
-                case Ink.Green:return new Color(.10f,.59f,.30f);
-                case Ink.White:return new Color(.95f,.95f,.91f);
-                case Ink.Orange:return new Color(1f,.33f,.06f);
-                case Ink.Purple:return new Color(.53f,.22f,.82f);
-                default:return new Color(.075f,.085f,.105f);
-            }
-        }
+        static Color Colour(Ink ink)=>BrickoraFinish.Palette(ink);
         void CreateBoard(Vector3 origin)
         {
             var board=new GameObject("Build surface"); board.transform.position=origin;spatialBoards.Add(board);
@@ -330,8 +318,8 @@ namespace Brickora
             // Large figures use a lighter mesh (fewer stud/tube segments):
             // hundreds of parts are drawn twice (build + reference) plus shadows.
             bool lite=largeModel&&!translucent;
-            var key=new Vector3Int(b.W,b.D,lite?-b.Part.Height:b.Part.Height);
-            if(!brickMeshes.TryGetValue(key,out var mesh)){mesh=BrickGeometry.Create(b.W,b.D,b.Part.Height,lite?BrickGeometry.LiteSegments:BrickGeometry.FullSegments);brickMeshes.Add(key,mesh);}
+            var key=(b.Part.Shape,b.Turn,lite);
+            if(!brickMeshes.TryGetValue(key,out var mesh)){mesh=BrickGeometry.Create(b.Part,b.Turn,lite?BrickGeometry.LiteSegments:BrickGeometry.FullSegments);brickMeshes.Add(key,mesh);}
             var shell=new GameObject("Molded brick");shell.layer=root.layer;shell.transform.SetParent(root.transform,false);
             shell.transform.localPosition=new Vector3(b.W*.5f,0,b.D*.5f);
             shell.AddComponent<MeshFilter>().sharedMesh=mesh;shell.AddComponent<MeshRenderer>().sharedMaterial=mat;
@@ -876,7 +864,7 @@ namespace Brickora
                 GUI.DrawTexture(new Rect(r.x+4,r.y+2,49,49),thumbnails[p],ScaleMode.ScaleToFit,true);
                 GUI.color=previousColor;
                 GUI.Label(new Rect(r.x+49,r.y+12,33,24),"×"+count,header);
-                GUI.Label(new Rect(r.x,r.y+47,r.width,18),$"{p.Width}×{p.Depth}",header);
+                GUI.Label(new Rect(r.x,r.y+47,r.width,18),p.TrayLabel,header);
             }
             GUI.EndScrollView();
             float bw=(w-24)/4;
@@ -1198,7 +1186,7 @@ namespace Brickora
                 var p=part;var b=HomeButton("",()=>Select(p));b.style.width=78;b.style.height=60;b.style.minHeight=60;b.style.flexShrink=0;b.style.marginRight=6;b.style.marginBottom=0;
                 var art=new UnityEngine.UIElements.Image();art.image=thumbnails[p];art.scaleMode=ScaleMode.ScaleToFit;art.style.width=48;art.style.height=40;art.style.position=Position.Absolute;art.style.left=5;art.style.top=2;art.pickingMode=PickingMode.Ignore;b.Add(art);
                 var count=HomeLabel("",12,Color.white,true);HudPosition(count,48,5,24,22);count.style.backgroundColor=new Color(.10f,.22f,.43f);RoundElement(count,10);b.Add(count);
-                var size=HomeLabel($"{p.Width}×{p.Depth}",12,Color.white);HudPosition(size,0,41,78,15);b.Add(size);
+                var size=HomeLabel(p.TrayLabel,p.TrayLabel.Length>6?11:12,Color.white);HudPosition(size,0,41,78,15);b.Add(size);
                 hudTray.Add(b);hudParts[p]=(b,count,art);if(SpatialMode)RegisterSpatialTray(b,p);
             }
             hudTray.scrollOffset=Vector2.zero;

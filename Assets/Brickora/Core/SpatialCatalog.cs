@@ -50,7 +50,7 @@ namespace Brickora.Core
         public bool TryCreate(int id, Ink ink, SpatialPose pose, out SpatialPart part)
         {
             part = null;
-            if (id <= 0 || (uint)ink > (uint)Ink.Black) return false;
+            if (id <= 0 || !PartRange.ValidInk(ink)) return false;
             try
             {
                 var volumes = new List<SpatialBounds>(Bounds.Count);
@@ -115,7 +115,9 @@ namespace Brickora.Core
                         int px = x * UnitsPerStud + UnitsPerStud / 2 - halfX;
                         int pz = z * UnitsPerStud + UnitsPerStud / 2 - halfZ;
                         ports.Add(new SpatialConnector(new SpatialPoint(px, 0, pz), ConnectorFace.NegativeY, ConnectorKind.Socket));
-                        ports.Add(new SpatialConnector(new SpatialPoint(px, height, pz), ConnectorFace.PositiveY, ConnectorKind.Stud));
+                        // Tiles are smooth; slopes keep studs on their back row only.
+                        if (p.StudAt(x, z))
+                            ports.Add(new SpatialConnector(new SpatialPoint(px, height, pz), ConnectorFace.PositiveY, ConnectorKind.Stud));
                     }
                 all.Add(new SpatialPartDefinition(shape.ToString(), bounds, ports));
             }

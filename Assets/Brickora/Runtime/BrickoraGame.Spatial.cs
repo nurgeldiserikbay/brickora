@@ -626,7 +626,7 @@ namespace Brickora
                 int index=spatialPage*slots+i;if(index>=available.Length)break;var p=available[index];var r=new Rect(40+i*cell,y+30,cell-4,68);
                 GUI.Box(r,"",p.Equals(selected)?selectedButton:button);
                 GUI.DrawTexture(new Rect(r.x+4,r.y+3,Mathf.Min(r.width-8,56),42),SpatialThumbnail(p),ScaleMode.ScaleToFit,true);
-                GUI.Label(new Rect(r.x,r.y+44,r.width,20),$"{p.Width}×{p.Depth}  ×{RemainingPart(p)}",smallNote);
+                GUI.Label(new Rect(r.x,r.y+44,r.width,20),$"{p.TrayLabel} ×{RemainingPart(p)}",smallNote);
             }
             float bw=(w-24)/5;
             if(Btn(new Rect(12,y+108,bw-4,42),"Undo",BuildCanUndo))Undo();

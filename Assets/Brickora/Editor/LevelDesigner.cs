@@ -32,6 +32,7 @@ namespace Brickora.Editor
             autoLayer=EditorGUILayout.Toggle("Auto landing height",autoLayer);
             using(new EditorGUI.DisabledScope(autoLayer))layer=EditorGUILayout.IntSlider("Base layer",layer,0,Assembly.MaxHeight-1);
             var p=new Part(shape,ink);
+            if(!p.IsValid)EditorGUILayout.HelpBox("Tiles, slopes, round parts and the extra colours are free-space only. Author them with Tools/LevelForge.",MessageType.Info);
             EditorGUILayout.LabelField(p.ToString()+" | "+bricks.Count+" bricks");
             var candidates=draft.Candidates(p,turn).ToDictionary(b=>(b.X,b.Z));
             bool changed=false;

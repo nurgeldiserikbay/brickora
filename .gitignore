@@ -34,3 +34,4 @@
 
 # Unity regenerates these at the project root
 /*.csproj
+/previews/

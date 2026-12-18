@@ -49,9 +49,14 @@ Check(AssemblySave.TryDecode("1|",p,out var empty)&&empty.Length==0,"empty save 
 Check(Levels.All.Select(l=>l.Name).Distinct().Count()==Levels.All.Length,"unique save keys");
 
 Check(Levels.All.Length==30,"thirty built-in levels");
-Check(Enum.GetValues<Shape>().Length==20,"twenty shapes");
-var footprints=Enum.GetValues<Shape>().Select(shape=>new Part(shape,Ink.Red)).Select(part=>(part.Width,part.Depth,part.Height)).ToArray();
-Check(footprints.Distinct().Count()==20,"unique shape dimensions");
+var classicShapes=Enum.GetValues<Shape>().Where(shape=>shape<=PartRange.LastClassicShape).ToArray();
+Check(classicShapes.Length==20&&(int)PartRange.LastClassicShape==19&&(int)PartRange.LastClassicInk==7,"twenty classic shapes, eight classic inks");
+Check(Enum.GetValues<Shape>().Last()==PartRange.LastShape&&Enum.GetValues<Ink>().Last()==PartRange.LastInk,"part range covers every enum value");
+var footprints=classicShapes.Select(shape=>new Part(shape,Ink.Red)).Select(part=>(part.Width,part.Depth,part.Height)).ToArray();
+Check(footprints.Distinct().Count()==20,"unique classic shape dimensions");
+Check(classicShapes.All(shape=>new Part(shape,Ink.Red).Style==PartStyle.Brick),"classic shapes are studded bricks and plates");
+Check(Enum.GetValues<Shape>().All(shape=>new Part(shape,Ink.Pink).IsSpatial)&&!new Part(Shape.TileTwo,Ink.Red).IsValid&&!new Part(Shape.One,Ink.Tan).IsValid,"free-space parts stay off the V1 board");
+Check(!LevelFile.TryDecode("BRICKORA-LEVEL-1\nTest\n1|20,0,0,0,0,0",out _,out _)&&!LevelFile.TryDecode("BRICKORA-LEVEL-1\nTest\n1|0,8,0,0,0,0",out _,out _),"V1 level rejects free-space shapes and inks");
 foreach(var puzzle in Levels.All) {
     Check(LevelFile.TryCreate(puzzle.Name,puzzle.Target,out var validated,out _),"valid authoring sequence "+puzzle.Name);
     Check(LevelFile.TryDecode(LevelFile.Encode(validated),out var parsed,out _)&&parsed.Name==puzzle.Name&&parsed.Target.SequenceEqual(puzzle.Target),"level file round trip "+puzzle.Name);
@@ -97,6 +102,7 @@ var rotatedGame=new Assembly(rotatedPuzzle);
 foreach(var b in rotatedTarget.Take(5))Check(rotatedGame.Place(new Brick(b.Part,b.X-rx,b.Y,b.Z-rz,b.Turn)),"rotated partial fixture");
 Check(AssemblyHint.TryNext(rotatedGame,out var rotatedHint)&&rotatedGame.Place(rotatedHint)&&rotatedGame.Complete,"hint completes rotated model");
 
+BrickMeshChecks.Run();
 LevelAssetChecks.Run();
 
 CatalogProgressChecks.Run();
@@ -247,7 +253,10 @@ var catalog3=SpatialCatalog.Standard;
 Check(catalog3.Definitions.Count==Enum.GetValues(typeof(Shape)).Length,"catalog covers all original shapes");
 foreach(Shape shape3 in Enum.GetValues(typeof(Shape))){
     var legacy=new Part(shape3,Ink.Red);
-    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==2*legacy.Width*legacy.Depth,"standard shape ports");
+    int studs3=Enumerable.Range(0,legacy.Width).Sum(x=>Enumerable.Range(0,legacy.Depth).Count(z=>legacy.StudAt(x,z)));
+    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==legacy.Width*legacy.Depth+studs3
+        &&definition3.Connectors.Count(c=>c.Kind==ConnectorKind.Socket)==legacy.Width*legacy.Depth,"standard shape ports");
+    Check(legacy.Style switch{PartStyle.Tile=>studs3==0,PartStyle.Slope=>studs3==legacy.Width,_=>studs3==legacy.Width*legacy.Depth},"part style studs: "+shape3);
     var volume3=definition3.Bounds[0];
     Check(volume3.Max.X-volume3.Min.X==legacy.Width*SpatialCatalog.UnitsPerStud&&volume3.Max.Y==legacy.Height*SpatialCatalog.UnitsPerLayer&&volume3.Max.Z-volume3.Min.Z==legacy.Depth*SpatialCatalog.UnitsPerStud,"standard shape nominal dimensions");
     for(int ori3=0;ori3<24;ori3++){

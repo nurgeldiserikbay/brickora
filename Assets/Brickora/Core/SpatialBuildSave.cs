@@ -67,7 +67,7 @@ namespace Brickora.Core
                     !long.TryParse(fields[4], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long y) ||
                     !long.TryParse(fields[5], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long z) ||
                     !int.TryParse(fields[6], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int orientation) ||
-                    id <= 0 || (uint)color > (uint)Ink.Black || (uint)orientation >= SpatialOrientation.All.Count)
+                    id <= 0 || !PartRange.ValidInk((Ink)color) || (uint)orientation >= SpatialOrientation.All.Count)
                     return false;
                 string key;
                 try { key = Utf8.GetString(Convert.FromBase64String(fields[1])); }
