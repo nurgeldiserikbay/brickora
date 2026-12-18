@@ -20,7 +20,12 @@ namespace Brickora
         VisualElement spatialCapture;
         int spatialPointer=-1, spatialOrientation, spatialPage;
         Vector2 spatialStart;
-        bool spatialMoved, spatialFromTray;
+        bool spatialMoved, spatialFromTray, spatialOrbitMode;
+        GameObject spatialMovingView;
+        UnityEngine.UIElements.Button hudTilt;
+        RenderTexture spatialOrientationThumbnail;
+        Part spatialThumbnailPart;
+        int spatialThumbnailOrientation=-1;
         Part spatialHeld;
         bool SpatialMode=>spatialPuzzle!=null;
         int BuildCount=>SpatialMode?spatialBuild.Parts.Count:game.Bricks.Count;
@@ -79,7 +84,7 @@ namespace Brickora
             modelCenterHeight=SpatialBoundsOf(spatialPuzzle.Target).center.y;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
-            selected=trayParts[0];turn=0;spatialOrientation=0;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
+            selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
             bool restored=true;
             if(PlayerPrefs.HasKey(SpatialSaveKey))restored=SpatialBuildSave.TryLoad(PlayerPrefs.GetString(SpatialSaveKey),spatialBuild);
@@ -132,22 +137,54 @@ namespace Brickora
             if(RemainingPart(p)<=0)return;
             ClearPreview();removeMode=false;removeIndex=-1;RestoreSpatialMaterials();
             if(!p.Equals(selected))spatialOrientation=0;
-            selected=p;message="Drag the selected brick into the scene.";Play(false);
+            selected=p;spatialOrbitMode=false;message="Drag the selected brick into the scene.";Play(false);
         }
-        void RotateSpatial()
+        void RotateSpatial(bool tilt=false)
         {
-            if(!CanRotatePart)return;
-            ClearPreview();spatialOrientation=(spatialOrientation+1)%SpatialOrientation.All.Count;
-            message=$"Orientation {spatialOrientation+1}/24. Drag to connect.";Cue(FeedbackEnvelope.Cue.Rotate);
+            if(!CanRotatePart||spatialPointer>=0)return;
+            ClearPreview();spatialOrbitMode=false;
+            spatialOrientation=SpatialDragProjection.QuarterTurn(spatialOrientation,tilt);
+            message=tilt?"Tilted 90°. Drag to connect.":"Turned 90°. Drag to connect.";Cue(FeedbackEnvelope.Cue.Rotate);
+        }
+        UnityEngine.Texture SpatialThumbnail(Part p)
+        {
+            if(!p.Equals(selected)||spatialOrientation==0)return Thumbnail(p);
+            if(spatialOrientationThumbnail!=null&&spatialThumbnailPart.Equals(p)&&spatialThumbnailOrientation==spatialOrientation)return spatialOrientationThumbnail;
+            if(!spatialPuzzle.Catalog.TryCreate(p.Shape.ToString(),1,p.Ink,new SpatialPose(default,spatialOrientation),out var piece))return Thumbnail(p);
+            var stage=new GameObject("Oriented tray preview");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
+            try
+            {
+                MakeSpatialBrick(piece,stage.transform);
+                if(spatialOrientationThumbnail==null){spatialOrientationThumbnail=new RenderTexture(128,128,16,RenderTextureFormat.ARGB32){antiAliasing=2,name="Selected brick orientation"};spatialOrientationThumbnail.Create();}
+                var bounds=SpatialBoundsOf(new[]{piece});var center=stage.transform.TransformPoint(bounds.center);
+                thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-9);
+                thumbnailCamera.transform.LookAt(center);thumbnailCamera.orthographicSize=Mathf.Max(1f,bounds.size.magnitude*.68f);
+                thumbnailCamera.targetTexture=spatialOrientationThumbnail;thumbnailCamera.Render();
+                spatialThumbnailPart=p;spatialThumbnailOrientation=spatialOrientation;
+                return spatialOrientationThumbnail;
+            }
+            finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);}
+        }
+        void ToggleSpatialOrbit()
+        {
+            CancelAllPointers();ClearPreview();removeMode=false;removeIndex=-1;RestoreSpatialMaterials();
+            spatialOrbitMode=!spatialOrbitMode;
+            message=spatialOrbitMode?"Drag anywhere to rotate the model.":"Drag a brick to build or move it.";
+        }
+        void ConfirmSpatialAction()
+        {
+            if(removeIndex>=0)RemoveSpatial();
+            else if(HasPreview)PlaceSpatial();
+            else if(!removeMode)ToggleSpatialOrbit();
         }
         Vector2 SpatialScreen(Vector2 p)=>new Vector2(uiOrigin.x+p.x*uiScale,Screen.height-uiOrigin.y-p.y*uiScale);
         Vector2 SpatialPanelPoint(Vector3 p)=>buildRect.position+hudScene.WorldToLocal(new Vector2(p.x,p.y));
-        int PickSpatial(Vector2 p,out Vector3 pivot)
+        int PickSpatial(Vector2 p,out Vector3 pivot,int excludeId=0)
         {
             var ray=buildCamera.ScreenPointToRay(SpatialScreen(p));float nearest=float.PositiveInfinity;int result=-1;pivot=SpatialCenter(false);
             for(int i=0;i<spatialBuild.Parts.Count;i++)
             {
-                var part=spatialBuild.Parts[i];
+                var part=spatialBuild.Parts[i];if(part.Id==excludeId)continue;
                 foreach(var b in part.Bounds)
                 {
                     var a=buildRoot.TransformPoint(PointVector(b.Min));var c=buildRoot.TransformPoint(PointVector(b.Max));
@@ -168,14 +205,14 @@ namespace Brickora
         }
         bool BeginSpatialScene(int pointer,Vector2 point)
         {
-            if(completed||pinching||spatialPointer>=0||removeMode)return false;
+            if(completed||pinching||spatialPointer>=0||removeMode||spatialOrbitMode)return false;
             int index=PickSpatial(point,out var pivot);
             if(index<0)return false;
             ClearPreview();
             var p=spatialBuild.Parts[index];
             if(!spatialDrag.BeginMove(pointer,p.Id))return false;
             if(!SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(point),pivot,true,out spatialProjection)){spatialDrag.Cancel();return false;}
-            spatialPointer=pointer;spatialStart=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;
+            spatialPointer=pointer;spatialStart=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;spatialMovingView=placed[index];
             return true;
         }
         void DisplaySpatialGhost(SpatialPart p,bool valid=true)
@@ -202,7 +239,8 @@ namespace Brickora
             if(pointer!=spatialPointer||pinching||!spatialDrag.Active)return;
             if(Vector2.Distance(point,spatialStart)>6)spatialMoved=true;
             if(!spatialMoved)return;
-            if(!SpatialDropArea(point)){spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
+            if(!SpatialDropArea(point)){spatialDrag.ClearPreview(pointer);DestroySpatialGhost();if(spatialMovingView!=null)spatialMovingView.SetActive(true);return;}
+            if(spatialMovingView!=null)spatialMovingView.SetActive(false);
             int orientation=spatialOrientation;
             if(spatialDrag.IsMoving)orientation=spatialBuild.Parts.First(p=>p.Id==spatialDrag.MovingId).Pose.OrientationIndex;
             if(spatialFromTray&&spatialProjection==null)
@@ -212,7 +250,11 @@ namespace Brickora
             }
             if(spatialProjection==null||!spatialProjection.TryPose(SpatialScreen(point),orientation,out var desired))
             {spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
-            if(spatialDrag.Update(pointer,desired,155))
+            bool valid=spatialDrag.Update(pointer,desired,155);
+            if(!valid&&PickSpatial(point,out var anchor,spatialDrag.MovingId)>=0&&
+                spatialProjection.TryPoseAtDepth(SpatialScreen(point),orientation,anchor,out var alternate))
+                valid=spatialDrag.Update(pointer,alternate,155);
+            if(valid)
             {
                 DisplaySpatialGhost(spatialDrag.Preview);message="Release to connect.";
             }
@@ -241,6 +283,7 @@ namespace Brickora
             int pointer=spatialPointer;var capture=spatialCapture;spatialPointer=-1;spatialCapture=null;spatialProjection=null;spatialMoved=false;
             bool active=spatialDrag!=null&&spatialDrag.Active;
             spatialDrag?.Cancel();
+            if(spatialMovingView!=null)spatialMovingView.SetActive(true);spatialMovingView=null;
             if(active||pointer>=0)DestroySpatialGhost();
             if(capture!=null&&pointer>=0&&PointerCaptureHelper.HasPointerCapture(capture,pointer))PointerCaptureHelper.ReleasePointer(capture,pointer);
         }
@@ -254,7 +297,7 @@ namespace Brickora
         }
         void TapSpatial(Vector2 p)
         {
-            if(completed||!SpatialDropArea(p))return;
+            if(completed||spatialOrbitMode||!SpatialDropArea(p))return;
             if(removeMode){SelectSpatialRemoval(p);return;}
             if(RemainingPart(selected)<=0)return;
             ClearPreview();PickSpatial(p,out var pivot);
@@ -285,7 +328,7 @@ namespace Brickora
         {
             if(removeIndex>=0&&spatialBuild.Remove(spatialBuild.Parts[removeIndex].Id))
             {CancelEffects();completed=false;Rebuild();Persist();Cue(FeedbackEnvelope.Cue.Remove);message="Brick returned to tray.";return;}
-            ClearPreview();removeMode=!removeMode;removeIndex=-1;RestoreSpatialMaterials();message=removeMode?"Tap an exposed brick.":"Drag a brick into the scene.";
+            ClearPreview();spatialOrbitMode=false;removeMode=!removeMode;removeIndex=-1;RestoreSpatialMaterials();message=removeMode?"Tap an exposed brick.":"Drag a brick into the scene.";
         }
         void RegisterSpatialTray(UnityEngine.UIElements.Button button,Part part)
         {
@@ -350,16 +393,17 @@ namespace Brickora
             {
                 int index=spatialPage*slots+i;if(index>=available.Length)break;var p=available[index];var r=new Rect(40+i*cell,y+30,cell-4,68);
                 GUI.Box(r,"",p.Equals(selected)?selectedButton:button);
-                GUI.DrawTexture(new Rect(r.x+4,r.y+3,Mathf.Min(r.width-8,56),42),Thumbnail(p),ScaleMode.ScaleToFit,true);
+                GUI.DrawTexture(new Rect(r.x+4,r.y+3,Mathf.Min(r.width-8,56),42),SpatialThumbnail(p),ScaleMode.ScaleToFit,true);
                 GUI.Label(new Rect(r.x,r.y+44,r.width,20),$"{p.Width}×{p.Depth}  ×{RemainingPart(p)}",smallNote);
             }
-            float bw=(w-24)/4;
+            float bw=(w-24)/5;
             if(Btn(new Rect(12,y+108,bw-4,42),"Undo",BuildCanUndo))Undo();
             if(Btn(new Rect(12+bw,y+108,bw-4,42),"Redo",BuildCanRedo))Redo();
-            if(Btn(new Rect(12+bw*2,y+108,bw-4,42),"Rotate",CanRotatePart))Rotate();
-            if(Btn(new Rect(12+bw*3,y+108,bw-4,42),removeMode?"Cancel":"Remove",BuildCount>0))RemoveSpatial();
+            if(Btn(new Rect(12+bw*2,y+108,bw-4,42),"Turn",CanRotatePart))RotateSpatial();
+            if(Btn(new Rect(12+bw*3,y+108,bw-4,42),"Tilt",CanRotatePart))RotateSpatial(true);
+            if(Btn(new Rect(12+bw*4,y+108,bw-4,42),removeMode?"Cancel":"Remove",BuildCount>0))RemoveSpatial();
             if(Btn(new Rect(12,y+158,100,44),restartConfirm?"Confirm":"Restart",BuildCount>0||HasPreview))CancelOrRestart();
-            if(Btn(new Rect(116,y+158,w-128,44),removeIndex>=0?"Confirm removal":HasPreview?"Connect brick":"Drag to build",removeIndex>=0||HasPreview,primary)){if(removeIndex>=0)RemoveSpatial();else PlaceSpatial();}
+            if(Btn(new Rect(116,y+158,w-128,44),removeIndex>=0?"Confirm removal":HasPreview?"Connect brick":spatialOrbitMode?"Move bricks":"Orbit view",removeIndex>=0||HasPreview||!removeMode,primary))ConfirmSpatialAction();
         }
     }
 }
