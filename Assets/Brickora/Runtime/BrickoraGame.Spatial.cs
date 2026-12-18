@@ -16,6 +16,7 @@ namespace Brickora
         SpatialDragProjection spatialProjection;
         SpatialPart spatialPending;
         SpatialPart spatialGhostPart;
+        bool spatialGhostValid;
         VisualElement spatialCapture;
         int spatialPointer=-1, spatialOrientation, spatialPage;
         Vector2 spatialStart;
@@ -177,11 +178,19 @@ namespace Brickora
             spatialPointer=pointer;spatialStart=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;
             return true;
         }
-        void DisplaySpatialGhost(SpatialPart p)
+        void DisplaySpatialGhost(SpatialPart p,bool valid=true)
         {
             if(p==null){DestroySpatialGhost();return;}
-            if(spatialGhostPart!=null&&spatialGhostPart.Pose.Equals(p.Pose)&&spatialGhostPart.Definition==p.Definition&&spatialGhostPart.Ink==p.Ink)return;
-            DestroySpatialGhost();ghost=MakeSpatialBrick(p,buildRoot,true);spatialGhostPart=p;
+            if(ghost==null||spatialGhostPart==null||spatialGhostPart.Definition!=p.Definition||spatialGhostPart.Ink!=p.Ink)
+            {
+                DestroySpatialGhost();ghost=MakeSpatialBrick(p,buildRoot,true);
+                spatialGhostValid=true;
+            }
+            ghost.transform.localPosition=SpatialDragProjection.LocalPosition(p.Pose);
+            ghost.transform.localRotation=SpatialDragProjection.LocalRotation(p.Pose);
+            if(spatialGhostValid!=valid)foreach(var renderer in ghost.GetComponentsInChildren<Renderer>())
+                renderer.sharedMaterial=valid?ghostMaterial:removalMaterial;
+            spatialGhostValid=valid;spatialGhostPart=p;
         }
         void DestroySpatialGhost()
         {
@@ -207,7 +216,15 @@ namespace Brickora
             {
                 DisplaySpatialGhost(spatialDrag.Preview);message="Release to connect.";
             }
-            else {DestroySpatialGhost();message="Move closer to an open connection.";}
+            else
+            {
+                // Red free-space preview never enters the core transaction.
+                int id=spatialDrag.IsMoving?spatialDrag.MovingId:spatialBuild.NextId;
+                if(id>0&&spatialPuzzle.Catalog.TryCreate(spatialHeld.Shape.ToString(),id,spatialHeld.Ink,desired,out var floating))
+                    DisplaySpatialGhost(floating,false);
+                else DestroySpatialGhost();
+                message="Move closer to an open connection.";
+            }
         }
         void EndSpatialPointer(int pointer,Vector2 point)
         {
