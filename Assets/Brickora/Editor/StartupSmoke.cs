@@ -99,6 +99,7 @@ namespace Brickora.Editor
                     firstFrame=Time.frameCount;started=EditorApplication.timeSinceStartup;
                     return;
                 }
+                games[0].ValidateSpatialHudSmoke();
                 SessionState.SetBool(Prefix+"passed",true);
                 firstFrame=-1;
                 EditorApplication.ExitPlaymode();
