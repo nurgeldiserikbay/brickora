@@ -429,7 +429,7 @@ namespace Brickora
             int index=Array.IndexOf(referenceLayers,referenceLayer);
             SetReferenceLayer(referenceLayers[Mathf.Clamp(index+delta,0,referenceLayers.Length-1)]);
         }
-        void ResetView(){yaw=42;pitch=36;zoom=4.0f;showcaseYaw=0;goalOrbit=false;if(SpatialMode&&!collectionPreview)FitSpatialView(viewingGoal||BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);}
+        void ResetView(){yaw=42;pitch=36;zoom=4.0f;showcaseYaw=0;goalOrbit=false;if(SpatialMode&&!collectionPreview){FitSpatialView(viewingGoal||BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);spatialCameraInitialized=false;}}
         void Persist()
         {
             restartConfirm=false;
@@ -622,7 +622,7 @@ namespace Brickora
             c.orthographicSize=zoom*Mathf.Max(1,1.05f/(r.width/Mathf.Max(r.height,1)));
             var center=origin+new Vector3(3,modelCenterHeight,3);
             if(collectionPreview&&spatialCollectionModel!=null&&c==referenceCamera)center=origin+SpatialBoundsOf(spatialCollectionModel.Target).center;
-            else if(SpatialMode&&!collectionPreview)center=origin+SpatialCenter(c==referenceCamera);
+            else if(SpatialMode&&!collectionPreview)center=origin+(c==referenceCamera?SpatialCenter(true):SpatialBuildCameraCenter());
             else if((viewingGoal&&c==referenceCamera)||(showcase&&((collectionPreview&&c==referenceCamera)||(!collectionPreview&&c==buildCamera)))){
                 IEnumerable<Brick> model=viewingGoal?game.Puzzle.Target:collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks;float x0=model.Min(b=>b.X),x1=model.Max(b=>b.X+b.W),z0=model.Min(b=>b.Z),z1=model.Max(b=>b.Z+b.D);
                 center=origin+new Vector3((x0+x1)*.5f,model.Max(b=>b.Top)*LayerHeight*.5f,(z0+z1)*.5f);
