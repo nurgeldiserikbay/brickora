@@ -10,6 +10,12 @@ namespace Brickora
     public sealed partial class BrickoraGame
     {
         readonly List<GameObject> spatialBoards = new List<GameObject>();
+        readonly SpatialSceneViewCache spatialViews=new SpatialSceneViewCache();
+        readonly Dictionary<Part,int> spatialRemaining=new Dictionary<Part,int>();
+        IReadOnlyList<SpatialPart> spatialCachedSnapshot;
+        Bounds spatialTargetBounds, spatialBuildBounds;
+        bool spatialCachedComplete, spatialCameraInitialized;
+        Vector3 spatialCameraCenter;
         SpatialPuzzle spatialPuzzle, spatialCollectionModel;
         SpatialBuild spatialBuild;
         SpatialDragSession spatialDrag;
@@ -30,11 +36,31 @@ namespace Brickora
         bool SpatialMode=>spatialPuzzle!=null;
         int BuildCount=>SpatialMode?spatialBuild.Parts.Count:game.Bricks.Count;
         int TargetCount=>SpatialMode?spatialPuzzle.Target.Count:game.Puzzle.Target.Count;
-        bool BuildComplete=>SpatialMode?spatialPuzzle.IsComplete(spatialBuild):game.Complete;
+        bool BuildComplete
+        {
+            get{if(!SpatialMode)return game.Complete;RefreshSpatialSnapshot();return spatialCachedComplete;}
+        }
         bool BuildCanUndo=>SpatialMode?spatialBuild.CanUndo:game.CanUndo;
         bool BuildCanRedo=>SpatialMode?spatialBuild.CanRedo:game.CanRedo;
         bool HasPreview=>SpatialMode?spatialPending!=null:preview.HasValue;
-        int RemainingPart(Part p)=>SpatialMode?spatialBuild.Remaining(p.Shape.ToString(),p.Ink):game.Remaining(p);
+        int RemainingPart(Part p)
+        {
+            if(!SpatialMode)return game.Remaining(p);
+            RefreshSpatialSnapshot();return spatialRemaining.TryGetValue(p,out int count)?count:0;
+        }
+        // Parts is an immutable snapshot: recompute bounds/stock/completion
+        // once per accepted edit, never once per frame or tray item.
+        void RefreshSpatialSnapshot()
+        {
+            var snapshot=spatialBuild.Parts;
+            if(ReferenceEquals(spatialCachedSnapshot,snapshot))return;
+            spatialRemaining.Clear();
+            foreach(var stock in spatialPuzzle.Supply)spatialRemaining.Add(new Part((Shape)Enum.Parse(typeof(Shape),stock.Key),stock.Ink),stock.Count);
+            foreach(var part in snapshot){var p=VisualPart(part);spatialRemaining[p]--;}
+            spatialBuildBounds=SpatialBoundsOf(snapshot);
+            spatialCachedComplete=spatialPuzzle.IsComplete(spatialBuild);
+            spatialCachedSnapshot=snapshot;
+        }
         bool CanRotatePart=>(SpatialMode||selected.Width!=selected.Depth)&&RemainingPart(selected)>0;
         string SpatialSaveKey=>"Brickora.Save.v2."+levels[level].Name;
         static Part VisualPart(SpatialPart p)=>new Part((Shape)Enum.Parse(typeof(Shape),p.Definition.Key),p.Ink);
@@ -62,7 +88,7 @@ namespace Brickora
         {
             CancelSpatialPointer();
             foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
-            placed.Clear();displayedBricks.Clear();
+            placed.Clear();displayedBricks.Clear();spatialViews.Forget();spatialRemaining.Clear();spatialCachedSnapshot=null;spatialCameraInitialized=false;
             ClearPreview();
             spatialPuzzle=null;spatialBuild=null;spatialDrag=null;
             SpatialPuzzle.TryFromLegacy(game.Puzzle,out spatialPuzzle);
@@ -81,7 +107,7 @@ namespace Brickora
             }
             referenceLayers=referenceViews.Select(x=>x.brick.Y).Distinct().OrderBy(y=>y).ToArray();
             maxReferenceLayer=referenceLayers.Last();referenceLayer=maxReferenceLayer;
-            modelCenterHeight=SpatialBoundsOf(spatialPuzzle.Target).center.y;
+            spatialTargetBounds=SpatialBoundsOf(spatialPuzzle.Target);modelCenterHeight=spatialTargetBounds.center.y;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
@@ -116,15 +142,28 @@ namespace Brickora
         }
         Vector3 SpatialCenter(bool reference)
         {
-            if(reference||BuildCount==0)return SpatialBoundsOf(spatialPuzzle.Target).center;
-            return SpatialBoundsOf(spatialBuild.Parts).center;
+            if(reference||BuildCount==0)return spatialTargetBounds.center;
+            RefreshSpatialSnapshot();return spatialBuildBounds.center;
+        }
+        Vector3 SpatialBuildCameraCenter()
+        {
+            var target=SpatialCenter(false);
+            if(!spatialCameraInitialized){spatialCameraCenter=target;spatialCameraInitialized=true;}
+            // Freeze the view through pickup/release. Recenter gradually only
+            // between gestures; reduced-motion mode remains immediate.
+            if(spatialPointer<0&&!dragging&&!pinching)
+            {
+                spatialCameraCenter=reducedMotion?target:Vector3.Lerp(spatialCameraCenter,target,1f-Mathf.Exp(-12f*Time.unscaledDeltaTime));
+                if((spatialCameraCenter-target).sqrMagnitude<.0001f)spatialCameraCenter=target;
+            }
+            return spatialCameraCenter;
         }
         void RebuildSpatial()
         {
-            CancelSpatialPointer();
-            foreach(var obj in placed){obj.SetActive(false);Destroy(obj);}
-            placed.Clear();displayedBricks.Clear();
-            foreach(var part in spatialBuild.Parts)placed.Add(MakeSpatialBrick(part,buildRoot));
+            CancelSpatialPointer();RefreshSpatialSnapshot();
+            displayedBricks.Clear();
+            spatialViews.Sync(spatialBuild.Parts,part=>MakeSpatialBrick(part,buildRoot),ink=>materials[ink],
+                view=>Destroy(view),placed);
             removeIndex=-1;removeMode=false;ClearPreview();candidates=Array.Empty<Brick>();visibleMarkers.Clear();
             if(RemainingPart(selected)==0)
             {
@@ -314,14 +353,15 @@ namespace Brickora
         }
         void RestoreSpatialMaterials()
         {
-            for(int i=0;i<placed.Count;i++)foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=materials[spatialBuild.Parts[i].Ink];
+            spatialViews.RestoreMaterials(ink=>materials[ink]);
         }
         void SelectSpatialRemoval(Vector2 p)
         {
             RestoreSpatialMaterials();removeIndex=-1;
             int i=PickSpatial(p,out _);
             if(i<0||!spatialBuild.CanRemove(spatialBuild.Parts[i].Id)){message="Choose an exposed brick to remove.";return;}
-            removeIndex=i;foreach(var renderer in placed[i].GetComponentsInChildren<Renderer>())renderer.sharedMaterial=removalMaterial;
+            removeIndex=i;
+            spatialViews.SetMaterial(spatialBuild.Parts[i].Id,removalMaterial);
             message="Confirm removal to return this brick.";
         }
         void RemoveSpatial()
