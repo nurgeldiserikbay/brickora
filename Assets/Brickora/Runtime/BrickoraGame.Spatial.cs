@@ -148,7 +148,7 @@ namespace Brickora
             referenceLayers=referenceViews.Select(x=>x.brick.Y).Distinct().OrderBy(y=>y).ToArray();
             maxReferenceLayer=referenceLayers.Last();referenceLayer=maxReferenceLayer;
             spatialTargetBounds=SpatialModelBounds(spatialPuzzle);modelCenterHeight=spatialTargetBounds.center.y;spatialModelExtent=spatialTargetBounds.size.magnitude;
-            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
+            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;CloseStageCelebration();
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
@@ -264,7 +264,7 @@ namespace Brickora
             var part=VisualPart(hint);
             if(!part.Equals(selected)){selected=part;spatialOrientation=0;trayReveal=true;}
             spatialPending=hint;DisplaySpatialGhost(hint);
-            message="Hint: the green brick fits here. Tap Connect brick.";Play(false);
+            message="Hint: the green brick fits here. Tap BUILD!";Play(false);
         }
         Vector3 SpatialCenter(bool reference)
         {
@@ -458,7 +458,7 @@ namespace Brickora
             tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);PlayerPrefs.Save();
             Play(true,part);
             message=completed?"Beautiful work! Model complete.":spatialStageAdvanced?$"Step complete! Next: {spatialPuzzle.Stages[CurrentStage].Name}.":BuildCount==TargetCount?"Compare your model. Move or remove a brick.":"Drag the next brick into place.";
-            if(spatialStageAdvanced&&!completed){Cue(FeedbackEnvelope.Cue.Complete);spatialStageAdvanced=false;}
+            if(spatialStageAdvanced&&!completed){Cue(FeedbackEnvelope.Cue.Complete);spatialStageAdvanced=false;ShowStageCelebration(CurrentStage);}
             if(completed){celebrationStart=Time.unscaledTime;StartCoroutine(CompletionSound());}
         }
         void TapSpatial(Vector2 p)
@@ -635,7 +635,7 @@ namespace Brickora
             if(Btn(new Rect(12+bw*3,y+108,bw-4,42),"Tilt",CanRotatePart))RotateSpatial(true);
             if(Btn(new Rect(12+bw*4,y+108,bw-4,42),removeMode?"Cancel":"Remove",BuildCount>0))RemoveSpatial();
             if(Btn(new Rect(12,y+158,100,44),restartConfirm?"Confirm":"Restart",BuildCount>0||HasPreview))CancelOrRestart();
-            if(Btn(new Rect(116,y+158,w-128,44),removeIndex>=0?"Confirm removal":HasPreview?"Connect brick":spatialOrbitMode?"Move bricks":"Orbit view",removeIndex>=0||HasPreview||!removeMode,primary))ConfirmSpatialAction();
+            if(Btn(new Rect(116,y+158,w-128,44),removeIndex>=0?"Confirm removal":HasPreview?"BUILD!":spatialOrbitMode?"Move bricks":"Orbit view",removeIndex>=0||HasPreview||!removeMode,primary))ConfirmSpatialAction();
         }
     }
 }
