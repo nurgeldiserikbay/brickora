@@ -433,7 +433,7 @@ namespace Brickora
         void Persist()
         {
             restartConfirm=false;
-            if(SpatialMode){if(SpatialBuildSave.TryEncode(spatialBuild,out var spatialRaw))PlayerPrefs.SetString(SpatialSaveKey,spatialRaw);}
+            if(SpatialMode)SaveSpatialProgress();
             else PlayerPrefs.SetString(SaveKey(level),AssemblySave.Encode(game.Bricks));
             PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
             PlayerPrefs.SetString("Brickora.ActiveLevelName.v1",levels[level].Name);
