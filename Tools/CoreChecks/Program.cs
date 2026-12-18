@@ -351,3 +351,45 @@ Check(unusualBuild.TryPreviewPlace(unusualDefinition.Key,Ink.Purple,unusualPose,
 Check(SpatialBuildSave.TryEncode(unusualBuild,out var unusualSave),"custom key encode");
 var unusualLoaded=new SpatialBuild(unusualCatalog,unusualSupply);
 Check(SpatialBuildSave.TryLoad(unusualSave,unusualLoaded)&&unusualLoaded.Parts[0].Pose.Equals(unusualPose)&&unusualLoaded.Parts[0].Definition.Key==unusualDefinition.Key,"custom Unicode key and orientation roundtrip");
+
+int spatialCompatibleLevels=0;
+foreach(var legacyPuzzle in Levels.All)
+{
+    if(!SpatialPuzzle.TryFromLegacy(legacyPuzzle,out var converted))continue;
+    spatialCompatibleLevels++;
+    var levelBuild=converted.CreateBuild();
+    foreach(var targetPiece in converted.Target)
+        Check(levelBuild.Place(targetPiece),"connected spatial target prefix "+legacyPuzzle.Name);
+    Check(converted.IsComplete(levelBuild),"converted spatial level complete "+legacyPuzzle.Name);
+}
+Check(spatialCompatibleLevels==Levels.All.Length,"all built-in levels can use spatial mode");
+Console.WriteLine("Spatial-compatible built-in levels: "+spatialCompatibleLevels+"/"+Levels.All.Length);
+var disjointLegacy=new Puzzle("Disjoint",new Brick(new Part(Shape.One,Ink.Red),0,0,0),new Brick(new Part(Shape.One,Ink.Blue),1,0,0));
+Check(!SpatialPuzzle.TryFromLegacy(disjointLegacy,out _),"disconnected legacy target stays in V1");
+Check(SpatialPuzzle.TryFromLegacy(Levels.All[0],out var spatialGoal),"spatial goal fixture");
+for(int globalIndex=0;globalIndex<24;globalIndex++)
+{
+    var globalOrientation=SpatialOrientation.All[globalIndex];
+    var rotatedGoal=spatialGoal.CreateBuild();
+    var rotatedPieces=new List<SpatialPart>();
+    foreach(var goalPiece in spatialGoal.Target.Reverse())
+    {
+        var localOrientation=goalPiece.Pose.Orientation;
+        int combinedIndex=Enumerable.Range(0,24).First(i=>{
+            var candidate=SpatialOrientation.All[i];
+            return candidate.X==globalOrientation.Transform(localOrientation.X)&&candidate.Y==globalOrientation.Transform(localOrientation.Y)&&candidate.Z==globalOrientation.Transform(localOrientation.Z);
+        });
+        var rotatedPose=new SpatialPose(globalOrientation.Transform(goalPiece.Pose.Position)+new SpatialPoint(-400,1200,900),combinedIndex);
+        Check(goalPiece.Definition.TryCreate(goalPiece.Id+100,goalPiece.Ink,rotatedPose,out var rotatedPiece),"global transform fixture");
+        rotatedPieces.Add(rotatedPiece);
+    }
+    Check(rotatedGoal.TryRestore(rotatedPieces)&&spatialGoal.IsComplete(rotatedGoal),"spatial completion ignores global rotation, translation, IDs and order");
+}
+var wrongGoal=spatialGoal.CreateBuild();
+foreach(var goalPiece in spatialGoal.Target)
+{
+    var delta=goalPiece.Ink==Ink.Blue?default:new SpatialPoint(100,0,0);
+    Check(goalPiece.Definition.TryCreate(goalPiece.Id,goalPiece.Ink,new SpatialPose(goalPiece.Pose.Position+delta,goalPiece.Pose.OrientationIndex),out var shiftedGoal)&&wrongGoal.Place(shiftedGoal),"wrong but connected shape fixture");
+}
+Check(!spatialGoal.IsComplete(wrongGoal),"same inventory in wrong relative geometry is not complete");
+Check(!spatialGoal.IsComplete(spatialGoal.CreateBuild()),"empty spatial build not complete");
