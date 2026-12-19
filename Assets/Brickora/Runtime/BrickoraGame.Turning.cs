@@ -77,12 +77,15 @@ namespace Brickora
                 desired=new SpatialPose(new SpatialPoint(p.X+ax-bx,p.Y+lowA-lowB,p.Z+az-bz),orientation);
             }
             var visual=VisualPart(part);
+            var before=spatialViews.View(part.Id);
+            var fromPosition=before!=null?before.transform.localPosition:Vector3.zero;var fromRotation=before!=null?before.transform.localRotation:Quaternion.identity;
             if(spatialDrag.BeginMove(TurnPointer,part.Id)&&spatialDrag.Update(TurnPointer,desired,155))
             {
                 var result=spatialDrag.Release(TurnPointer);
                 if(result==SpatialDropResult.Moved)
                 {
                     AfterSpatialEdit(visual);spatialActiveId=part.Id;
+                    if(before!=null)BeginTurnTween(part.Id,fromPosition,fromRotation);
                     if(visual.Equals(selected))spatialOrientation=orientation;
                     Cue(FeedbackEnvelope.Cue.Rotate);
                     if(!completed&&stageCelebration<0)message=done+" Tap again to keep turning.";

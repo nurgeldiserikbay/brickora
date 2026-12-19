@@ -65,6 +65,8 @@ namespace Brickora
         public void SetMaterial(int id,Material material)
         { if(views.TryGetValue(id,out var entry)&&entry.renderer!=null)entry.renderer.sharedMaterial=material; }
 
+        public GameObject View(int id)=>views.TryGetValue(id,out var entry)?entry.view:null;
+
         // Used when the owning scene has independently destroyed every view.
         public void Forget(){views.Clear();live.Clear();removed.Clear();}
     }
