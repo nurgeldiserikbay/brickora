@@ -24,6 +24,7 @@ namespace Brickora
         SpatialPart spatialPending;
         SpatialPart spatialGhostPart;
         bool spatialGhostValid;
+        Ink spatialGhostInk;
         VisualElement spatialCapture;
         int spatialPointer=-1, spatialOrientation, spatialPage;
         Vector2 spatialStart;
@@ -379,12 +380,12 @@ namespace Brickora
             if(ghost==null||spatialGhostPart==null||spatialGhostPart.Definition!=p.Definition||spatialGhostPart.Ink!=p.Ink)
             {
                 DestroySpatialGhost();ghost=MakeSpatialBrick(p,buildRoot,true);
-                spatialGhostValid=true;
+                spatialGhostValid=true;spatialGhostInk=p.Ink;
             }
             ghost.transform.localPosition=SpatialDragProjection.LocalPosition(p.Pose);
             ghost.transform.localRotation=SpatialDragProjection.LocalRotation(p.Pose);
             if(spatialGhostValid!=valid)foreach(var renderer in ghost.GetComponentsInChildren<Renderer>())
-                renderer.sharedMaterial=valid?ghostMaterial:removalMaterial;
+                renderer.sharedMaterial=valid?GhostMaterial(spatialGhostInk):removalMaterial;
             spatialGhostValid=valid;spatialGhostPart=p;
         }
         void DestroySpatialGhost()

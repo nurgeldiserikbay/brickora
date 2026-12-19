@@ -192,6 +192,8 @@ namespace Brickora
         void CreatePlayfulHud()
         {
             buildHud.Clear();
+            // Paints the status-bar strip above the safe area in the header's sky colour.
+            hudSkyBleed=new VisualElement();hudSkyBleed.pickingMode=PickingMode.Ignore;hudSkyBleed.style.backgroundColor=Toy.SkyTop;buildHud.Add(hudSkyBleed);
             hudSky=new UiImage{image=SkyArt(),scaleMode=ScaleMode.StretchToFill};hudSky.pickingMode=PickingMode.Ignore;buildHud.Add(hudSky);
             var cloudA=new UiImage{image=CloudArt(),scaleMode=ScaleMode.ScaleToFit};cloudA.pickingMode=PickingMode.Ignore;HudPosition(cloudA,-20,36,110,52);cloudA.style.opacity=.8f;hudSky.Add(cloudA);
             var cloudB=new UiImage{image=CloudArt(),scaleMode=ScaleMode.ScaleToFit};cloudB.pickingMode=PickingMode.Ignore;cloudB.style.position=Position.Absolute;cloudB.style.right=-16;cloudB.style.top=46;cloudB.style.width=90;cloudB.style.height=40;cloudB.style.opacity=.7f;hudSky.Add(cloudB);
@@ -224,17 +226,23 @@ namespace Brickora
             var light=new Color(1,1,1,.92f);var lightRim=Toy.Hex(0x9fb4d8);
             CandyButton(hudTools,"Reset view",ResetView,light,lightRim,40,40,"Reset view",18,Toy.Ink).style.marginBottom=6;
             CandyButton(hudTools,"Zoom in",()=>zoom=Mathf.Max(2.5f,zoom-ZoomStep),light,lightRim,40,40,"+",18,Toy.Ink).style.marginBottom=6;
-            CandyButton(hudTools,"Zoom out",()=>zoom=Mathf.Min(MaxZoom,zoom+ZoomStep),light,lightRim,40,40,"−",18,Toy.Ink);
+            CandyButton(hudTools,"Zoom out",()=>zoom=Mathf.Min(MaxZoom,zoom+ZoomStep),light,lightRim,40,40,"−",18,Toy.Ink).style.marginBottom=14;
+            hudUndo=CandyButton(hudTools,"Undo",Undo,Color.white,lightRim,40,40,"Undo",18,Toy.Ink);hudUndo.style.marginBottom=6;
+            hudRedo=CandyButton(hudTools,"Redo",Redo,Color.white,lightRim,40,40,"Redo",18,Toy.Ink);
 
             // Right rail of round buttons.
             hudRail=new VisualElement();hudRail.pickingMode=PickingMode.Ignore;hudRail.style.alignItems=Align.Center;buildHud.Add(hudRail);
-            UiButton Rail(string label,Action action,Color fill,Color rim,string icon,Color? ink=null){var b=CandyButton(hudRail,label,action,fill,rim,50,50,icon,18,ink);b.style.marginBottom=8;return b;}
-            hudHint=Rail("Hint",ShowHint,Toy.Yellow,Toy.YellowRim,"Hint",Toy.Navy);
-            hudPeek=Rail("Peek",()=>OpenGoal(false),Toy.Hex(0x2bb3a3),Toy.Hex(0x16786d),"Peek");
-            hudRotate=Rail("Turn",Rotate,Toy.Blue,Toy.BlueRim,"Rotate");
-            hudTilt=Rail("Tilt",()=>RotateSpatial(true),Toy.Purple,Toy.PurpleRim,"Tilt");
-            hudUndo=Rail("Undo",Undo,Color.white,lightRim,"Undo",Toy.Ink);
-            hudRedo=Rail("Redo",Redo,Color.white,lightRim,"Redo",Toy.Ink);
+            // Each rail button carries a caption so Turn and Tilt can't be confused.
+            UiButton Rail(string label,string caption,Action action,Color fill,Color rim,string icon,Color? ink=null){
+                var cell=new VisualElement();cell.style.alignItems=Align.Center;cell.style.marginBottom=8;cell.pickingMode=PickingMode.Ignore;hudRail.Add(cell);
+                var b=CandyButton(cell,label,action,fill,rim,48,48,icon,18,ink);
+                var tag=ToyLabel(caption,10,Color.white);tag.style.marginTop=-4;tag.style.height=16;tag.style.paddingLeft=6;tag.style.paddingRight=6;
+                tag.style.backgroundColor=Toy.Navy;RoundElement(tag,8);tag.pickingMode=PickingMode.Ignore;cell.Add(tag);return b;
+            }
+            hudHint=Rail("Hint","HINT",ShowHint,Toy.Yellow,Toy.YellowRim,"Hint",Toy.Navy);
+            hudPeek=Rail("Peek","MODEL",()=>OpenGoal(false),Toy.Hex(0x2bb3a3),Toy.Hex(0x16786d),"Peek");
+            hudRotate=Rail("Turn","TURN",Rotate,Toy.Blue,Toy.BlueRim,"Rotate");
+            hudTilt=Rail("Tilt","TILT",()=>RotateSpatial(true),Toy.Purple,Toy.PurpleRim,"Tilt");
 
             // Bricko and the speech bubble carry the instructions.
             hudMascot=HudRow();hudMascot.pickingMode=PickingMode.Ignore;hudMascot.style.alignItems=Align.FlexEnd;buildHud.Add(hudMascot);
@@ -248,13 +256,17 @@ namespace Brickora
             hudFooter=new VisualElement();hudFooter.style.backgroundColor=Toy.Box;Border(hudFooter,0,Color.clear);hudFooter.style.borderTopWidth=4;hudFooter.style.borderTopColor=Toy.BoxStud;
             hudFooter.style.borderTopLeftRadius=26;hudFooter.style.borderTopRightRadius=26;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;hudFooter.style.paddingTop=8;buildHud.Add(hudFooter);
             hudBoxStuds=HudRow();hudBoxStuds.pickingMode=PickingMode.Ignore;hudBoxStuds.style.position=Position.Absolute;hudBoxStuds.style.left=30;hudBoxStuds.style.right=30;hudBoxStuds.style.top=-14;hudBoxStuds.style.height=12;hudBoxStuds.style.justifyContent=Justify.SpaceBetween;hudFooter.Add(hudBoxStuds);
+            var footerBleed=new VisualElement();footerBleed.pickingMode=PickingMode.Ignore;footerBleed.style.position=Position.Absolute;footerBleed.style.left=0;footerBleed.style.right=0;footerBleed.style.bottom=-300;footerBleed.style.height=300;footerBleed.style.backgroundColor=Toy.Box;hudFooter.Add(footerBleed);
+            hudFooter.style.paddingBottom=6;
             for(int i=0;i<8;i++){var stud=new VisualElement();stud.style.width=26;stud.style.height=12;stud.style.backgroundColor=Toy.BoxStud;stud.style.borderTopLeftRadius=7;stud.style.borderTopRightRadius=7;stud.pickingMode=PickingMode.Ignore;hudBoxStuds.Add(stud);}
             hudStepRow=HudRow();hudStepRow.style.height=26;hudStepRow.style.flexShrink=0;hudStepRow.style.alignItems=Align.Center;hudFooter.Add(hudStepRow);
             hudStepTag=ToyLabel("",13,Toy.Navy);hudStepTag.style.backgroundColor=Toy.Yellow;hudStepTag.style.height=24;hudStepTag.style.paddingLeft=12;hudStepTag.style.paddingRight=12;RoundElement(hudStepTag,12);hudStepTag.style.flexShrink=1;hudStepRow.Add(hudStepTag);
             var spacer=new VisualElement();spacer.style.flexGrow=1;spacer.pickingMode=PickingMode.Ignore;hudStepRow.Add(spacer);
             hudCount=ToyLabel("",13,Toy.Hex(0xdfe7ff));hudCount.style.flexShrink=0;hudStepRow.Add(hudCount);
             hudTray=new ScrollView(ScrollViewMode.Horizontal);hudTray.style.height=84;hudTray.style.flexShrink=0;hudTray.style.marginTop=4;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;hudTray.contentContainer.style.paddingTop=6;
-            hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;hudFooter.Add(hudTray);
+            ClipScroll(hudTray);hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;hudFooter.Add(hudTray);
+            hudTrayEmpty=ToyLabel("All bricks are in! Compare with the model.",14,Color.white);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;
+            hudTrayEmpty.style.height=84;hudTrayEmpty.style.marginTop=4;hudTrayEmpty.style.flexShrink=0;hudTrayEmpty.style.unityTextAlign=TextAnchor.MiddleCenter;hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
             hudActions=new VisualElement();
             hudConfirmRow=HudRow();hudConfirmRow.style.height=56;hudConfirmRow.style.flexShrink=0;hudConfirmRow.style.alignItems=Align.Center;hudFooter.Add(hudConfirmRow);
             hudTrash=CandyButton(hudConfirmRow,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();},Toy.Orange,Toy.OrangeRim,52,52,"Remove");hudRemove=hudTrash;
@@ -312,11 +324,20 @@ namespace Brickora
 
         // Rectangles (UI units, build screen) for the overlays on the scene.
         const float HudHeaderHeight=76, StepPathHeight=60, RailWidth=58;
+        // Footer heights include room for every row plus a few units of slack:
+        // content that overflowed the old 178 was cut off at the screen's bottom edge.
+        const float GoalFooterHeight=136, ShowcaseFooterHeight=122;
+        float PlayfulFooterHeight=>completed?178:198;
+        VisualElement hudSkyBleed;Label hudTrayEmpty;
+        // Runtime panels have no theme stylesheet, so a ScrollView's viewport
+        // does not clip by itself and its cards draw over neighbouring UI.
+        static void ClipScroll(ScrollView scroll){scroll.style.overflow=Overflow.Hidden;scroll.contentViewport.style.overflow=Overflow.Hidden;}
         float StepPathSpace=>StagedLevel&&!completed?StepPathHeight+8:0;
-        Rect PlayfulToolsRect=>new Rect(buildRect.x+10,buildRect.y+6+StepPathSpace,40,132);
+        Rect PlayfulToolsRect=>new Rect(buildRect.x+10,buildRect.y+6+StepPathSpace,40,230);
 
         void LayoutPlayfulHud(float w,float h,float footerHeight)
         {
+            HudPosition(hudSkyBleed,0,-300,w,302);
             HudPosition(hudSky,0,0,w,HudHeaderHeight+2);
             HudPosition(hudHeader,0,0,w,HudHeaderHeight);
             HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
