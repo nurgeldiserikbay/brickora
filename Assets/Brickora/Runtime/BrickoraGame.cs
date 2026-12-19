@@ -280,6 +280,18 @@ namespace Brickora
             m.SetFloat("_Metallic",0); m.SetFloat("_Glossiness",smooth); return m;
         }
         static Color Colour(Ink ink)=>BrickoraFinish.Palette(ink);
+        // Built-in cylinder mesh without CreatePrimitive: that adds a CapsuleCollider,
+        // whose class engine-code stripping removes from Android builds.
+        Mesh cylinderMesh;
+        Mesh CylinderMesh()=>cylinderMesh!=null?cylinderMesh:(cylinderMesh=Resources.GetBuiltinResource<Mesh>("Cylinder.fbx"));
+        // Placement preview: an opaque, lighter tint of the brick's own colour.
+        // The old shared transparent green showed missing faces on phones.
+        readonly Dictionary<Ink,Material> ghostMaterials=new Dictionary<Ink,Material>();
+        Material GhostMaterial(Ink ink)
+        {
+            if(ghostMaterials.TryGetValue(ink,out var m)&&m!=null)return m;
+            m=MakeMaterial(Color.Lerp(Colour(ink),Color.white,.45f),.3f);m.name="Brickora ghost "+ink;ghostMaterials[ink]=m;return m;
+        }
         void CreateBoard(Vector3 origin)
         {
             var board=new GameObject("Build surface"); board.transform.position=origin;spatialBoards.Add(board);
@@ -292,10 +304,9 @@ namespace Brickora
         {
             var key=new Vector3(0,0,-1);
             if(meshes.TryGetValue(key,out var cached))return cached;
-            var source=GameObject.CreatePrimitive(PrimitiveType.Cylinder);source.SetActive(false);
-            var cylinder=source.GetComponent<MeshFilter>().sharedMesh;var instances=new List<CombineInstance>();
+            var cylinder=CylinderMesh();var instances=new List<CombineInstance>();
             for(int x=0;x<Assembly.Size;x++)for(int z=0;z<Assembly.Size;z++)instances.Add(new CombineInstance{mesh=cylinder,transform=Matrix4x4.TRS(new Vector3(x+.5f,.0075f,z+.5f),Quaternion.identity,new Vector3(.3f,.0225f,.3f))});
-            var mesh=new Mesh{name="Board grid"};mesh.CombineMeshes(instances.ToArray(),true,true);mesh.RecalculateBounds();meshes.Add(key,mesh);Destroy(source);return mesh;
+            var mesh=new Mesh{name="Board grid"};mesh.CombineMeshes(instances.ToArray(),true,true);mesh.RecalculateBounds();meshes.Add(key,mesh);return mesh;
         }
         GameObject Box(Transform parent, Vector3 position,Vector3 size,float radius,Material mat)
         {
@@ -306,16 +317,16 @@ namespace Brickora
         }
         void Stud(Transform parent,Vector3 pos,Material mat,float radius=.30f,float height=.15f)
         {
-            var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder); g.name="Stud";
+            var g=new GameObject("Stud");
             g.layer=parent.gameObject.layer;g.transform.SetParent(parent,false);g.transform.localPosition=pos+Vector3.up*height*.5f;
             g.transform.localScale=new Vector3(radius*2,height*.5f,radius*2);
-            g.GetComponent<Renderer>().sharedMaterial=mat;Destroy(g.GetComponent<Collider>());
+            g.AddComponent<MeshFilter>().sharedMesh=CylinderMesh();g.AddComponent<MeshRenderer>().sharedMaterial=mat;
         }
         GameObject MakeBrick(Brick b,Transform parent,bool translucent=false)
         {
             var root=new GameObject(b.Part.ToString()); root.layer=parent.gameObject.layer; root.transform.SetParent(parent,false);
             root.transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);
-            var mat=translucent?ghostMaterial:materials[b.Part.Ink];
+            var mat=translucent?GhostMaterial(b.Part.Ink):materials[b.Part.Ink];
             // Large figures use a lighter mesh (fewer stud/tube segments):
             // hundreds of parts are drawn twice (build + reference) plus shadows.
             bool lite=largeModel&&!translucent;
@@ -563,15 +574,15 @@ namespace Brickora
             uiScale=Mathf.Max(.1f,Mathf.Min(safeArea.width/(portraitScreen?390f:850f),safeArea.height/(portraitScreen?700f:580f)));
             float w=safeArea.width/uiScale,h=safeArea.height/uiScale;
             float headerHeight=retainedHomeFailed||retainedHudFailed?90:76;
-            float footerHeight=retainedHomeFailed||retainedHudFailed?210:completed?166:178;
+            float footerHeight=retainedHomeFailed||retainedHudFailed?210:PlayfulFooterHeight;
             buildRect=new Rect(0,headerHeight,w,Mathf.Max(100,h-headerHeight-footerHeight));
-            referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-120));
+            referenceRect=new Rect(0,90,w,Mathf.Max(100,h-90-GoalFooterHeight));
             bool sceneVisible=!homeOpen&&!libraryOpen&&!settingsOpen&&!helpOpen;
             if(viewingGoal&&goalOrbit&&sceneVisible&&!reducedMotion){float elapsed=Time.unscaledTime-goalOrbitStart;if(elapsed<2.4f)yaw=Mathf.Repeat(yaw+Time.unscaledDeltaTime*25,360);else goalOrbit=false;}
             if(showcase&&autoOrbit&&!reducedMotion&&sceneVisible)showcaseYaw=(showcaseYaw+Time.unscaledDeltaTime*22)%360;
             referenceCamera.enabled=sceneVisible&&(viewingGoal||collectionPreview);buildCamera.enabled=sceneVisible&&!collectionPreview&&!viewingGoal;
             menuCamera.enabled=true;
-            if(showcase){buildRect=new Rect(0,78,w,Mathf.Max(100,h-78-112));if(collectionPreview)referenceRect=buildRect;}
+            if(showcase){buildRect=new Rect(0,78,w,Mathf.Max(100,h-78-ShowcaseFooterHeight));if(collectionPreview)referenceRect=buildRect;}
             SetCamera(referenceCamera,referenceRect,ReferenceOrigin);SetCamera(buildCamera,buildRect,Vector3.zero);
             UpdateRetainedHome();
             UpdateRetainedHud(w,h);
@@ -993,13 +1004,20 @@ namespace Brickora
             void Arc(float x,float y,float radius,float start,float end,int steps=18){
                 for(int i=0;i<steps;i++){float a=Mathf.Lerp(start,end,i/(float)steps)*Mathf.Deg2Rad,b=Mathf.Lerp(start,end,(i+1)/(float)steps)*Mathf.Deg2Rad;Line(x+radius*Mathf.Cos(a),y+radius*Mathf.Sin(a),x+radius*Mathf.Cos(b),y+radius*Mathf.Sin(b));}
             }
+            void Ellipse(float x,float y,float rx,float ry,float start,float end,int steps=24){
+                for(int i=0;i<steps;i++){float a=Mathf.Lerp(start,end,i/(float)steps)*Mathf.Deg2Rad,b=Mathf.Lerp(start,end,(i+1)/(float)steps)*Mathf.Deg2Rad;Line(x+rx*Mathf.Cos(a),y+ry*Mathf.Sin(a),x+rx*Mathf.Cos(b),y+ry*Mathf.Sin(b));}
+                // Arrowhead at the end, pointing along the direction of travel.
+                float e=end*Mathf.Deg2Rad;var tip=new Vector2(x+rx*Mathf.Cos(e),y+ry*Mathf.Sin(e));var dir=new Vector2(-rx*Mathf.Sin(e),ry*Mathf.Cos(e)).normalized;
+                var back=-dir*8;var side=new Vector2(-dir.y,dir.x)*5;Line(tip.x,tip.y,tip.x+back.x+side.x,tip.y+back.y+side.y);Line(tip.x,tip.y,tip.x+back.x-side.x,tip.y+back.y-side.y);
+            }
             switch(name){
                 case "Home":Line(8,24,24,38);Line(24,38,40,24);Line(12,27,12,10);Line(12,10,20,10);Line(20,10,20,21);Line(20,21,28,21);Line(28,21,28,10);Line(28,10,36,10);Line(36,10,36,27);break;
                 case "Peek":Arc(24,24,9,0,360);Arc(24,24,3,0,360,12);Line(5,24,13,31);Line(13,31,24,34);Line(24,34,35,31);Line(35,31,43,24);Line(43,24,35,17);Line(35,17,24,14);Line(24,14,13,17);Line(13,17,5,24);break;
                 case "Undo":case "Redo":{
                     bool reverse=name=="Redo";float X(float x)=>reverse?48-x:x;
                     Line(X(8),28,X(19),38);Line(X(8),28,X(19),18);Line(X(8),28,X(28),28);Line(X(28),28,X(36),24);Line(X(36),24,X(38),17);Line(X(38),17,X(34),11);break;}
-                case "Rotate":Arc(24,24,14,35,315);Line(36,34,38,23);Line(36,34,25,34);break;
+                // Turn: spin flat around the vertical axis (wide ellipse under a brick).
+                case "Rotate":Ellipse(24,15,18,7,30,330);Line(17,24,31,24);Line(31,24,31,36);Line(31,36,17,36);Line(17,36,17,24);break;
                 case "Remove":Line(12,32,36,32);Line(17,38,31,38);Line(17,38,17,32);Line(31,38,31,32);Line(15,29,18,10);Line(18,10,30,10);Line(30,10,33,29);break;
                 case "Hint":Arc(24,28,10,0,360);Line(20,18,20,12);Line(28,18,28,12);Line(20,12,28,12);Line(22,7,26,7);break;
                 case "Settings":Arc(24,24,10,0,360);Arc(24,24,4,0,360);for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Line(24+10*Mathf.Cos(a),24+10*Mathf.Sin(a),24+16*Mathf.Cos(a),24+16*Mathf.Sin(a));}break;
@@ -1011,7 +1029,8 @@ namespace Brickora
                 case "Pause":Line(18,13,18,35);Line(30,13,30,35);break;
                 case "Check":Line(11,25,20,34);Line(20,34,37,14);break;
                 case "Lock":Line(13,22,35,22);Line(35,22,35,39);Line(35,39,13,39);Line(13,39,13,22);Arc(24,22,7,180,360,12);Line(24,29,24,33);break;
-                case "Tilt":Arc(24,24,14,125,415);Line(32,36,21,38);Line(32,36,30,26);break;
+                // Tilt: tip forward over a horizontal axis (tall ellipse beside a brick).
+                case "Tilt":Ellipse(14,24,7,18,120,420);Line(27,18,40,18);Line(40,18,40,30);Line(40,30,27,30);Line(27,30,27,18);break;
                 case "−":Line(12,24,36,24);break;
                 case "+":Line(12,24,36,24);Line(24,12,24,36);break;
                 default:Line(12,24,36,24);break;
@@ -1133,7 +1152,7 @@ namespace Brickora
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
                 if(buildHud==null)CreateRetainedHud();
                 buildHud.style.display=DisplayStyle.Flex;HudPosition(buildHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
-                float footerHeight=completed?166:178;
+                float footerHeight=PlayfulFooterHeight;
                 LayoutPlayfulHud(w,h,footerHeight);
                 UpdatePlayfulHud();
                 UpdateStageCelebration(w,h);
@@ -1160,10 +1179,13 @@ namespace Brickora
                     item.button.style.borderTopColor=ring;item.button.style.borderLeftColor=ring;item.button.style.borderRightColor=ring;item.button.style.borderBottomColor=chosen?new Color(.79f,.56f,0f):ring;
                     item.button.style.translate=new UnityEngine.UIElements.Translate(0,chosen&&!reducedMotion?-4:0,0);
                 }
+                bool anyLeft=false;foreach(var pair in hudParts)if(RemainingPart(pair.Key)>0){anyLeft=true;break;}
+                hudTrayEmpty.style.display=!completed&&!anyLeft&&hudParts.Count>0?DisplayStyle.Flex:DisplayStyle.None;
+                if(!completed&&!anyLeft&&hudParts.Count>0)hudTray.style.display=DisplayStyle.None;
                 if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
                 hudUndo.SetEnabled(BuildCanUndo);hudRedo.SetEnabled(BuildCanRedo);hudUndo.style.opacity=BuildCanUndo?1f:.45f;hudRedo.style.display=BuildCanRedo?DisplayStyle.Flex:DisplayStyle.None;
                 bool canTurn=CanTurnSomething;hudRotate.SetEnabled(canTurn);hudRotate.style.opacity=canTurn?1f:.45f;
-                hudTilt.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&canTurn);hudTilt.style.opacity=canTurn?1f:.45f;
+                hudTilt.parent.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&canTurn);hudTilt.style.opacity=canTurn?1f:.45f;
                 hudRemove.SetEnabled(BuildCount>0);hudRemove.style.opacity=BuildCount>0?1f:.5f;hudRemove.tooltip=removeMode?"Stop removing":"Remove";
                 hudRemove.style.backgroundColor=removeMode?new Color(.85f,.21f,.27f):new Color(.96f,.49f,.13f);hudRemove.style.borderBottomColor=removeMode?new Color(.62f,.12f,.17f):new Color(.66f,.30f,.04f);
                 hudCancel.SetEnabled(removeMode||HasPreview||BuildCount>0);hudCancel.style.opacity=removeMode||HasPreview||BuildCount>0?1f:.5f;hudCancel.text=removeMode||HasPreview?"Cancel":restartConfirm?"Sure?":"Restart";
@@ -1229,7 +1251,7 @@ namespace Brickora
                 goalHud.style.display=DisplayStyle.Flex;HudPosition(goalHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 HudPosition(goalHeader,0,0,w,90);goalHeaderContent.style.width=Mathf.Min(420,w-32);
                 HudPosition(goalScene,referenceRect.x,referenceRect.y,referenceRect.width,referenceRect.height);
-                HudPosition(goalFooter,0,h-120,w,120);goalFooterContent.style.width=Mathf.Min(430,w-24);
+                HudPosition(goalFooter,0,h-GoalFooterHeight,w,GoalFooterHeight);goalFooterContent.style.width=Mathf.Min(430,w-24);
                 goalSubtitle.text=levelIntro?"LET'S BUILD THIS!":StagedLevel&&!completed?StageCaption().ToUpperInvariant():"THE FINISHED MODEL";
                 goalTitle.text=game.Puzzle.Name;
                 int layerIndex=Array.IndexOf(referenceLayers,referenceLayer);
@@ -1254,7 +1276,7 @@ namespace Brickora
             libraryFill=new VisualElement();libraryFill.style.height=8;libraryFill.style.backgroundColor=Toy.Done;MoldedSurface(libraryFill);RoundElement(libraryFill,3);track.Add(libraryFill);
             retainedLibraryScroll=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Vertical);
             retainedLibraryScroll.style.flexGrow=1;retainedLibraryScroll.style.minHeight=0;retainedLibraryScroll.style.flexBasis=0;retainedLibraryScroll.style.marginTop=10;retainedLibraryScroll.style.marginLeft=12;retainedLibraryScroll.style.marginRight=12;retainedLibraryScroll.style.marginBottom=12;
-            retainedLibraryScroll.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
+            retainedLibraryScroll.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;ClipScroll(retainedLibraryScroll);
             retainedLibraryScroll.verticalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Auto;
             libraryContent.Add(retainedLibraryScroll);
             libraryGrid=new VisualElement();libraryGrid.style.flexDirection=FlexDirection.Row;libraryGrid.style.justifyContent=Justify.Center;libraryGrid.style.flexWrap=UnityEngine.UIElements.Wrap.Wrap;retainedLibraryScroll.Add(libraryGrid);
@@ -1338,7 +1360,7 @@ namespace Brickora
             var titleLabel=HomeLabel(heading,27,Color.white,true);titleLabel.style.flexGrow=1;titleLabel.style.flexBasis=0;titleLabel.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(titleLabel);
             HudButton(top,"Done",close,true,78);
             var scrollView=new UnityEngine.UIElements.ScrollView(UnityEngine.UIElements.ScrollViewMode.Vertical);
-            scrollView.style.flexGrow=1;scrollView.style.minHeight=0;scrollView.style.flexBasis=0;scrollView.style.marginBottom=12;scrollView.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
+            ClipScroll(scrollView);scrollView.style.flexGrow=1;scrollView.style.minHeight=0;scrollView.style.flexBasis=0;scrollView.style.marginBottom=12;scrollView.horizontalScrollerVisibility=UnityEngine.UIElements.ScrollerVisibility.Hidden;
             root.Add(scrollView);content=new VisualElement();content.style.alignSelf=Align.Center;content.style.paddingTop=8;scrollView.Add(content);
             return root;
         }
@@ -1508,7 +1530,7 @@ namespace Brickora
                 showcaseHud.style.display=DisplayStyle.Flex;HudPosition(showcaseHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 HudPosition(showcaseHeader,0,0,w,78);
                 HudPosition(showcaseScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-                HudPosition(showcaseFooter,0,h-112,w,112);showcaseFooterContent.style.width=Mathf.Min(w-24,440);
+                HudPosition(showcaseFooter,0,h-ShowcaseFooterHeight,w,ShowcaseFooterHeight);showcaseFooterContent.style.width=Mathf.Min(w-24,440);
                 showcaseTitle.text=collectionPreview?levels[collectionPreviewIndex].Name:game.Puzzle.Name;
                 showcaseSubtitle.text=collectionPreview?"FROM MY MODELS":"YOU BUILT IT!";
                 showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
@@ -1740,6 +1762,7 @@ namespace Brickora
             controlIcons.Clear();
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
+            foreach(var m in ghostMaterials.Values)if(m!=null)Destroy(m);
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
             if(spatialOrientationThumbnail!=null){spatialOrientationThumbnail.Release();Destroy(spatialOrientationThumbnail);}

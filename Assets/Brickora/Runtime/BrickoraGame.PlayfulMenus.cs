@@ -48,6 +48,8 @@ namespace Brickora
         {
             e.style.backgroundColor=Toy.Box;e.style.backgroundImage=StyleKeyword.None;Border(e,0,Color.clear);e.style.borderTopWidth=4;e.style.borderTopColor=Toy.BoxStud;
             e.style.borderTopLeftRadius=26;e.style.borderTopRightRadius=26;e.style.overflow=Overflow.Visible;
+            // Continue the box below the safe area so the home-indicator strip isn't left blank.
+            var bleed=new VisualElement();bleed.pickingMode=PickingMode.Ignore;bleed.style.position=Position.Absolute;bleed.style.left=0;bleed.style.right=0;bleed.style.bottom=-300;bleed.style.height=300;bleed.style.backgroundColor=Toy.Box;e.Add(bleed);
             var studs=new VisualElement();studs.pickingMode=PickingMode.Ignore;studs.style.flexDirection=FlexDirection.Row;studs.style.position=Position.Absolute;
             studs.style.left=30;studs.style.right=30;studs.style.top=-14;studs.style.height=12;studs.style.justifyContent=Justify.SpaceBetween;e.Add(studs);
             for(int i=0;i<8;i++){var stud=new VisualElement();stud.style.width=26;stud.style.height=12;stud.style.backgroundColor=Toy.BoxStud;stud.style.borderTopLeftRadius=7;stud.style.borderTopRightRadius=7;stud.pickingMode=PickingMode.Ignore;studs.Add(stud);}
