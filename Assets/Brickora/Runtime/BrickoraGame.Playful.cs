@@ -109,8 +109,12 @@ namespace Brickora
             b.style.color=ink??Color.white;b.style.fontSize=fontSize;b.style.unityFontStyleAndWeight=FontStyle.Bold;b.style.unityTextAlign=TextAnchor.MiddleCenter;
             b.style.alignItems=Align.Center;b.style.justifyContent=Justify.Center;b.style.flexDirection=FlexDirection.Row;
             if(icon!=null){
-                var image=new UiImage{image=ControlIcon(icon),scaleMode=ScaleMode.ScaleToFit};image.pickingMode=PickingMode.Ignore;
-                image.tintColor=ink??Color.white;float s=Mathf.Min(width,height)*.52f;image.style.width=s;image.style.height=s;image.style.flexShrink=0;b.Add(image);
+                var glyph=SymbolLabel(icon,Mathf.Min(width,height)*.56f,ink??Color.white);
+                if(glyph!=null)b.Add(glyph);
+                else{
+                    var image=new UiImage{image=ControlIcon(icon),scaleMode=ScaleMode.ScaleToFit};image.pickingMode=PickingMode.Ignore;
+                    image.tintColor=ink??Color.white;float s=Mathf.Min(width,height)*.52f;image.style.width=s;image.style.height=s;image.style.flexShrink=0;b.Add(image);
+                }
             }
             Pressable(b,reducedMotion);parent?.Add(b);return b;
         }
@@ -195,88 +199,80 @@ namespace Brickora
         void CreatePlayfulHud()
         {
             buildHud.Clear();
-            // Paints the status-bar strip above the safe area in the header's sky colour.
+            var soft=Toy.Hex(0x5a6688);
+            // Sky behind the header; the strip above the safe area gets the same colour.
             hudSkyBleed=new VisualElement();hudSkyBleed.pickingMode=PickingMode.Ignore;hudSkyBleed.style.backgroundColor=Toy.SkyTop;buildHud.Add(hudSkyBleed);
             hudSky=new UiImage{image=SkyArt(),scaleMode=ScaleMode.StretchToFill};hudSky.pickingMode=PickingMode.Ignore;buildHud.Add(hudSky);
-            var cloudA=new UiImage{image=CloudArt(),scaleMode=ScaleMode.ScaleToFit};cloudA.pickingMode=PickingMode.Ignore;HudPosition(cloudA,-20,36,110,52);cloudA.style.opacity=.8f;hudSky.Add(cloudA);
-            var cloudB=new UiImage{image=CloudArt(),scaleMode=ScaleMode.ScaleToFit};cloudB.pickingMode=PickingMode.Ignore;cloudB.style.position=Position.Absolute;cloudB.style.right=-16;cloudB.style.top=46;cloudB.style.width=90;cloudB.style.height=40;cloudB.style.opacity=.7f;hudSky.Add(cloudB);
-
-            // Header: pause, level banner, star counter.
-            hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=12;hudHeader.style.paddingRight=12;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
-            CandyButton(hudHeader,"Home",()=>{CancelAllPointers();homeOpen=true;},Toy.Yellow,Toy.YellowRim,50,50,"Pause",18,Toy.Navy);
-            var banner=new VisualElement();banner.style.flexGrow=1;banner.style.flexBasis=0;banner.style.minWidth=0;banner.style.height=54;banner.style.marginLeft=8;banner.style.marginRight=8;
-            banner.style.backgroundColor=Toy.Red;Border(banner,0,Color.clear);banner.style.borderBottomWidth=6;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,16);
-            banner.style.justifyContent=Justify.Center;banner.pickingMode=PickingMode.Ignore;hudHeader.Add(banner);
-            hudLevel=ToyLabel("",11,Toy.Hex(0xffe0e3));hudLevel.style.height=14;banner.Add(hudLevel);
-            hudName=ToyLabel("",20,Color.white);hudName.style.height=26;banner.Add(hudName);
-            var stars=HudRow();stars.style.height=50;stars.style.width=74;stars.style.flexShrink=0;stars.style.alignItems=Align.Center;stars.style.justifyContent=Justify.Center;
-            stars.style.backgroundColor=Toy.Navy;Border(stars,0,Color.clear);stars.style.borderBottomWidth=5;stars.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(stars,16);stars.pickingMode=PickingMode.Ignore;hudHeader.Add(stars);
-            var star=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};star.style.width=24;star.style.height=24;star.pickingMode=PickingMode.Ignore;stars.Add(star);
-            hudStars=ToyLabel("0",19,Color.white);hudStars.style.marginLeft=4;stars.Add(hudStars);hudStarPill=stars;
-            hudProgressFill=new VisualElement();hudCount=ToyLabel("",12,Color.white);
 
             // The 3D scene sits under everything that follows.
             hudScene=new VisualElement();buildHud.Add(hudScene);
             RegisterBuildSceneInput();
 
-            // Step path: done, current (glowing), locked.
-            hudStepPath=HudRow();hudStepPath.style.alignItems=Align.Center;hudStepPath.style.paddingLeft=10;hudStepPath.style.paddingRight=10;
-            hudStepPath.style.backgroundColor=new Color(1,1,1,.88f);Border(hudStepPath,0,Color.clear);hudStepPath.style.borderBottomWidth=4;hudStepPath.style.borderBottomColor=new Color(.11f,.2f,.45f,.25f);RoundElement(hudStepPath,20);
-            buildHud.Add(hudStepPath);
+            // Header: pause, level name, stars. White pills on the sky.
+            hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=12;hudHeader.style.paddingRight=12;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
+            var pause=CandyButton(hudHeader,"Home",()=>{CancelAllPointers();CloseModelCard();homeOpen=true;},Color.white,new Color(.11f,.17f,.36f,.16f),48,48,"Pause",18,Toy.Ink);pause.style.borderBottomWidth=3;
+            var banner=HudRow();banner.style.flexGrow=1;banner.style.flexBasis=0;banner.style.minWidth=0;banner.style.height=48;banner.style.marginLeft=8;banner.style.marginRight=8;
+            SoftSurface(banner,24);banner.style.alignItems=Align.Center;banner.style.justifyContent=Justify.Center;banner.style.paddingLeft=10;banner.style.paddingRight=12;banner.pickingMode=PickingMode.Ignore;hudHeader.Add(banner);
+            hudLevel=ToyLabel("",12,Color.white);hudLevel.style.backgroundColor=Toy.Hex(0xef4a57);hudLevel.style.height=22;hudLevel.style.minWidth=22;hudLevel.style.paddingLeft=7;hudLevel.style.paddingRight=7;RoundElement(hudLevel,11);hudLevel.style.marginRight=8;hudLevel.style.flexShrink=0;banner.Add(hudLevel);
+            hudName=ToyLabel("",18,Toy.Ink);hudName.style.flexShrink=1;banner.Add(hudName);
+            var stars=HudRow();stars.style.height=48;stars.style.flexShrink=0;stars.style.alignItems=Align.Center;stars.style.paddingLeft=12;stars.style.paddingRight=14;
+            SoftSurface(stars,24);stars.pickingMode=PickingMode.Ignore;hudHeader.Add(stars);
+            var star=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};star.style.width=22;star.style.height=22;star.pickingMode=PickingMode.Ignore;stars.Add(star);
+            hudStars=ToyLabel("0",18,Toy.Ink);hudStars.style.marginLeft=6;stars.Add(hudStars);hudStarPill=stars;
+            hudProgressFill=new VisualElement();
 
-            // Small view tools on the left: reset view and zoom.
-            hudTools=new VisualElement();hudTools.pickingMode=PickingMode.Ignore;buildHud.Add(hudTools);
-            var light=new Color(1,1,1,.92f);var lightRim=Toy.Hex(0x9fb4d8);
-            CandyButton(hudTools,"Reset view",ResetView,light,lightRim,40,40,"Reset view",18,Toy.Ink).style.marginBottom=6;
-            CandyButton(hudTools,"Zoom in",()=>zoom=Mathf.Max(2.5f,zoom-ZoomStep),light,lightRim,40,40,"+",18,Toy.Ink).style.marginBottom=6;
-            CandyButton(hudTools,"Zoom out",()=>zoom=Mathf.Min(MaxZoom,zoom+ZoomStep),light,lightRim,40,40,"−",18,Toy.Ink).style.marginBottom=14;
-            hudUndo=CandyButton(hudTools,"Undo",Undo,Color.white,lightRim,40,40,"Undo",18,Toy.Ink);hudUndo.style.marginBottom=6;
-            hudRedo=CandyButton(hudTools,"Redo",Redo,Color.white,lightRim,40,40,"Redo",18,Toy.Ink);hudRedo.style.marginBottom=14;
-            hudRestart=CandyButton(hudTools,"Restart",CancelOrRestart,light,lightRim,40,40,"Restart",18,Toy.Ink);hudRestartIcon=hudRestart.Q<UiImage>();
+            // Old step path (kept for the legacy layout) and tools column: hidden.
+            hudStepPath=HudRow();hudStepPath.style.display=DisplayStyle.None;buildHud.Add(hudStepPath);
+            hudTools=new VisualElement();hudTools.pickingMode=PickingMode.Ignore;hudTools.style.display=DisplayStyle.None;buildHud.Add(hudTools);
 
-            // Right rail of round buttons.
+            // Right: hint and "show everything".
             hudRail=new VisualElement();hudRail.pickingMode=PickingMode.Ignore;hudRail.style.alignItems=Align.Center;buildHud.Add(hudRail);
-            // Each rail button carries a caption so Turn and Tilt can't be confused.
-            UiButton Rail(string label,string caption,Action action,Color fill,Color rim,string icon,Color? ink=null){
-                var cell=new VisualElement();cell.style.alignItems=Align.Center;cell.style.marginBottom=8;cell.pickingMode=PickingMode.Ignore;hudRail.Add(cell);
-                var b=CandyButton(cell,label,action,fill,rim,48,48,icon,18,ink);
-                var tag=ToyLabel(caption,10,Color.white);tag.style.marginTop=-4;tag.style.height=16;tag.style.paddingLeft=6;tag.style.paddingRight=6;
-                tag.style.backgroundColor=Toy.Navy;RoundElement(tag,8);tag.pickingMode=PickingMode.Ignore;cell.Add(tag);return b;
-            }
-            hudHint=Rail("Hint","HINT",ShowHint,Toy.Yellow,Toy.YellowRim,"Hint",Toy.Navy);
-            hudPeek=Rail("Peek","MODEL",()=>OpenGoal(false),Toy.Hex(0x2bb3a3),Toy.Hex(0x16786d),"Peek");
-            hudRotate=Rail("Turn","TURN",Rotate,Toy.Blue,Toy.BlueRim,"Rotate");
-            hudTilt=Rail("Tilt","TILT",()=>RotateSpatial(true),Toy.Purple,Toy.PurpleRim,"Tilt");
+            hudHint=CandyButton(hudRail,"Hint",ShowHint,Toy.Yellow,Toy.YellowRim,52,52,"Hint",18,Toy.Ink);hudHint.style.marginBottom=12;
+            var fit=CandyButton(hudRail,"Show everything",ResetView,Color.white,new Color(.11f,.17f,.36f,.16f),52,52,"Reset view",18,Toy.Ink);fit.style.borderBottomWidth=3;
+            // Legacy-only buttons, hidden in spatial levels.
+            hudRotate=CandyButton(hudRail,"Turn",Rotate,Toy.Blue,Toy.BlueRim,52,52,"Turn");hudRotate.style.marginTop=12;
+            var tiltHolder=new VisualElement();tiltHolder.style.display=DisplayStyle.None;hudRail.Add(tiltHolder);
+            hudTilt=CandyButton(tiltHolder,"Tilt",()=>RotateSpatial(true),Toy.Purple,Toy.PurpleRim,52,52,"Tilt");
+            hudPeek=CandyButton(null,"Model",OpenModelCard,Color.white,Color.white,40,40,"Peek");
 
-            // Bricko and the speech bubble carry the instructions.
-            hudMascot=HudRow();hudMascot.pickingMode=PickingMode.Ignore;hudMascot.style.alignItems=Align.FlexEnd;buildHud.Add(hudMascot);
-            var robot=new UiImage{image=RobotArt(),scaleMode=ScaleMode.ScaleToFit};robot.style.width=54;robot.style.height=72;robot.style.flexShrink=0;robot.pickingMode=PickingMode.Ignore;hudMascot.Add(robot);
-            hudBubble=new VisualElement();hudBubble.pickingMode=PickingMode.Ignore;hudBubble.style.flexShrink=1;hudBubble.style.minWidth=0;hudBubble.style.marginLeft=4;hudBubble.style.marginBottom=26;
-            hudBubble.style.backgroundColor=Color.white;Border(hudBubble,3,Toy.Navy);RoundElement(hudBubble,14);hudBubble.style.paddingLeft=10;hudBubble.style.paddingRight=10;hudBubble.style.paddingTop=6;hudBubble.style.paddingBottom=7;hudMascot.Add(hudBubble);
-            hudBubbleText=HomeLabel("",13,Toy.Ink,true);hudBubbleText.style.unityTextAlign=TextAnchor.MiddleLeft;Margins(hudBubbleText,0);hudBubbleText.style.paddingLeft=0;hudBubbleText.style.paddingRight=0;hudBubble.Add(hudBubbleText);
+            // Bottom left: Bricko's instruction in a navy pill.
+            hudMascot=HudRow();hudMascot.pickingMode=PickingMode.Ignore;hudMascot.style.alignItems=Align.Center;buildHud.Add(hudMascot);
+            hudBubble=hudMascot;hudMascot.style.backgroundColor=Toy.Navy;RoundElement(hudMascot,20);hudMascot.style.paddingLeft=6;hudMascot.style.paddingRight=14;hudMascot.style.paddingTop=6;hudMascot.style.paddingBottom=6;
+            var face=new VisualElement();face.style.width=30;face.style.height=30;face.style.flexShrink=0;face.style.backgroundColor=Toy.Hex(0xef4a57);RoundElement(face,15);face.style.alignItems=Align.Center;face.style.justifyContent=Justify.Center;face.pickingMode=PickingMode.Ignore;hudMascot.Add(face);
+            var robot=new UiImage{image=RobotArt(),scaleMode=ScaleMode.ScaleToFit};robot.style.width=20;robot.style.height=26;robot.pickingMode=PickingMode.Ignore;face.Add(robot);
+            hudBubbleText=HomeLabel("",13,Color.white,true);hudBubbleText.style.unityTextAlign=TextAnchor.MiddleLeft;Margins(hudBubbleText,0);hudBubbleText.style.marginLeft=8;hudBubbleText.style.paddingLeft=0;hudBubbleText.style.paddingRight=0;hudBubbleText.style.flexShrink=1;hudMascot.Add(hudBubbleText);
             hudInstruction=hudBubbleText;
 
-            // Toy box tray.
-            hudFooter=new VisualElement();hudFooter.style.backgroundColor=Toy.Box;Border(hudFooter,0,Color.clear);hudFooter.style.borderTopWidth=4;hudFooter.style.borderTopColor=Toy.BoxStud;
-            hudFooter.style.borderTopLeftRadius=26;hudFooter.style.borderTopRightRadius=26;hudFooter.style.paddingLeft=12;hudFooter.style.paddingRight=12;hudFooter.style.paddingTop=8;buildHud.Add(hudFooter);
-            hudBoxStuds=HudRow();hudBoxStuds.pickingMode=PickingMode.Ignore;hudBoxStuds.style.position=Position.Absolute;hudBoxStuds.style.left=30;hudBoxStuds.style.right=30;hudBoxStuds.style.top=-14;hudBoxStuds.style.height=12;hudBoxStuds.style.justifyContent=Justify.SpaceBetween;hudFooter.Add(hudBoxStuds);
-            var footerBleed=new VisualElement();footerBleed.pickingMode=PickingMode.Ignore;footerBleed.style.position=Position.Absolute;footerBleed.style.left=0;footerBleed.style.right=0;footerBleed.style.bottom=-300;footerBleed.style.height=300;footerBleed.style.backgroundColor=Toy.Box;hudFooter.Add(footerBleed);
-            hudFooter.style.paddingBottom=6;
-            for(int i=0;i<8;i++){var stud=new VisualElement();stud.style.width=26;stud.style.height=12;stud.style.backgroundColor=Toy.BoxStud;stud.style.borderTopLeftRadius=7;stud.style.borderTopRightRadius=7;stud.pickingMode=PickingMode.Ignore;hudBoxStuds.Add(stud);}
-            hudStepRow=HudRow();hudStepRow.style.height=26;hudStepRow.style.flexShrink=0;hudStepRow.style.alignItems=Align.Center;hudFooter.Add(hudStepRow);
-            hudStepTag=ToyLabel("",13,Toy.Navy);hudStepTag.style.backgroundColor=Toy.Yellow;hudStepTag.style.height=24;hudStepTag.style.paddingLeft=12;hudStepTag.style.paddingRight=12;RoundElement(hudStepTag,12);hudStepTag.style.flexShrink=1;hudStepRow.Add(hudStepTag);
+            // Bottom right: undo and redo in one pill.
+            hudActions=HudRow();hudActions.pickingMode=PickingMode.Ignore;SoftSurface(hudActions,22);hudActions.style.overflow=Overflow.Hidden;buildHud.Add(hudActions);
+            UiButton Segment(string label,Action action,string icon){
+                var b=new UiButton(action){text=""};b.tooltip=label;b.style.width=50;b.style.height=44;Margins(b,0);b.style.paddingLeft=0;b.style.paddingRight=0;b.style.paddingTop=0;b.style.paddingBottom=0;
+                b.style.backgroundColor=Color.white;b.style.backgroundImage=StyleKeyword.None;Border(b,0,Color.clear);RoundElement(b,0);b.style.alignItems=Align.Center;b.style.justifyContent=Justify.Center;
+                var glyph=SymbolLabel(icon,26,Toy.Ink);if(glyph!=null)b.Add(glyph);hudActions.Add(b);return b;
+            }
+            hudUndo=Segment("Undo",Undo,"Undo");
+            hudRedo=Segment("Redo",Redo,"Redo");hudRedo.style.borderLeftWidth=1;hudRedo.style.borderLeftColor=Toy.Hex(0xe3e9f4);
+            hudRestart=CandyButton(null,"Restart",CancelOrRestart,Color.white,Color.white,40,40,"Restart");hudRestartIcon=null;
+
+            // Tray: a white sheet with the step, its progress and the parts.
+            hudFooter=new VisualElement();SoftSurface(hudFooter,0);hudFooter.style.borderBottomWidth=0;hudFooter.style.borderTopWidth=1;hudFooter.style.borderTopColor=new Color(.11f,.17f,.36f,.08f);
+            hudFooter.style.borderTopLeftRadius=28;hudFooter.style.borderTopRightRadius=28;hudFooter.style.paddingLeft=14;hudFooter.style.paddingRight=14;hudFooter.style.paddingTop=12;hudFooter.style.paddingBottom=6;buildHud.Add(hudFooter);
+            var footerBleed=new VisualElement();footerBleed.pickingMode=PickingMode.Ignore;footerBleed.style.position=Position.Absolute;footerBleed.style.left=0;footerBleed.style.right=0;footerBleed.style.bottom=-300;footerBleed.style.height=300;footerBleed.style.backgroundColor=Color.white;hudFooter.Add(footerBleed);
+            hudBoxStuds=new VisualElement();
+            hudStepRow=HudRow();hudStepRow.style.height=24;hudStepRow.style.flexShrink=0;hudStepRow.style.alignItems=Align.Center;hudFooter.Add(hudStepRow);
+            hudStepTag=ToyLabel("",14,Toy.Ink);hudStepTag.style.flexShrink=1;hudStepTag.style.unityTextAlign=TextAnchor.MiddleLeft;hudStepRow.Add(hudStepTag);
+            hudStepDots=HudRow();hudStepDots.style.marginLeft=10;hudStepDots.style.alignItems=Align.Center;hudStepDots.pickingMode=PickingMode.Ignore;hudStepRow.Add(hudStepDots);
             var spacer=new VisualElement();spacer.style.flexGrow=1;spacer.pickingMode=PickingMode.Ignore;hudStepRow.Add(spacer);
-            hudCount=ToyLabel("",13,Toy.Hex(0xdfe7ff));hudCount.style.flexShrink=0;hudStepRow.Add(hudCount);
-            hudTray=new ScrollView(ScrollViewMode.Horizontal);hudTray.style.height=84;hudTray.style.flexShrink=0;hudTray.style.marginTop=4;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;hudTray.contentContainer.style.paddingTop=6;
+            hudCount=ToyLabel("",14,soft);hudCount.style.flexShrink=0;hudStepRow.Add(hudCount);
+            hudTray=new ScrollView(ScrollViewMode.Horizontal);hudTray.style.height=98;hudTray.style.flexShrink=0;hudTray.style.marginTop=4;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;hudTray.contentContainer.style.paddingTop=10;
             ClipScroll(hudTray);hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;hudFooter.Add(hudTray);
-            hudTrayEmpty=ToyLabel("All bricks are in! Compare with the model.",14,Color.white);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;
-            hudTrayEmpty.style.height=84;hudTrayEmpty.style.marginTop=4;hudTrayEmpty.style.flexShrink=0;hudTrayEmpty.style.unityTextAlign=TextAnchor.MiddleCenter;hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
-            hudActions=new VisualElement();
+            hudTrayEmpty=ToyLabel("All bricks are in! Compare with the model.",14,Toy.Ink);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;
+            hudTrayEmpty.style.height=98;hudTrayEmpty.style.marginTop=4;hudTrayEmpty.style.flexShrink=0;hudTrayEmpty.style.unityTextAlign=TextAnchor.MiddleCenter;hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
             hudConfirmRow=HudRow();hudConfirmRow.style.height=56;hudConfirmRow.style.flexShrink=0;hudConfirmRow.style.alignItems=Align.Center;hudFooter.Add(hudConfirmRow);
             hudTrash=CandyButton(hudConfirmRow,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();},Toy.Orange,Toy.OrangeRim,52,52,"Remove");hudRemove=hudTrash;
             hudCancel=CandyButton(hudConfirmRow,"Restart",CancelOrRestart,Toy.Hex(0x6d86d9),Toy.BoxRim,78,52,null,14);hudCancel.style.marginLeft=8;
             hudConnect=CandyButton(hudConfirmRow,"BUILD!",()=>{if(SpatialMode)ConfirmSpatialAction();else if(removeIndex>=0)Remove();else Place();},Toy.Green,Toy.GreenRim,10,52,null,22);
-            hudConnect.style.width=StyleKeyword.Auto;hudConnect.style.flexGrow=1;hudConnect.style.flexBasis=0;hudConnect.style.marginLeft=8;Border(hudConnect,0,Color.clear);hudConnect.style.borderBottomWidth=6;hudConnect.style.borderBottomColor=Toy.GreenRim;
+            hudConnect.style.width=StyleKeyword.Auto;hudConnect.style.flexGrow=1;hudConnect.style.flexBasis=0;hudConnect.style.marginLeft=8;hudConnect.style.borderBottomWidth=5;
             hudBuildLabel=null;
 
             // Level complete: stars and the next level, kept in the tray.
@@ -284,12 +280,14 @@ namespace Brickora
             victoryHeading=HudRow();victoryHeading.style.height=50;victoryHeading.style.flexShrink=0;victoryHeading.style.alignItems=Align.Center;victoryHeading.style.justifyContent=Justify.Center;hudCompletion.Add(victoryHeading);
             for(int i=0;i<3;i++){var s=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};s.style.width=i==1?40:32;s.style.height=i==1?40:32;s.style.marginRight=2;s.pickingMode=PickingMode.Ignore;victoryHeading.Add(s);}
             var victoryWords=new VisualElement();victoryWords.style.flexGrow=1;victoryWords.style.minWidth=0;victoryWords.style.marginLeft=8;victoryHeading.Add(victoryWords);
-            hudCompleteTitle=ToyLabel("You did it!",24,Toy.Yellow);hudCompleteTitle.style.height=30;hudCompleteTitle.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(hudCompleteTitle);
-            victoryCaption=ToyLabel("",13,Toy.Hex(0xdfe7ff));victoryCaption.style.height=18;victoryCaption.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(victoryCaption);
-            hudNext=CandyButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},Toy.Green,Toy.GreenRim,10,50,null,21);
-            hudNext.style.width=StyleKeyword.Auto;hudNext.style.marginTop=4;Border(hudNext,0,Color.clear);hudNext.style.borderBottomWidth=6;hudNext.style.borderBottomColor=Toy.GreenRim;
-            hudAdmire=CandyButton(hudCompletion,"Look at my model",EnterShowcase,Toy.Hex(0x6d86d9),Toy.BoxRim,10,42,null,15);hudAdmire.style.width=StyleKeyword.Auto;hudAdmire.style.marginTop=8;
+            hudCompleteTitle=ToyLabel("You did it!",24,Toy.Ink);hudCompleteTitle.style.height=30;hudCompleteTitle.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(hudCompleteTitle);
+            victoryCaption=ToyLabel("",13,soft);victoryCaption.style.height=18;victoryCaption.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(victoryCaption);
+            hudNext=CandyButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(false);},Toy.Green,Toy.GreenRim,10,50,null,21);
+            hudNext.style.width=StyleKeyword.Auto;hudNext.style.marginTop=4;
+            hudAdmire=CandyButton(hudCompletion,"Look at my model",EnterShowcase,Toy.Hex(0xeef3fb),Toy.Hex(0xd5deee),10,42,null,15,Toy.Ink);hudAdmire.style.width=StyleKeyword.Auto;hudAdmire.style.marginTop=8;
 
+            CreateBrickBar();
+            CreateModelWindow();
             CreateStageOverlay();
         }
 
@@ -327,31 +325,31 @@ namespace Brickora
         }
 
         // Rectangles (UI units, build screen) for the overlays on the scene.
-        const float HudHeaderHeight=76, StepPathHeight=60, RailWidth=58;
+        const float HudHeaderHeight=64, StepPathHeight=60, RailWidth=58;
         // Footer heights include room for every row plus a few units of slack:
         // content that overflowed the old 178 was cut off at the screen's bottom edge.
         const float GoalFooterHeight=136, ShowcaseFooterHeight=122;
-        float PlayfulFooterHeight=>completed?178:SpatialMode?144:198;
+        float PlayfulFooterHeight=>completed?178:SpatialMode?156:210;
         VisualElement hudSkyBleed;Label hudTrayEmpty;UiButton hudRestart;UiImage hudRestartIcon;
         // Runtime panels have no theme stylesheet, so a ScrollView's viewport
         // does not clip by itself and its cards draw over neighbouring UI.
         static void ClipScroll(ScrollView scroll){scroll.style.overflow=Overflow.Hidden;scroll.contentViewport.style.overflow=Overflow.Hidden;}
-        float StepPathSpace=>StagedLevel&&!completed?StepPathHeight+8:0;
-        Rect PlayfulToolsRect=>new Rect(buildRect.x+10,buildRect.y+6+StepPathSpace,40,SpatialMode?290:236);
+        float StepPathSpace=>0;
+        Rect PlayfulToolsRect=>new Rect(buildRect.x+12,buildRect.y+8,112,ModelWindowActive&&!modelOverlayOpen?124:0);
 
         void LayoutPlayfulHud(float w,float h,float footerHeight)
         {
             HudPosition(hudSkyBleed,0,-300,w,302);
             HudPosition(hudSky,0,0,w,HudHeaderHeight+2);
-            HudPosition(hudHeader,0,0,w,HudHeaderHeight);
+            HudPosition(hudHeader,0,8,w,48);
             HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-            HudPosition(hudStepPath,12,buildRect.y+4,w-24,StepPathHeight);
-            hudStepPath.style.display=StagedLevel&&!completed?DisplayStyle.Flex:DisplayStyle.None;
-            var tools=PlayfulToolsRect;HudPosition(hudTools,tools.x,tools.y,tools.width,tools.height);
-            HudPosition(hudRail,w-RailWidth-4,buildRect.y+6+StepPathSpace,RailWidth,buildRect.height-StepPathSpace-12);
-            hudMascot.style.position=Position.Absolute;hudMascot.style.left=8;hudMascot.style.top=StyleKeyword.Auto;hudMascot.style.bottom=footerHeight+10;
-            hudMascot.style.width=StyleKeyword.Auto;hudMascot.style.height=StyleKeyword.Auto;hudMascot.style.maxWidth=w-RailWidth-20;
+            HudPosition(hudRail,w-RailWidth-6,buildRect.y+8,RailWidth,buildRect.height-16);
+            float bottom=footerHeight+12;
+            hudActions.style.position=Position.Absolute;hudActions.style.right=12;hudActions.style.bottom=bottom;hudActions.style.left=StyleKeyword.Auto;hudActions.style.top=StyleKeyword.Auto;
+            hudMascot.style.position=Position.Absolute;hudMascot.style.left=12;hudMascot.style.top=StyleKeyword.Auto;hudMascot.style.bottom=bottom;
+            hudMascot.style.width=StyleKeyword.Auto;hudMascot.style.height=StyleKeyword.Auto;hudMascot.style.maxWidth=w-24-(SpatialMode&&!completed?112:0);
             HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
+            LayoutModelWindow(w,h,footerHeight);
         }
 
         void RebuildStepPath()
@@ -395,15 +393,26 @@ namespace Brickora
 
         void UpdatePlayfulHud()
         {
-            hudLevel.text="LEVEL "+(level+1);hudName.text=game.Puzzle.Name;hudStars.text=Stars.ToString();
-            hudCount.text=$"{BuildCount} / {TargetCount} bricks";
-            hudStepTag.style.display=StagedLevel?DisplayStyle.Flex:DisplayStyle.None;
-            if(StagedLevel)hudStepTag.text=$"Step {CurrentStage+1}: {spatialPuzzle.Stages[CurrentStage].Name}";
-            UpdateStepPath();
+            hudLevel.text=(level+1).ToString();hudName.text=game.Puzzle.Name;hudStars.text=Stars.ToString();
+            hudCount.text=$"{BuildCount} / {TargetCount}";
+            hudStepTag.text=StagedLevel?$"Step {CurrentStage+1} · {spatialPuzzle.Stages[CurrentStage].Name}":"Build the model";
+            UpdateStepDots();
             hudRail.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-            hudMascot.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-            Border(hudBubble,3,HasPreview?Toy.Done:removeMode||restartConfirm?Toy.Orange:Toy.Navy);
-            hudPeek.SetEnabled(!completed);
+            hudMascot.style.display=completed||string.IsNullOrEmpty(hudBubbleText.text)?DisplayStyle.None:DisplayStyle.Flex;
+            hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
+            hudMascot.style.backgroundColor=restartConfirm?Toy.Hex(0xec4653):Toy.Navy;
+        }
+
+        VisualElement hudStepDots;int stepDotsKey=-1;
+        void UpdateStepDots()
+        {
+            int count=StagedLevel?spatialPuzzle.Stages.Count:0,key=level*4096+count*64+(StagedLevel?CurrentStage:0);
+            if(key==stepDotsKey)return;stepDotsKey=key;hudStepDots.Clear();
+            for(int i=0;i<count&&count>1;i++)
+            {
+                var dot=new VisualElement();dot.pickingMode=PickingMode.Ignore;dot.style.width=count>8?14:24;dot.style.height=8;dot.style.marginRight=4;RoundElement(dot,4);
+                dot.style.backgroundColor=i<CurrentStage?Toy.Hex(0x34c26a):i==CurrentStage?Toy.Yellow:Toy.Hex(0xd9e2f2);hudStepDots.Add(dot);
+            }
         }
 
         // ---------------------------------------------------------------

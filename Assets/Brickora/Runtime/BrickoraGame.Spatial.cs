@@ -438,7 +438,8 @@ namespace Brickora
             var result=moved&&SpatialDropArea(point)?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
             var part=spatialHeld;CancelSpatialPointer();
             if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved){AfterSpatialEdit(part);spatialActiveId=droppedId;if(!completed&&stageCelebration<0)message="Nice! Tap a coloured button to turn it.";}
-            else if(tappedId>0)SelectSpatialPart(tappedId);
+            // Tap picks a brick; tapping the picked brick again turns it.
+            else if(tappedId>0){if(tappedId==spatialActiveId)TurnPicked(false);else SelectSpatialPart(tappedId);}
             else if(moved&&result==SpatialDropResult.Rejected){message="Drop cancelled. Try another connection.";Cue(FeedbackEnvelope.Cue.Invalid);}
         }
         void CancelSpatialPointer()
