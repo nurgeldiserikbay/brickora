@@ -127,8 +127,9 @@ namespace Brickora
         }
         void MoldedSurface(VisualElement e,bool card=false)
         {
-            e.style.backgroundImage=new UnityEngine.UIElements.StyleBackground(PlasticShade(card));
-            e.style.unityBackgroundImageTintColor=Color.white;
+            // Flat fills only: the old stretched shading texture looked blurry and left
+            // light edges around buttons on phones.
+            e.style.backgroundImage=UnityEngine.UIElements.StyleKeyword.None;
         }
         VisualElement homeWideRow,homeActions,homeProgressTrack,homeProgressBar,goalFooterContent,goalHeaderContent;
         Label homeLevelTag;
@@ -279,6 +280,7 @@ namespace Brickora
             m.enableInstancing=true;
             m.SetFloat("_Metallic",0); m.SetFloat("_Glossiness",smooth); return m;
         }
+        const int ArtScale=3;
         static Color Colour(Ink ink)=>BrickoraFinish.Palette(ink);
         // Built-in cylinder mesh without CreatePrimitive: that adds a CapsuleCollider,
         // whose class engine-code stripping removes from Android builds.
@@ -343,7 +345,7 @@ namespace Brickora
             if(thumbnails.TryGetValue(part,out var cached))return cached;
             var stage=new GameObject("Thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
             var b=new Brick(part,0,0,0);MakeBrick(b,stage.transform);
-            var target=new RenderTexture(128,128,16,RenderTextureFormat.ARGB32){antiAliasing=2,name=part.ToString()};target.Create();
+            var target=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32){antiAliasing=4,name=part.ToString()};target.Create();
             var center=stage.transform.position+new Vector3(b.W*.5f,part.Height*LayerHeight*.5f,b.D*.5f);
             thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-9);
             thumbnailCamera.transform.LookAt(center);thumbnailCamera.orthographicSize=Mathf.Max(1.0f,Mathf.Max(b.W,b.D)*.73f);
@@ -355,7 +357,7 @@ namespace Brickora
             if(index<0||index>=levels.Length||modelThumbnails.ContainsKey(index))return;
             var stage=new GameObject("Model thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
             var model=levels[index].Target;
-            var target=new RenderTexture(160,160,16,RenderTextureFormat.ARGB32){antiAliasing=2,name=levels[index].Name};
+            var target=new RenderTexture(320,320,16,RenderTextureFormat.ARGB32){antiAliasing=4,name=levels[index].Name};
             try{
                 SpatialPuzzle.TryFromLegacy(levels[index],out var thumbnailSpatial);
                 if(thumbnailSpatial!=null)foreach(var p in thumbnailSpatial.Target)MakeSpatialBrick(p,stage.transform);
@@ -858,7 +860,7 @@ namespace Brickora
                 if(!reducedMotion)DrawCelebration();
                 GUI.Label(new Rect(12,y+28,w-24,42),"Creation complete!",completionTitle);
                 GUI.Label(new Rect(12,y+68,w-24,25),"Added to your collection",mutedNote);
-                if(Btn(new Rect(12,y+101,w-24,55),level+1<levels.Length?"Next level":"Collection",true,primary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                if(Btn(new Rect(12,y+101,w-24,55),level+1<levels.Length?"Next level":"Levels",true,primary)){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
                 if(Btn(new Rect(12,y+162,w-24,43),"Admire your creation",true,secondary))EnterShowcase();
                 return;
             }
@@ -899,7 +901,8 @@ namespace Brickora
         }
         void OpenLibrary(bool collectedOnly)
         {
-            CancelAllPointers();collectionOnly=collectedOnly;libraryScroll=Vector2.zero;libraryOpen=true;libraryDirty=true;
+            // The Collection menu was removed (user request): the library always lists levels.
+            CancelAllPointers();collectionOnly=false;libraryScroll=Vector2.zero;libraryOpen=true;libraryDirty=true;
         }
         static void RoundElement(VisualElement e,float radius)
         {
@@ -925,8 +928,7 @@ namespace Brickora
             b.style.color=Color.white;
             b.style.backgroundColor=main?Toy.Green:Toy.Blue;
             b.style.borderBottomWidth=main?6:5;b.style.borderBottomColor=main?Toy.GreenRim:Toy.BlueRim;
-            b.style.borderTopWidth=main?3:2;b.style.borderTopColor=main?Color.white:new Color(1,1,1,.35f);
-            b.style.borderLeftWidth=main?3:0;b.style.borderRightWidth=main?3:0;b.style.borderLeftColor=Color.white;b.style.borderRightColor=Color.white;RoundElement(b,18);MoldedSurface(b);
+            b.style.borderTopWidth=0;b.style.borderLeftWidth=0;b.style.borderRightWidth=0;RoundElement(b,18);
             b.RegisterCallback<PointerDownEvent>(_=>{if(!reducedMotion)b.style.scale=new UnityEngine.UIElements.Scale(new Vector3(.95f,.94f,1));});
             b.RegisterCallback<PointerUpEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
             b.RegisterCallback<PointerLeaveEvent>(_=>b.style.scale=new UnityEngine.UIElements.Scale(Vector3.one));
@@ -975,14 +977,13 @@ namespace Brickora
             homeActions=new VisualElement();homeActions.style.flexShrink=0;homeActions.style.justifyContent=Justify.Center;homeWideRow.Add(homeActions);
             homePlay=HomeButton("Play",()=>{EnterBuild();if(completed)EnterShowcase();},true);homePlay.style.height=66;homePlay.style.minHeight=66;homePlay.style.marginBottom=14;homePlay.style.fontSize=25;homeActions.Add(homePlay);
             var nav=HudRow();nav.style.height=66;nav.style.flexShrink=0;homeActions.Add(nav);
-            var levelsButton=HomeButton("Levels",()=>OpenLibrary(false));levelsButton.style.flexGrow=1;levelsButton.style.flexBasis=0;levelsButton.style.minWidth=0;levelsButton.style.marginRight=5;nav.Add(levelsButton);DecorateHomeTile(levelsButton,"Levels",Toy.BlueRim);
-            var collectionButton=HomeButton("Collection",()=>OpenLibrary(true));collectionButton.style.flexGrow=1;collectionButton.style.flexBasis=0;collectionButton.style.minWidth=0;collectionButton.style.marginLeft=5;nav.Add(collectionButton);CandyColour(collectionButton,Toy.Orange,Toy.OrangeRim);DecorateHomeTile(collectionButton,"Collection",Toy.OrangeRim);
+            var levelsButton=HomeButton("Levels",()=>OpenLibrary(false));levelsButton.style.flexGrow=1;levelsButton.style.flexBasis=0;levelsButton.style.minWidth=0;nav.Add(levelsButton);DecorateHomeTile(levelsButton,"Levels",Toy.BlueRim);
             var extras=HudRow();extras.style.height=58;extras.style.flexShrink=0;homeActions.Add(extras);
             var settings=HomeButton("Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;});settings.style.flexGrow=1;settings.style.flexBasis=0;settings.style.minWidth=0;settings.style.marginRight=5;extras.Add(settings);DecorateHomeTile(settings,"Settings",Toy.PurpleRim,true);
             var help=HomeButton("How to play",()=>helpOpen=true);help.style.flexGrow=1;help.style.flexBasis=0;help.style.minWidth=0;help.style.marginLeft=5;extras.Add(help);DecorateHomeTile(help,"How to play",Toy.Hex(0x16786d),true);
             CandyColour(settings,Toy.Purple,Toy.PurpleRim);CandyColour(help,Toy.Hex(0x2bb3a3),Toy.Hex(0x16786d));
             foreach(var utility in extras.Children()){utility.style.height=48;utility.style.minHeight=48;utility.style.borderBottomWidth=5;utility.style.fontSize=14;}
-            homeCollection=HomeLabel("",13,MenuInk,true);homeCollection.style.height=24;homeActions.Add(homeCollection);
+            homeCollection=HomeLabel("",13,MenuInk,true);homeCollection.style.height=24;homeCollection.style.display=DisplayStyle.None;homeActions.Add(homeCollection);
         }
         static VisualElement HudRow()
         {
@@ -991,8 +992,10 @@ namespace Brickora
         Texture2D ControlIcon(string name)
         {
             if(controlIcons.TryGetValue(name,out var cached))return cached;
-            const int n=48;
-            var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Brickora UI "+name,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            // Strokes are designed on a 48-unit grid and drawn at ArtScale times that,
+            // with mipmaps, so icons stay sharp at phone pixel densities.
+            const int k=ArtScale,n=48*k;
+            var tex=new Texture2D(n,n,TextureFormat.RGBA32,true){name="Brickora UI "+name,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[n*n];
             // Analytic antialiased strokes: no font glyph or external asset dependency.
             float Distance(Vector2 p,Vector2 a,Vector2 b){
@@ -1031,12 +1034,14 @@ namespace Brickora
                 case "Lock":Line(13,22,35,22);Line(35,22,35,39);Line(35,39,13,39);Line(13,39,13,22);Arc(24,22,7,180,360,12);Line(24,29,24,33);break;
                 // Tilt: tip forward over a horizontal axis (tall ellipse beside a brick).
                 case "Tilt":Ellipse(14,24,7,18,120,420);Line(27,18,40,18);Line(40,18,40,30);Line(40,30,27,30);Line(27,30,27,18);break;
+                case "Spin":Ellipse(24,24,14,14,210,500);break;
+                case "Restart":Ellipse(24,24,13,13,110,420);break;
                 case "−":Line(12,24,36,24);break;
                 case "+":Line(12,24,36,24);Line(24,12,24,36);break;
                 default:Line(12,24,36,24);break;
             }
-            for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=100;var p=new Vector2(x+.5f,y+.5f);foreach(var l in lines)d=Mathf.Min(d,Distance(p,l.a,l.b));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(2.9f-d)));}
-            tex.SetPixels32(pixels);tex.Apply(false,true);controlIcons[name]=tex;return tex;
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){float d=100;var p=new Vector2((x+.5f)/k,(y+.5f)/k);foreach(var l in lines)d=Mathf.Min(d,Distance(p,l.a,l.b));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01((2.4f-d)*k+.5f)));}
+            tex.SetPixels32(pixels);tex.Apply(true,true);controlIcons[name]=tex;return tex;
         }
         void DecorateHomeTile(UnityEngine.UIElements.Button button,string label,Color accent,bool compact=false)
         {
@@ -1113,7 +1118,8 @@ namespace Brickora
         void PickBuildPosition(Vector2 p)
         {
             if(completed||BuildControls().Contains(p))return;
-            if(SpatialMode){TapSpatial(p);return;}
+            // Spatial levels build by drag and drop; a tap on empty space just drops the selection.
+            if(SpatialMode){SelectSpatialPart(0);return;}
             if(removeMode){SelectRemoval(p);return;}
             UpdateMarkerCache();float best=32;Brick? pick=null;
             foreach(var candidate in visibleMarkers){float distance=Vector2.Distance(p,candidate.point);if(distance<best){best=distance;pick=candidate.brick;}}
@@ -1137,7 +1143,7 @@ namespace Brickora
                 var art=new UnityEngine.UIElements.Image();art.image=thumbnails[p];art.scaleMode=ScaleMode.ScaleToFit;art.style.width=56;art.style.height=46;art.style.position=Position.Absolute;art.style.left=8;art.style.top=3;art.pickingMode=PickingMode.Ignore;b.Add(art);
                 var size=HomeLabel(p.TrayLabel,p.TrayLabel.Length>6?10:12,new Color(.13f,.19f,.37f),true);HudPosition(size,2,49,70,16);size.style.whiteSpace=WhiteSpace.NoWrap;size.style.overflow=UnityEngine.UIElements.Overflow.Hidden;b.Add(size);
                 var count=HomeLabel("",12,Color.white,true);count.style.position=Position.Absolute;count.style.top=-6;count.style.right=-6;count.style.minWidth=24;count.style.height=24;count.style.paddingLeft=3;count.style.paddingRight=3;
-                count.style.backgroundColor=new Color(.85f,.21f,.27f);count.style.borderTopWidth=2;count.style.borderBottomWidth=2;count.style.borderLeftWidth=2;count.style.borderRightWidth=2;
+                count.style.backgroundColor=new Color(.85f,.21f,.27f);count.style.borderTopWidth=0;count.style.borderBottomWidth=0;count.style.borderLeftWidth=0;count.style.borderRightWidth=0;
                 count.style.borderTopColor=Color.white;count.style.borderBottomColor=Color.white;count.style.borderLeftColor=Color.white;count.style.borderRightColor=Color.white;RoundElement(count,12);b.Add(count);
                 hudTray.Add(b);hudParts[p]=(b,count,art);if(SpatialMode)RegisterSpatialTray(b,p);
             }
@@ -1146,7 +1152,7 @@ namespace Brickora
         void UpdateRetainedHud(float w,float h)
         {
             if(retainedHomeFailed||retainedHudFailed)return;
-            if(homeOpen||libraryOpen||settingsOpen||helpOpen||showcase||viewingGoal){if(buildHud!=null)buildHud.style.display=DisplayStyle.None;if(spatialPointer>=0)CancelSpatialPointer();if(hudPointer>=0)CancelHudPointer();return;}
+            if(homeOpen||libraryOpen||settingsOpen||helpOpen||showcase||viewingGoal){UpdateSpatialGizmo(false);if(buildHud!=null)buildHud.style.display=DisplayStyle.None;if(spatialPointer>=0)CancelSpatialPointer();if(hudPointer>=0)CancelHudPointer();return;}
             try{
                 if(homeDocument==null)CreateRetainedHome();
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
@@ -1156,11 +1162,12 @@ namespace Brickora
                 LayoutPlayfulHud(w,h,footerHeight);
                 UpdatePlayfulHud();
                 UpdateStageCelebration(w,h);
+                UpdateSpatialGizmo(true);
                 hudInstruction.text=restartConfirm?"Tap Restart? again to start over.":SpatialMode?message:removeIndex>=0?"Put this brick back in the box?":HasPreview?"It fits! Tap BUILD!":removeMode?"Tap a brick to take it off.":RemainingPart(selected)>0&&candidates.Length==0?"Turn it or pick another brick.":message;
                 hudHint.SetEnabled(!completed);
-                hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudStepRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
+                hudTray.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudStepRow.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;hudConfirmRow.style.display=completed||SpatialMode?DisplayStyle.None:DisplayStyle.Flex;
                 hudCompletion.style.display=completed?DisplayStyle.Flex:DisplayStyle.None;hudCompletion.style.width=Mathf.Min(w-24,440);hudTools.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-                hudNext.text=level+1<levels.Length?"Next level!":"My collection";
+                hudNext.text=level+1<levels.Length?"Next level!":"All levels";
                 if(completed){
                     victoryCaption.text=$"{BuildCount} bricks · {CompletedCount}/{levels.Length} models built";
                     float t=reducedMotion?1f:Mathf.Clamp01((Time.unscaledTime-celebrationStart)/.36f);float eased=1f-Mathf.Pow(1f-t,3f);
@@ -1185,7 +1192,11 @@ namespace Brickora
                 if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
                 hudUndo.SetEnabled(BuildCanUndo);hudRedo.SetEnabled(BuildCanRedo);hudUndo.style.opacity=BuildCanUndo?1f:.45f;hudRedo.style.display=BuildCanRedo?DisplayStyle.Flex:DisplayStyle.None;
                 bool canTurn=CanTurnSomething;hudRotate.SetEnabled(canTurn);hudRotate.style.opacity=canTurn?1f:.45f;
-                hudTilt.parent.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&canTurn);hudTilt.style.opacity=canTurn?1f:.45f;
+                // Spatial levels turn bricks with the rings around the picked brick instead.
+                hudRotate.parent.style.display=SpatialMode?DisplayStyle.None:DisplayStyle.Flex;hudTilt.parent.style.display=DisplayStyle.None;
+                hudRestart.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudRestart.SetEnabled(BuildCount>0);hudRestart.style.opacity=BuildCount>0?1f:.45f;
+                SetCandy(hudRestart,restartConfirm?Toy.Red:new Color(1,1,1,.92f),restartConfirm?Toy.RedRim:Toy.Hex(0x9fb4d8));
+                hudRestartIcon.tintColor=restartConfirm?Color.white:Toy.Ink;
                 hudRemove.SetEnabled(BuildCount>0);hudRemove.style.opacity=BuildCount>0?1f:.5f;hudRemove.tooltip=removeMode?"Stop removing":"Remove";
                 hudRemove.style.backgroundColor=removeMode?new Color(.85f,.21f,.27f):new Color(.96f,.49f,.13f);hudRemove.style.borderBottomColor=removeMode?new Color(.62f,.12f,.17f):new Color(.66f,.30f,.04f);
                 hudCancel.SetEnabled(removeMode||HasPreview||BuildCount>0);hudCancel.style.opacity=removeMode||HasPreview||BuildCount>0?1f:.5f;hudCancel.text=removeMode||HasPreview?"Cancel":restartConfirm?"Sure?":"Restart";
@@ -1268,7 +1279,7 @@ namespace Brickora
             var top=HudRow();top.style.height=62;top.style.flexShrink=0;top.style.alignItems=Align.Center;top.style.paddingLeft=16;top.style.paddingRight=12;libraryContent.Add(top);
             libraryTitle=HomeLabel("Pick a level",26,Color.white,true);libraryTitle.style.flexGrow=1;libraryTitle.style.flexBasis=0;libraryTitle.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(libraryTitle);
             SoftButton(HudButton(top,"Back",()=>libraryOpen=false,false,76));
-            var tabs=HudRow();tabs.style.height=48;tabs.style.flexShrink=0;tabs.style.marginLeft=16;tabs.style.marginRight=12;libraryContent.Add(tabs);
+            var tabs=HudRow();tabs.style.display=DisplayStyle.None;tabs.style.height=48;tabs.style.flexShrink=0;tabs.style.marginLeft=16;tabs.style.marginRight=12;libraryContent.Add(tabs);
             libraryLevelsTab=HudButton(tabs,"Levels",()=>ChangeLibraryMode(false),true);
             libraryCollectionTab=HudButton(tabs,"Collection",()=>ChangeLibraryMode(true));
             libraryProgress=HomeLabel("",13,Color.white,true);libraryProgress.style.height=29;libraryProgress.style.flexShrink=0;libraryContent.Add(libraryProgress);
@@ -1534,7 +1545,7 @@ namespace Brickora
                 showcaseTitle.text=collectionPreview?levels[collectionPreviewIndex].Name:game.Puzzle.Name;
                 showcaseSubtitle.text=collectionPreview?"FROM MY MODELS":"YOU BUILT IT!";
                 showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
-                showcaseNextButton.text=collectionPreview||level+1>=levels.Length?"Collection":"Next level";
+                showcaseNextButton.text=collectionPreview||level+1>=levels.Length?"Levels":"Next level";
             }catch(Exception error){retainedShowcaseFailed=true;CancelShowcasePointer();if(showcaseHud!=null)showcaseHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained showcase unavailable; using legacy showcase. "+error.Message);}
         }
         void UpdateRetainedTransition()
@@ -1599,7 +1610,7 @@ namespace Brickora
             float actions=top+hero+14;
             if(Btn(new Rect(x,actions,width,62),completed?"View creation":BuildCount==0?"Play":"Continue",true,primary))EnterBuild();
             if(Btn(new Rect(x,actions+74,(width-12)*.5f,58),"Levels",true,secondary))OpenLibrary(false);
-            if(Btn(new Rect(x+(width+12)*.5f,actions+74,(width-12)*.5f,58),$"Collection {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(true);
+            if(Btn(new Rect(x+(width+12)*.5f,actions+74,(width-12)*.5f,58),$"Levels {CompletedCount}/{levels.Length}",true,secondary))OpenLibrary(false);
             if(Btn(new Rect(x,actions+144,(width-12)*.5f,46),"Settings",true,secondary))settingsOpen=true;
             if(Btn(new Rect(x+(width+12)*.5f,actions+144,(width-12)*.5f,46),"How to play",true,secondary))helpOpen=true;
         }
@@ -1655,7 +1666,7 @@ namespace Brickora
             if(Btn(new Rect(w-110,12,44,40),"+")){zoom=Mathf.Max(2.5f,zoom-ZoomStep);autoOrbit=false;}
             if(Btn(new Rect(w-60,12,44,40),"-")){zoom=Mathf.Min(MaxZoom,zoom+ZoomStep);autoOrbit=false;}
             if(Btn(new Rect(9+2*width,h-51,width-4,41),"Reset view")){ResetView();FitShowcase(collectionPreview?levels[collectionPreviewIndex].Target:game.Bricks);}
-            if(Btn(new Rect(9+3*width,h-51,width-4,41),collectionPreview?"Collection":level+1<levels.Length?"Next level":"Collection",true,primary)){
+            if(Btn(new Rect(9+3*width,h-51,width-4,41),collectionPreview?"Levels":level+1<levels.Length?"Next level":"Levels",true,primary)){
                 bool wasCollection=collectionPreview;ExitShowcase();if(!wasCollection){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
             }
         }
@@ -1719,7 +1730,7 @@ namespace Brickora
             if(Btn(new Rect(w-92,10,76,44),"Back",true,secondary)){libraryOpen=false;return;}
             float tabWidth=(w-40)*.5f;
             if(Btn(new Rect(16,59,tabWidth,45),"Levels",true,collectionOnly?secondary:primary)){collectionOnly=false;libraryScroll=Vector2.zero;}
-            if(Btn(new Rect(24+tabWidth,59,tabWidth,45),"Collection",true,collectionOnly?primary:secondary)){collectionOnly=true;libraryScroll=Vector2.zero;}
+            
             GUI.Label(new Rect(16,110,w-32,24),$"{CompletedCount} of {levels.Length} creations collected",mutedNote);
             GUI.DrawTexture(new Rect(20,137,w-40,5),trackTex);
             GUI.DrawTexture(new Rect(20,137,(w-40)*CompletedCount/(float)levels.Length,5),progressTex);
@@ -1763,6 +1774,7 @@ namespace Brickora
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
             foreach(var m in ghostMaterials.Values)if(m!=null)Destroy(m);
+            DestroyGizmo();
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
             if(spatialOrientationThumbnail!=null){spatialOrientationThumbnail.Release();Destroy(spatialOrientationThumbnail);}

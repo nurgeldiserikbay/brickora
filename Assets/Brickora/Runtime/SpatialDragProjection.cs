@@ -84,10 +84,12 @@ namespace Brickora
         }
         // World-axis quarter turns, resolved to one of the exact 24 lattice
         // orientations, so repeated taps do not accumulate floating-point drift.
-        public static int QuarterTurn(int current,bool tilt)
+        public static int QuarterTurn(int current,bool tilt)=>QuarterTurn(current,tilt?Vector3.right:Vector3.up);
+        // A quarter turn about a model axis (right, up or forward), snapped to the 24 orientations.
+        public static int QuarterTurn(int current,Vector3 axis)
         {
             if((uint)current>=SpatialOrientation.All.Count)throw new ArgumentOutOfRangeException(nameof(current));
-            var rotation=Quaternion.AngleAxis(90f,tilt?Vector3.right:Vector3.up)*LocalRotation(new SpatialPose(default,current));
+            var rotation=Quaternion.AngleAxis(90f,axis)*LocalRotation(new SpatialPose(default,current));
             int best=0;float similarity=-1f;
             for(int i=0;i<SpatialOrientation.All.Count;i++)
             {
