@@ -84,7 +84,7 @@ namespace Brickora
         Part[] trayParts=Array.Empty<Part>();
         int unlocked;
         bool libraryOpen, settingsOpen, reducedMotion;
-        bool homeOpen=true, collectionOnly;
+        bool homeOpen, collectionOnly;
         int tutorialStep=-1;
         bool pinchRejected;
         float showcaseReturnZoom=5.2f;
@@ -253,6 +253,8 @@ namespace Brickora
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
             LoadLevel(progress.active);
             helpOpen=false;
+            // No home screen: the game opens on the current level's start card.
+            EnterBuild();
         }
 
         static Puzzle[] LoadCatalog()
@@ -404,6 +406,7 @@ namespace Brickora
         {
             CancelEffects();if(audioSource!=null)audioSource.Stop();
             CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;restartConfirm=false;goalOrbit=false;
+            modelOverlayOpen=false;modelIntro=false;pauseOpen=false;pauseRestartConfirm=false;
             level=Mathf.Clamp(index,0,levels.Length-1);game=new Assembly(levels[level]);
             PrepareSpatialMode();if(TryLoadSpatialLevel())return;
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
@@ -624,13 +627,14 @@ namespace Brickora
             if(helpOpen){CloseHelp();return;}
             if(settingsOpen){CloseSettings();return;}
             if(libraryOpen){libraryOpen=false;return;}
+            if(pauseOpen){ClosePause();return;}
             if(modelOverlayOpen){CloseModelCard();return;}
             if(viewingGoal){CloseGoal();return;}
             if(showcase){ExitShowcase();return;}
             if(homeOpen)return;
             if(HasPreview){ClearPreview();message=SpatialMode?"Drag a brick into the scene.":"Choose another connection.";return;}
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
-            homeOpen=true;
+            if(RetainedHudActive)OpenPause();else homeOpen=true;
         }
         void OnApplicationPause(bool paused){if(paused){CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
         Vector2 TouchToUi(Vector2 p)=>new Vector2((p.x-uiOrigin.x)/uiScale,(Screen.height-p.y-uiOrigin.y)/uiScale);
@@ -778,7 +782,7 @@ namespace Brickora
             CancelAllPointers();homeOpen=false;libraryOpen=false;
             helpOpen=false;
             tutorialStep=PlayerPrefs.GetInt("Brickora.TutorialSeen",0)==0?0:-1;
-            if(goalPending)OpenGoal(true);
+            if(goalPending)BeginLevelIntro();
         }
         void OpenGoal(bool intro)
         {
@@ -897,7 +901,7 @@ namespace Brickora
             if(Btn(new Rect(12,y+161,small,44),HasPreview?"Cancel":restartConfirm?"Confirm":"Restart",HasPreview||BuildCount>0,secondary)){
                 if(HasPreview)ClearPreview();
                 else if(!restartConfirm)restartConfirm=true;
-                else{restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);}
+                else{restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();BeginLevelIntro();}
             }
             if(Btn(new Rect(20+small,y+161,w-32-small,44),removeIndex>=0?"Confirm removal":"BUILD!",removeIndex>=0||HasPreview,primary)){if(removeIndex>=0)Remove();else Place();}
         }
@@ -1137,7 +1141,7 @@ namespace Brickora
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
             if(HasPreview){ClearPreview();message=SpatialMode?"Drag a brick into the scene.":"Choose another connection.";return;}
             if(!restartConfirm){restartConfirm=true;return;}
-            restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();OpenGoal(true);
+            restartConfirm=false;CancelEffects();if(SpatialMode)spatialBuild.Reset();else game.Reset();completed=false;Persist();Rebuild();BeginLevelIntro();
         }
         void RebuildHudTray()
         {

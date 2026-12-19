@@ -210,7 +210,7 @@ namespace Brickora
 
             // Header: pause, level name, stars. White pills on the sky.
             hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=12;hudHeader.style.paddingRight=12;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
-            var pause=CandyButton(hudHeader,"Home",()=>{CancelAllPointers();CloseModelCard();homeOpen=true;},Color.white,new Color(.11f,.17f,.36f,.16f),48,48,"Pause",18,Toy.Ink);pause.style.borderBottomWidth=3;
+            var pause=CandyButton(hudHeader,"Home",OpenPause,Color.white,new Color(.11f,.17f,.36f,.16f),48,48,"Pause",18,Toy.Ink);pause.style.borderBottomWidth=3;
             var banner=HudRow();banner.style.flexGrow=1;banner.style.flexBasis=0;banner.style.minWidth=0;banner.style.height=48;banner.style.marginLeft=8;banner.style.marginRight=8;
             SoftSurface(banner,24);banner.style.alignItems=Align.Center;banner.style.justifyContent=Justify.Center;banner.style.paddingLeft=10;banner.style.paddingRight=12;banner.pickingMode=PickingMode.Ignore;hudHeader.Add(banner);
             hudLevel=ToyLabel("",12,Color.white);hudLevel.style.backgroundColor=Toy.Hex(0xef4a57);hudLevel.style.height=22;hudLevel.style.minWidth=22;hudLevel.style.paddingLeft=7;hudLevel.style.paddingRight=7;RoundElement(hudLevel,11);hudLevel.style.marginRight=8;hudLevel.style.flexShrink=0;banner.Add(hudLevel);
@@ -289,6 +289,7 @@ namespace Brickora
             CreateBrickBar();
             CreateModelWindow();
             CreateStageOverlay();
+            CreateMenuCards();
         }
 
         void RegisterBuildSceneInput()
@@ -329,7 +330,7 @@ namespace Brickora
         // Footer heights include room for every row plus a few units of slack:
         // content that overflowed the old 178 was cut off at the screen's bottom edge.
         const float GoalFooterHeight=136, ShowcaseFooterHeight=122;
-        float PlayfulFooterHeight=>completed?178:SpatialMode?156:210;
+        float PlayfulFooterHeight=>completed?(retainedHudFailed?178:0):SpatialMode?156:210;
         VisualElement hudSkyBleed;Label hudTrayEmpty;UiButton hudRestart;UiImage hudRestartIcon;
         // Runtime panels have no theme stylesheet, so a ScrollView's viewport
         // does not clip by itself and its cards draw over neighbouring UI.
@@ -350,6 +351,7 @@ namespace Brickora
             hudMascot.style.width=StyleKeyword.Auto;hudMascot.style.height=StyleKeyword.Auto;hudMascot.style.maxWidth=w-24-(SpatialMode&&!completed?112:0);
             HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
             LayoutModelWindow(w,h,footerHeight);
+            LayoutMenuCards(w,h);
         }
 
         void RebuildStepPath()
