@@ -554,7 +554,7 @@ namespace Brickora
         }
         void Update()
         {
-            try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();}catch(InvalidOperationException){}
+            try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();else KeyboardShortcuts();}catch(InvalidOperationException){}
             if((libraryOpen||homeOpen)&&!settingsOpen&&!helpOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
@@ -589,12 +589,16 @@ namespace Brickora
                     if(!pinching||previousPinch==0){
                         Vector2 p=TouchToUi(a.position),q=TouchToUi(b.position);
                         var activeRect=viewingGoal||collectionPreview?referenceRect:buildRect;
-                        pinchRejected=(pinching&&pinchRejected)||!(activeRect.Contains(p)&&activeRect.Contains(q))||(!viewingGoal&&!showcase&&(BuildControls().Contains(p)||BuildControls().Contains(q)));
+                        pinchRejected=(pinching&&pinchRejected)||!(activeRect.Contains(p)&&activeRect.Contains(q))||(!viewingGoal&&!showcase&&(BuildControls().Contains(p)||BuildControls().Contains(q)))||!TouchOnScene(a.position)||!TouchOnScene(b.position);
                         previousPinch=0;
                     }
+                    // A second finger on a button (Turn while dragging) is a tap, not a pinch.
+                    if(pinchRejected&&!pinching){previousPinch=0;}
+                    else{
                     if(!pinchRejected&&previousPinch>0&&d>1){zoom=Mathf.Clamp(zoom*previousPinch/d,2.5f,MaxZoom);autoOrbit=false;if(showcase){yaw=Mathf.Repeat(yaw+showcaseYaw,360);showcaseYaw=0;}}
                     if(!pinchRejected)goalOrbit=false;
                     previousPinch=d;pinching=true;dragging=false;CancelSpatialPointer();if(hudPointer>=0)CancelHudPointer();if(goalPointer>=0)CancelGoalPointer();if(showcasePointer>=0)CancelShowcasePointer();
+                    }
                 }else if(Input.touchCount==0||!sceneVisible){pinching=false;pinchRejected=false;previousPinch=0;}
                 else if(pinching){previousPinch=0;}
             }catch(InvalidOperationException){}
@@ -1158,8 +1162,8 @@ namespace Brickora
                 }
                 if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var selectedItem)){hudTray.ScrollTo(selectedItem.button);trayReveal=false;}
                 hudUndo.SetEnabled(BuildCanUndo);hudRedo.SetEnabled(BuildCanRedo);hudUndo.style.opacity=BuildCanUndo?1f:.45f;hudRedo.style.display=BuildCanRedo?DisplayStyle.Flex:DisplayStyle.None;
-                hudRotate.SetEnabled(CanRotatePart&&spatialPointer<0);hudRotate.style.opacity=CanRotatePart?1f:.45f;
-                hudTilt.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&CanRotatePart&&spatialPointer<0);hudTilt.style.opacity=CanRotatePart?1f:.45f;
+                bool canTurn=CanTurnSomething;hudRotate.SetEnabled(canTurn);hudRotate.style.opacity=canTurn?1f:.45f;
+                hudTilt.style.display=SpatialMode?DisplayStyle.Flex:DisplayStyle.None;hudTilt.SetEnabled(SpatialMode&&canTurn);hudTilt.style.opacity=canTurn?1f:.45f;
                 hudRemove.SetEnabled(BuildCount>0);hudRemove.style.opacity=BuildCount>0?1f:.5f;hudRemove.tooltip=removeMode?"Stop removing":"Remove";
                 hudRemove.style.backgroundColor=removeMode?new Color(.85f,.21f,.27f):new Color(.96f,.49f,.13f);hudRemove.style.borderBottomColor=removeMode?new Color(.62f,.12f,.17f):new Color(.66f,.30f,.04f);
                 hudCancel.SetEnabled(removeMode||HasPreview||BuildCount>0);hudCancel.style.opacity=removeMode||HasPreview||BuildCount>0?1f:.5f;hudCancel.text=removeMode||HasPreview?"Cancel":restartConfirm?"Sure?":"Restart";

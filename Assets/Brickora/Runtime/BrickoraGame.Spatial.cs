@@ -150,7 +150,7 @@ namespace Brickora
             spatialTargetBounds=SpatialModelBounds(spatialPuzzle);modelCenterHeight=spatialTargetBounds.center.y;spatialModelExtent=spatialTargetBounds.size.magnitude;
             showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;CloseStageCelebration();
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
-            selected=trayParts[0];turn=0;spatialOrientation=0;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
+            selected=trayParts[0];turn=0;spatialOrientation=0;spatialActiveId=0;spatialTapPoint=null;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
             bool restored=true,recoveredBackup=false;
             if(PlayerPrefs.HasKey(SpatialSaveKey)||PlayerPrefs.HasKey(SpatialSaveKey+".last-good"))
@@ -302,14 +302,7 @@ namespace Brickora
             if(RemainingPart(p)<=0)return;
             ClearPreview();removeMode=false;removeIndex=-1;RestoreSpatialMaterials();
             if(!p.Equals(selected))spatialOrientation=0;
-            selected=p;spatialOrbitMode=false;message="Drag the selected brick into the scene.";Play(false);
-        }
-        void RotateSpatial(bool tilt=false)
-        {
-            if(!CanRotatePart||spatialPointer>=0)return;
-            ClearPreview();spatialOrbitMode=false;
-            spatialOrientation=SpatialDragProjection.QuarterTurn(spatialOrientation,tilt);
-            message=tilt?"Tilted 90°. Drag to connect.":"Turned 90°. Drag to connect.";Cue(FeedbackEnvelope.Cue.Rotate);
+            selected=p;spatialOrbitMode=false;spatialActiveId=0;message="Drag the selected brick into the scene.";Play(false);
         }
         UnityEngine.Texture SpatialThumbnail(Part p)
         {
@@ -365,7 +358,7 @@ namespace Brickora
             if(completed||pinching||spatialPointer>=0||RemainingPart(p)<=0)return false;
             SelectSpatial(p);
             if(!spatialDrag.BeginPlace(pointer,p.Shape.ToString(),p.Ink))return false;
-            spatialPointer=pointer;spatialStart=point;spatialHeld=p;spatialFromTray=true;spatialMoved=false;spatialCapture=capture;
+            spatialPointer=pointer;spatialStart=spatialLastPoint=point;spatialHeld=p;spatialFromTray=true;spatialMoved=false;spatialCapture=capture;
             return true;
         }
         bool BeginSpatialScene(int pointer,Vector2 point)
@@ -377,7 +370,7 @@ namespace Brickora
             var p=spatialBuild.Parts[index];
             if(!spatialDrag.BeginMove(pointer,p.Id))return false;
             if(!SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(point),pivot,true,out spatialProjection)){spatialDrag.Cancel();return false;}
-            spatialPointer=pointer;spatialStart=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;spatialMovingView=placed[index];
+            spatialPointer=pointer;spatialStart=spatialLastPoint=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;spatialMovingView=placed[index];spatialMoveOrientation=p.Pose.OrientationIndex;
             return true;
         }
         void DisplaySpatialGhost(SpatialPart p,bool valid=true)
@@ -402,12 +395,13 @@ namespace Brickora
         void UpdateSpatialPointer(int pointer,Vector2 point)
         {
             if(pointer!=spatialPointer||pinching||!spatialDrag.Active)return;
+            spatialLastPoint=point;
             if(Vector2.Distance(point,spatialStart)>6)spatialMoved=true;
             if(!spatialMoved)return;
             if(!SpatialDropArea(point)){spatialDrag.ClearPreview(pointer);DestroySpatialGhost();if(spatialMovingView!=null)spatialMovingView.SetActive(true);return;}
             if(spatialMovingView!=null)spatialMovingView.SetActive(false);
             int orientation=spatialOrientation;
-            if(spatialDrag.IsMoving)orientation=spatialBuild.Parts.First(p=>p.Id==spatialDrag.MovingId).Pose.OrientationIndex;
+            if(spatialDrag.IsMoving)orientation=spatialMoveOrientation;
             if(spatialFromTray&&spatialProjection==null)
             {
                 PickSpatial(point,out var pivot);
@@ -438,9 +432,10 @@ namespace Brickora
             if(pointer!=spatialPointer)return;
             UpdateSpatialPointer(pointer,point);
             bool moved=spatialMoved;
+            int droppedId=spatialDrag.Preview!=null?spatialDrag.Preview.Id:0;
             var result=moved&&SpatialDropArea(point)?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
             var part=spatialHeld;CancelSpatialPointer();
-            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved)AfterSpatialEdit(part);
+            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved){AfterSpatialEdit(part);spatialActiveId=droppedId;if(!completed&&stageCelebration<0)message="Nice! Tap Turn or Tilt to spin it.";}
             else if(moved&&result==SpatialDropResult.Rejected){message="Drop cancelled. Try another connection.";Cue(FeedbackEnvelope.Cue.Invalid);}
         }
         void CancelSpatialPointer()
@@ -470,13 +465,13 @@ namespace Brickora
             if(SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(p),pivot,false,out var projection)&&
                 projection.TryPose(SpatialScreen(p),spatialOrientation,out var desired)&&
                 spatialBuild.TryPreviewPlace(selected.Shape.ToString(),selected.Ink,desired,155,out spatialPending))
-            {DisplaySpatialGhost(spatialPending);message="Ready to connect.";}
-            else message="Drag closer to a connection.";
+            {DisplaySpatialGhost(spatialPending);spatialTapPoint=p;message="Ready to connect.";}
+            else{spatialTapPoint=null;message="Drag closer to a connection.";}
         }
         void PlaceSpatial()
         {
             var p=spatialPending;if(p==null)return;
-            if(spatialBuild.Place(p))AfterSpatialEdit(VisualPart(p));else{ClearPreview();message="Connection no longer available.";}
+            if(spatialBuild.Place(p)){AfterSpatialEdit(VisualPart(p));spatialActiveId=p.Id;spatialTapPoint=null;}else{ClearPreview();message="Connection no longer available.";}
         }
         void RestoreSpatialMaterials()
         {
