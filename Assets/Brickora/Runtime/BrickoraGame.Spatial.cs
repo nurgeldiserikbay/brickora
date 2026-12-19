@@ -314,7 +314,7 @@ namespace Brickora
             try
             {
                 MakeSpatialBrick(piece,stage.transform);
-                if(spatialOrientationThumbnail==null){spatialOrientationThumbnail=new RenderTexture(128,128,16,RenderTextureFormat.ARGB32){antiAliasing=2,name="Selected brick orientation"};spatialOrientationThumbnail.Create();}
+                if(spatialOrientationThumbnail==null){spatialOrientationThumbnail=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32){antiAliasing=4,name="Selected brick orientation"};spatialOrientationThumbnail.Create();}
                 var bounds=SpatialBoundsOf(new[]{piece});var center=stage.transform.TransformPoint(bounds.center);
                 thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-9);
                 thumbnailCamera.transform.LookAt(center);thumbnailCamera.orthographicSize=Mathf.Max(1f,bounds.size.magnitude*.68f);
@@ -434,9 +434,11 @@ namespace Brickora
             UpdateSpatialPointer(pointer,point);
             bool moved=spatialMoved;
             int droppedId=spatialDrag.Preview!=null?spatialDrag.Preview.Id:0;
+            int tappedId=!moved&&!spatialFromTray&&spatialDrag.IsMoving?spatialDrag.MovingId:0;
             var result=moved&&SpatialDropArea(point)?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
             var part=spatialHeld;CancelSpatialPointer();
-            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved){AfterSpatialEdit(part);spatialActiveId=droppedId;if(!completed&&stageCelebration<0)message="Nice! Tap Turn or Tilt to spin it.";}
+            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved){AfterSpatialEdit(part);spatialActiveId=droppedId;if(!completed&&stageCelebration<0)message="Nice! Tap a coloured button to turn it.";}
+            else if(tappedId>0)SelectSpatialPart(tappedId);
             else if(moved&&result==SpatialDropResult.Rejected){message="Drop cancelled. Try another connection.";Cue(FeedbackEnvelope.Cue.Invalid);}
         }
         void CancelSpatialPointer()
@@ -612,7 +614,7 @@ namespace Brickora
             if(completed)
             {
                 if(Btn(new Rect(12,y+45,w-24,55),"Admire your creation",true,primary))EnterShowcase();
-                if(Btn(new Rect(12,y+110,w-24,55),level+1<levels.Length?"Next level":"Collection")){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                if(Btn(new Rect(12,y+110,w-24,55),level+1<levels.Length?"Next level":"Levels")){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
                 return;
             }
             if(Btn(new Rect(4,y+38,32,48),"<",spatialPage>0))spatialPage--;

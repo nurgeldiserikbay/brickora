@@ -39,7 +39,7 @@ namespace Brickora
 
         static void ToyBannerStyle(VisualElement e,Color fill,Color rim)
         {
-            e.style.backgroundColor=fill;e.style.backgroundImage=StyleKeyword.None;Border(e,3,Color.white);e.style.borderBottomWidth=6;e.style.borderBottomColor=rim;RoundElement(e,18);
+            e.style.backgroundColor=fill;e.style.backgroundImage=StyleKeyword.None;Border(e,0,Color.clear);e.style.borderBottomWidth=6;e.style.borderBottomColor=rim;RoundElement(e,18);
             e.style.paddingLeft=18;e.style.paddingRight=18;e.style.paddingTop=4;e.style.paddingBottom=5;e.style.justifyContent=Justify.Center;
         }
 

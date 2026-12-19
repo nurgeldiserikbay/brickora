@@ -103,8 +103,8 @@ namespace Brickora
             var b=new UiButton(action){text=icon==null?label:""};b.tooltip=label;
             b.style.width=width;b.style.height=height;b.style.minHeight=height;b.style.flexShrink=0;Margins(b,0);
             b.style.paddingLeft=0;b.style.paddingRight=0;b.style.paddingTop=0;b.style.paddingBottom=4;
-            b.style.backgroundColor=fill;b.style.backgroundImage=new StyleBackground(PlasticShade(false));
-            Border(b,0,Color.clear);b.style.borderBottomWidth=5;b.style.borderBottomColor=rim;b.style.borderTopWidth=2;b.style.borderTopColor=new Color(1,1,1,.35f);
+            b.style.backgroundColor=fill;b.style.backgroundImage=StyleKeyword.None;
+            Border(b,0,Color.clear);b.style.borderBottomWidth=4;b.style.borderBottomColor=rim;
             RoundElement(b,Mathf.Min(height,width)*.5f);
             b.style.color=ink??Color.white;b.style.fontSize=fontSize;b.style.unityFontStyleAndWeight=FontStyle.Bold;b.style.unityTextAlign=TextAnchor.MiddleCenter;
             b.style.alignItems=Align.Center;b.style.justifyContent=Justify.Center;b.style.flexDirection=FlexDirection.Row;
@@ -119,11 +119,14 @@ namespace Brickora
         Texture2D ToyTexture(string name,int width,int height,Func<float,float,Color> shade)
         {
             if(toyArt.TryGetValue(name,out var cached))return cached;
-            var texture=new Texture2D(width,height,TextureFormat.RGBA32,false){name="Brickora toy "+name,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-            var pixels=new Color32[width*height];
-            // Texture rows run bottom-up; shade() receives top-down coordinates.
-            for(int y=0;y<height;y++)for(int x=0;x<width;x++)pixels[(height-1-y)*width+x]=shade(x+.5f,y+.5f);
-            texture.SetPixels32(pixels);texture.Apply(false,true);toyArt[name]=texture;return texture;
+            // Drawn at 3x the design size, with mipmaps: phone screens show this art
+            // at roughly 3 pixels per design unit, so 1x art looked soft and pixelated.
+            int k=width<=8?1:ArtScale,tw=width*k,th=height*k;
+            var texture=new Texture2D(tw,th,TextureFormat.RGBA32,true){name="Brickora toy "+name,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=1};
+            var pixels=new Color32[tw*th];
+            // Texture rows run bottom-up; shade() receives top-down design coordinates.
+            for(int y=0;y<th;y++)for(int x=0;x<tw;x++)pixels[(th-1-y)*tw+x]=shade((x+.5f)/k,(y+.5f)/k);
+            texture.SetPixels32(pixels);texture.Apply(true,true);toyArt[name]=texture;return texture;
         }
         Texture2D SkyArt()=>ToyTexture("sky",4,128,(x,y)=>Color.Lerp(Toy.SkyTop,Toy.SkyBottom,y/128f));
         Texture2D CloudArt()=>ToyTexture("cloud",128,64,(x,y)=>{
@@ -202,12 +205,12 @@ namespace Brickora
             hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=12;hudHeader.style.paddingRight=12;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
             CandyButton(hudHeader,"Home",()=>{CancelAllPointers();homeOpen=true;},Toy.Yellow,Toy.YellowRim,50,50,"Pause",18,Toy.Navy);
             var banner=new VisualElement();banner.style.flexGrow=1;banner.style.flexBasis=0;banner.style.minWidth=0;banner.style.height=54;banner.style.marginLeft=8;banner.style.marginRight=8;
-            banner.style.backgroundColor=Toy.Red;Border(banner,3,Color.white);banner.style.borderBottomWidth=6;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,16);
+            banner.style.backgroundColor=Toy.Red;Border(banner,0,Color.clear);banner.style.borderBottomWidth=6;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,16);
             banner.style.justifyContent=Justify.Center;banner.pickingMode=PickingMode.Ignore;hudHeader.Add(banner);
             hudLevel=ToyLabel("",11,Toy.Hex(0xffe0e3));hudLevel.style.height=14;banner.Add(hudLevel);
             hudName=ToyLabel("",20,Color.white);hudName.style.height=26;banner.Add(hudName);
             var stars=HudRow();stars.style.height=50;stars.style.width=74;stars.style.flexShrink=0;stars.style.alignItems=Align.Center;stars.style.justifyContent=Justify.Center;
-            stars.style.backgroundColor=Toy.Navy;Border(stars,3,Color.white);stars.style.borderBottomWidth=5;stars.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(stars,16);stars.pickingMode=PickingMode.Ignore;hudHeader.Add(stars);
+            stars.style.backgroundColor=Toy.Navy;Border(stars,0,Color.clear);stars.style.borderBottomWidth=5;stars.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(stars,16);stars.pickingMode=PickingMode.Ignore;hudHeader.Add(stars);
             var star=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};star.style.width=24;star.style.height=24;star.pickingMode=PickingMode.Ignore;stars.Add(star);
             hudStars=ToyLabel("0",19,Color.white);hudStars.style.marginLeft=4;stars.Add(hudStars);hudStarPill=stars;
             hudProgressFill=new VisualElement();hudCount=ToyLabel("",12,Color.white);
@@ -228,7 +231,8 @@ namespace Brickora
             CandyButton(hudTools,"Zoom in",()=>zoom=Mathf.Max(2.5f,zoom-ZoomStep),light,lightRim,40,40,"+",18,Toy.Ink).style.marginBottom=6;
             CandyButton(hudTools,"Zoom out",()=>zoom=Mathf.Min(MaxZoom,zoom+ZoomStep),light,lightRim,40,40,"−",18,Toy.Ink).style.marginBottom=14;
             hudUndo=CandyButton(hudTools,"Undo",Undo,Color.white,lightRim,40,40,"Undo",18,Toy.Ink);hudUndo.style.marginBottom=6;
-            hudRedo=CandyButton(hudTools,"Redo",Redo,Color.white,lightRim,40,40,"Redo",18,Toy.Ink);
+            hudRedo=CandyButton(hudTools,"Redo",Redo,Color.white,lightRim,40,40,"Redo",18,Toy.Ink);hudRedo.style.marginBottom=14;
+            hudRestart=CandyButton(hudTools,"Restart",CancelOrRestart,light,lightRim,40,40,"Restart",18,Toy.Ink);hudRestartIcon=hudRestart.Q<UiImage>();
 
             // Right rail of round buttons.
             hudRail=new VisualElement();hudRail.pickingMode=PickingMode.Ignore;hudRail.style.alignItems=Align.Center;buildHud.Add(hudRail);
@@ -272,7 +276,7 @@ namespace Brickora
             hudTrash=CandyButton(hudConfirmRow,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();},Toy.Orange,Toy.OrangeRim,52,52,"Remove");hudRemove=hudTrash;
             hudCancel=CandyButton(hudConfirmRow,"Restart",CancelOrRestart,Toy.Hex(0x6d86d9),Toy.BoxRim,78,52,null,14);hudCancel.style.marginLeft=8;
             hudConnect=CandyButton(hudConfirmRow,"BUILD!",()=>{if(SpatialMode)ConfirmSpatialAction();else if(removeIndex>=0)Remove();else Place();},Toy.Green,Toy.GreenRim,10,52,null,22);
-            hudConnect.style.width=StyleKeyword.Auto;hudConnect.style.flexGrow=1;hudConnect.style.flexBasis=0;hudConnect.style.marginLeft=8;Border(hudConnect,3,Color.white);hudConnect.style.borderBottomWidth=6;hudConnect.style.borderBottomColor=Toy.GreenRim;
+            hudConnect.style.width=StyleKeyword.Auto;hudConnect.style.flexGrow=1;hudConnect.style.flexBasis=0;hudConnect.style.marginLeft=8;Border(hudConnect,0,Color.clear);hudConnect.style.borderBottomWidth=6;hudConnect.style.borderBottomColor=Toy.GreenRim;
             hudBuildLabel=null;
 
             // Level complete: stars and the next level, kept in the tray.
@@ -283,7 +287,7 @@ namespace Brickora
             hudCompleteTitle=ToyLabel("You did it!",24,Toy.Yellow);hudCompleteTitle.style.height=30;hudCompleteTitle.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(hudCompleteTitle);
             victoryCaption=ToyLabel("",13,Toy.Hex(0xdfe7ff));victoryCaption.style.height=18;victoryCaption.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(victoryCaption);
             hudNext=CandyButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);},Toy.Green,Toy.GreenRim,10,50,null,21);
-            hudNext.style.width=StyleKeyword.Auto;hudNext.style.marginTop=4;Border(hudNext,3,Color.white);hudNext.style.borderBottomWidth=6;hudNext.style.borderBottomColor=Toy.GreenRim;
+            hudNext.style.width=StyleKeyword.Auto;hudNext.style.marginTop=4;Border(hudNext,0,Color.clear);hudNext.style.borderBottomWidth=6;hudNext.style.borderBottomColor=Toy.GreenRim;
             hudAdmire=CandyButton(hudCompletion,"Look at my model",EnterShowcase,Toy.Hex(0x6d86d9),Toy.BoxRim,10,42,null,15);hudAdmire.style.width=StyleKeyword.Auto;hudAdmire.style.marginTop=8;
 
             CreateStageOverlay();
@@ -327,13 +331,13 @@ namespace Brickora
         // Footer heights include room for every row plus a few units of slack:
         // content that overflowed the old 178 was cut off at the screen's bottom edge.
         const float GoalFooterHeight=136, ShowcaseFooterHeight=122;
-        float PlayfulFooterHeight=>completed?178:198;
-        VisualElement hudSkyBleed;Label hudTrayEmpty;
+        float PlayfulFooterHeight=>completed?178:SpatialMode?144:198;
+        VisualElement hudSkyBleed;Label hudTrayEmpty;UiButton hudRestart;UiImage hudRestartIcon;
         // Runtime panels have no theme stylesheet, so a ScrollView's viewport
         // does not clip by itself and its cards draw over neighbouring UI.
         static void ClipScroll(ScrollView scroll){scroll.style.overflow=Overflow.Hidden;scroll.contentViewport.style.overflow=Overflow.Hidden;}
         float StepPathSpace=>StagedLevel&&!completed?StepPathHeight+8:0;
-        Rect PlayfulToolsRect=>new Rect(buildRect.x+10,buildRect.y+6+StepPathSpace,40,230);
+        Rect PlayfulToolsRect=>new Rect(buildRect.x+10,buildRect.y+6+StepPathSpace,40,SpatialMode?290:236);
 
         void LayoutPlayfulHud(float w,float h,float footerHeight)
         {
@@ -380,7 +384,7 @@ namespace Brickora
                 badge.style.backgroundColor=done?Toy.Done:now?Toy.Current:Toy.Locked;
                 badge.style.borderBottomColor=done?Toy.Hex(0x1c8a36):now?Toy.Hex(0x9c4600):Toy.Hex(0x8e9ab4);
                 badge.style.marginTop=now?-6:0;
-                Border(badge,now?3:0,Color.white);badge.style.borderBottomWidth=4;badge.style.borderBottomColor=now?Toy.Hex(0x9c4600):done?Toy.Hex(0x1c8a36):Toy.Hex(0x8e9ab4);
+                Border(badge,0,Color.clear);badge.style.borderBottomWidth=4;badge.style.borderBottomColor=now?Toy.Hex(0x9c4600):done?Toy.Hex(0x1c8a36):Toy.Hex(0x8e9ab4);
                 if(now)badge.style.scale=new UnityEngine.UIElements.Scale(Vector3.one*(1f+.05f*glow));else badge.style.scale=new UnityEngine.UIElements.Scale(Vector3.one);
                 icon.style.display=now?DisplayStyle.None:DisplayStyle.Flex;icon.image=ControlIcon(done?"Check":"Lock");
                 number.style.display=now?DisplayStyle.Flex:DisplayStyle.None;
@@ -417,7 +421,7 @@ namespace Brickora
                 confetti.Add((piece,(float)random.NextDouble(),60+(float)random.NextDouble()*90,(float)random.NextDouble()*360-180,(float)random.NextDouble()*1.2f));
             }
             var column=new VisualElement();column.style.flexGrow=1;column.style.width=Length.Percent(100);column.style.maxWidth=440;column.style.alignItems=Align.Center;column.style.paddingLeft=16;column.style.paddingRight=16;column.style.paddingTop=24;column.style.paddingBottom=18;column.pickingMode=PickingMode.Ignore;stageOverlay.Add(column);
-            var banner=new VisualElement();banner.style.backgroundColor=Toy.Red;Border(banner,4,Color.white);banner.style.borderBottomWidth=8;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,20);
+            var banner=new VisualElement();banner.style.backgroundColor=Toy.Red;Border(banner,0,Color.clear);banner.style.borderBottomWidth=8;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,20);
             banner.style.paddingLeft=26;banner.style.paddingRight=26;banner.style.paddingTop=6;banner.style.paddingBottom=8;banner.pickingMode=PickingMode.Ignore;column.Add(banner);
             stageKicker=ToyLabel("",13,Toy.Hex(0xffe0e3));stageKicker.style.height=18;banner.Add(stageKicker);
             stageTitle=ToyLabel("",30,Color.white);stageTitle.style.height=38;banner.Add(stageTitle);
@@ -428,16 +432,16 @@ namespace Brickora
             var bubble=new VisualElement();bubble.style.flexGrow=1;bubble.style.flexShrink=1;bubble.style.minWidth=0;bubble.style.marginLeft=8;bubble.style.backgroundColor=Color.white;Border(bubble,3,Toy.Navy);RoundElement(bubble,16);
             bubble.style.paddingLeft=12;bubble.style.paddingRight=12;bubble.style.paddingTop=8;bubble.style.paddingBottom=9;bubble.pickingMode=PickingMode.Ignore;talk.Add(bubble);
             stageSpeech=HomeLabel("",15,Toy.Ink,true);stageSpeech.style.unityTextAlign=TextAnchor.MiddleLeft;Margins(stageSpeech,0);bubble.Add(stageSpeech);
-            var reward=HudRow();reward.style.alignSelf=Align.FlexEnd;reward.style.marginTop=10;reward.style.alignItems=Align.Center;reward.style.backgroundColor=Toy.Navy;Border(reward,3,Color.white);reward.style.borderBottomWidth=5;reward.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(reward,16);
+            var reward=HudRow();reward.style.alignSelf=Align.FlexEnd;reward.style.marginTop=10;reward.style.alignItems=Align.Center;reward.style.backgroundColor=Toy.Navy;Border(reward,0,Color.clear);reward.style.borderBottomWidth=5;reward.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(reward,16);
             reward.style.paddingLeft=10;reward.style.paddingRight=12;reward.style.height=42;reward.pickingMode=PickingMode.Ignore;column.Add(reward);
             var rewardStar=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};rewardStar.style.width=24;rewardStar.style.height=24;rewardStar.pickingMode=PickingMode.Ignore;reward.Add(rewardStar);
             var plus=ToyLabel("+3",20,Color.white);plus.style.marginLeft=4;reward.Add(plus);
             var grow=new VisualElement();grow.style.flexGrow=1;grow.pickingMode=PickingMode.Ignore;column.Add(grow);
-            var next=new VisualElement();next.style.alignSelf=Align.Stretch;next.style.backgroundColor=Toy.Box;Border(next,4,Color.white);next.style.borderBottomWidth=8;next.style.borderBottomColor=Toy.BoxRim;RoundElement(next,22);
+            var next=new VisualElement();next.style.alignSelf=Align.Stretch;next.style.backgroundColor=Toy.Box;Border(next,0,Color.clear);next.style.borderBottomWidth=8;next.style.borderBottomColor=Toy.BoxRim;RoundElement(next,22);
             next.style.paddingLeft=14;next.style.paddingRight=14;next.style.paddingTop=10;next.style.paddingBottom=14;column.Add(next);
             stageNextTitle=ToyLabel("",17,Color.white);stageNextTitle.style.unityTextAlign=TextAnchor.MiddleLeft;stageNextTitle.style.height=24;next.Add(stageNextTitle);
             stageNextRow=HudRow();stageNextRow.style.marginTop=10;stageNextRow.style.height=92;stageNextRow.pickingMode=PickingMode.Ignore;next.Add(stageNextRow);
-            var go=CandyButton(next,"LET'S GO!",CloseStageCelebration,Toy.Green,Toy.GreenRim,10,54,null,24);go.style.width=StyleKeyword.Auto;go.style.marginTop=12;Border(go,3,Color.white);go.style.borderBottomWidth=6;go.style.borderBottomColor=Toy.GreenRim;
+            var go=CandyButton(next,"LET'S GO!",CloseStageCelebration,Toy.Green,Toy.GreenRim,10,54,null,24);go.style.width=StyleKeyword.Auto;go.style.marginTop=12;Border(go,0,Color.clear);go.style.borderBottomWidth=6;go.style.borderBottomColor=Toy.GreenRim;
         }
 
         // Parts the given step uses, with counts, in the order it uses them.

@@ -61,12 +61,13 @@ namespace Brickora
 
         // Turns a placed brick about its own centre, then snaps it to the
         // nearest legal connection. One undo step, like a move.
-        bool TurnPlacedPart(bool tilt)
+        bool TurnPlacedPart(bool tilt)=>TurnPlacedPart(tilt?Vector3.right:Vector3.up,tilt?"Tilted!":"Turned!");
+        bool TurnPlacedPart(Vector3 axis,string done)
         {
             var part=ActivePlacedPart();
             if(part==null||spatialDrag.Active)return false;
             ClearPreview();spatialOrbitMode=false;removeMode=false;removeIndex=-1;
-            int orientation=SpatialDragProjection.QuarterTurn(part.Pose.OrientationIndex,tilt);
+            int orientation=SpatialDragProjection.QuarterTurn(part.Pose.OrientationIndex,axis);
             var desired=new SpatialPose(part.Pose.Position,orientation);
             if(spatialPuzzle.Catalog.TryCreate(part.Definition.Key,part.Id,part.Ink,desired,out var turned))
             {
@@ -84,7 +85,7 @@ namespace Brickora
                     AfterSpatialEdit(visual);spatialActiveId=part.Id;
                     if(visual.Equals(selected))spatialOrientation=orientation;
                     Cue(FeedbackEnvelope.Cue.Rotate);
-                    if(!completed&&stageCelebration<0)message=tilt?"Tilted! Tap again to keep tilting.":"Turned! Tap again to keep turning.";
+                    if(!completed&&stageCelebration<0)message=done+" Tap again to keep turning.";
                     return true;
                 }
             }
