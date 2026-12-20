@@ -979,7 +979,7 @@ namespace Brickora
             homeProgressTrack=new VisualElement();homeProgressTrack.style.height=7;homeProgressTrack.style.flexShrink=0;homeProgressTrack.style.marginTop=5;homeProgressTrack.style.marginLeft=16;homeProgressTrack.style.marginRight=16;homeProgressTrack.style.backgroundColor=MenuTrack;RoundElement(homeProgressTrack,4);homeHero.Add(homeProgressTrack);
             homeProgressBar=new VisualElement();homeProgressBar.style.height=7;homeProgressBar.style.backgroundColor=Toy.Done;MoldedSurface(homeProgressBar);RoundElement(homeProgressBar,4);homeProgressTrack.Add(homeProgressBar);
             homeActions=new VisualElement();homeActions.style.flexShrink=0;homeActions.style.justifyContent=Justify.Center;homeWideRow.Add(homeActions);
-            homePlay=HomeButton("Play",()=>{EnterBuild();if(completed)EnterShowcase();},true);homePlay.style.height=66;homePlay.style.minHeight=66;homePlay.style.marginBottom=14;homePlay.style.fontSize=25;homeActions.Add(homePlay);
+            homePlay=HomeButton("Play",EnterBuild,true);homePlay.style.height=66;homePlay.style.minHeight=66;homePlay.style.marginBottom=14;homePlay.style.fontSize=25;homeActions.Add(homePlay);
             // Restart lives here, out of the way of building; it asks once more before clearing.
             homeRestart=HomeButton("Start over",()=>{if(!restartConfirm){restartConfirm=true;return;}homeOpen=false;CancelOrRestart();});SoftButton(homeRestart);homeRestart.style.height=44;homeRestart.style.minHeight=44;homeRestart.style.fontSize=15;homeRestart.style.marginTop=-6;homeRestart.style.marginBottom=12;homeActions.Add(homeRestart);
             var nav=HudRow();nav.style.height=66;nav.style.flexShrink=0;homeActions.Add(nav);
@@ -1503,10 +1503,14 @@ namespace Brickora
         {
             showcaseHud=new VisualElement();showcaseHud.style.position=Position.Absolute;showcaseHud.pickingMode=PickingMode.Ignore;
             homeDocument.rootVisualElement.Add(showcaseHud);
-            showcaseHeader=new VisualElement();showcaseHeader.style.alignItems=Align.Center;showcaseHeader.style.justifyContent=Justify.Center;AddSkyBackdrop(showcaseHeader,SkyArt());showcaseHud.Add(showcaseHeader);
-            var showcaseBanner=new VisualElement();ToyBannerStyle(showcaseBanner,Toy.Red,Toy.RedRim);showcaseBanner.style.maxWidth=420;showcaseBanner.style.width=UnityEngine.UIElements.Length.Percent(90);showcaseHeader.Add(showcaseBanner);
-            showcaseSubtitle=ToyLabel("YOUR CREATION",11,Toy.Yellow);showcaseSubtitle.style.height=16;showcaseBanner.Add(showcaseSubtitle);
-            showcaseTitle=ToyLabel("",22,Color.white);showcaseTitle.style.height=30;showcaseBanner.Add(showcaseTitle);
+            // Same look as the build screen: sky header with white pills, and a
+            // floating white card with round tools and one big green button.
+            showcaseHeader=new VisualElement();showcaseHeader.style.flexDirection=FlexDirection.Row;showcaseHeader.style.alignItems=Align.Center;showcaseHeader.style.paddingLeft=12;showcaseHeader.style.paddingRight=12;AddSkyBackdrop(showcaseHeader,SkyArt());showcaseHud.Add(showcaseHeader);
+            var showcaseBack=CandyButton(showcaseHeader,"Back",ExitShowcase,Color.white,new Color(.11f,.17f,.36f,.16f),48,48,"Back",18,Toy.Ink);showcaseBack.style.borderBottomWidth=3;
+            var showcaseBanner=new VisualElement();showcaseBanner.style.flexGrow=1;showcaseBanner.style.minWidth=0;showcaseBanner.style.height=52;showcaseBanner.style.marginLeft=8;SoftSurface(showcaseBanner,26);
+            showcaseBanner.style.alignItems=Align.Center;showcaseBanner.style.justifyContent=Justify.Center;showcaseBanner.pickingMode=PickingMode.Ignore;showcaseHeader.Add(showcaseBanner);
+            showcaseSubtitle=ToyLabel("YOUR CREATION",11,Toy.Hex(0xe0a300));showcaseSubtitle.style.height=15;showcaseSubtitle.style.flexShrink=0;showcaseBanner.Add(showcaseSubtitle);
+            showcaseTitle=ToyLabel("",20,Toy.Ink);showcaseTitle.style.height=26;showcaseTitle.style.flexShrink=0;showcaseBanner.Add(showcaseTitle);
             showcaseScene=new VisualElement();showcaseHud.Add(showcaseScene);
             showcaseScene.RegisterCallback<PointerDownEvent>(e=>{
                 if(!RetainedShowcaseActive||pinching||e.button!=0||showcasePointer>=0)return;
@@ -1522,17 +1526,15 @@ namespace Brickora
             showcaseScene.RegisterCallback<PointerCaptureOutEvent>(_=>{showcasePointer=-1;dragging=false;});
             showcaseScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelShowcasePointer());
             showcaseScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{StopShowcaseOrbit();zoom=Mathf.Clamp(zoom+e.delta.y*.36f*ZoomStep,2.5f,MaxZoom);e.StopPropagation();});
-            showcaseFooter=new VisualElement();ToyBox(showcaseFooter);showcaseFooter.style.alignItems=Align.Center;showcaseFooter.style.paddingTop=6;showcaseHud.Add(showcaseFooter);
-            showcaseFooterContent=new VisualElement();showcaseFooterContent.style.paddingLeft=8;showcaseFooterContent.style.paddingRight=8;showcaseFooterContent.style.flexShrink=0;showcaseFooter.Add(showcaseFooterContent);
-            var tools=HudRow();tools.style.marginTop=4;tools.style.height=44;tools.style.flexShrink=0;showcaseFooterContent.Add(tools);
-            showcaseOrbitButton=HudButton(tools,"Pause",()=>{if(autoOrbit)StopShowcaseOrbit();else if(!reducedMotion)autoOrbit=true;});
-            HudButton(tools,"Reset view",ResetShowcaseView);
-            HudButton(tools,"−",()=>{StopShowcaseOrbit();zoom=Mathf.Min(MaxZoom,zoom+ZoomStep);},false,44);
-            HudButton(tools,"+",()=>{StopShowcaseOrbit();zoom=Mathf.Max(2.5f,zoom-ZoomStep);},false,44);
-            foreach(var tool in tools.Children())if(tool is UnityEngine.UIElements.Button toolButton)SoftButton(toolButton);
-            var actions=HudRow();actions.style.marginTop=8;actions.style.height=44;actions.style.flexShrink=0;showcaseFooterContent.Add(actions);
-            SoftButton(HudButton(actions,"Back",ExitShowcase,false,92));
-            showcaseNextButton=HudButton(actions,"Next level",ShowcaseNext,true);
+            showcaseFooter=new VisualElement();showcaseFooter.style.alignItems=Align.Center;showcaseFooter.pickingMode=PickingMode.Ignore;showcaseHud.Add(showcaseFooter);
+            showcaseFooterContent=new VisualElement();SoftSurface(showcaseFooterContent,28);showcaseFooterContent.style.paddingLeft=14;showcaseFooterContent.style.paddingRight=14;showcaseFooterContent.style.paddingTop=12;showcaseFooterContent.style.paddingBottom=12;showcaseFooterContent.style.flexShrink=0;showcaseFooter.Add(showcaseFooterContent);
+            var tools=HudRow();tools.style.height=56;tools.style.flexShrink=0;tools.style.justifyContent=Justify.Center;showcaseFooterContent.Add(tools);
+            UnityEngine.UIElements.Button Tool(string label,string icon,Action action){var b=CandyButton(tools,label,action,Toy.Hex(0xeef3fb),Toy.Hex(0xd5deee),52,52,icon,18,Toy.Ink);b.style.marginLeft=6;b.style.marginRight=6;return b;}
+            showcaseOrbitButton=Tool("Spin","Spin",()=>{if(autoOrbit)StopShowcaseOrbit();else if(!reducedMotion)autoOrbit=true;});
+            Tool("Reset view","Reset view",ResetShowcaseView);
+            Tool("Zoom out","−",()=>{StopShowcaseOrbit();zoom=Mathf.Min(MaxZoom,zoom+ZoomStep);});
+            Tool("Zoom in","+",()=>{StopShowcaseOrbit();zoom=Mathf.Max(2.5f,zoom-ZoomStep);});
+            showcaseNextButton=WideCandy(showcaseFooterContent,"Next level","Next",ShowcaseNext,Toy.Hex(0x34c26a),Toy.Hex(0x23964f),58,22);showcaseNextButton.style.marginTop=10;
         }
         void UpdateRetainedShowcase(float w,float h)
         {
@@ -1546,13 +1548,13 @@ namespace Brickora
                 homeSafe.style.display=DisplayStyle.None;homePanel.scale=uiScale;
                 if(showcaseHud==null)CreateRetainedShowcase();
                 showcaseHud.style.display=DisplayStyle.Flex;HudPosition(showcaseHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
-                HudPosition(showcaseHeader,0,0,w,78);
+                HudPosition(showcaseHeader,0,0,w,72);showcaseHeader.style.paddingTop=8;
                 HudPosition(showcaseScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-                HudPosition(showcaseFooter,0,h-ShowcaseFooterHeight,w,ShowcaseFooterHeight);showcaseFooterContent.style.width=Mathf.Min(w-24,440);
+                HudPosition(showcaseFooter,0,h-ShowcaseFooterHeight,w,ShowcaseFooterHeight-10);showcaseFooterContent.style.width=Mathf.Min(w-24,440);
                 showcaseTitle.text=collectionPreview?levels[collectionPreviewIndex].Name:game.Puzzle.Name;
                 showcaseSubtitle.text=collectionPreview?"FROM MY MODELS":"YOU BUILT IT!";
-                showcaseOrbitButton.text=autoOrbit?"Pause":"Orbit";showcaseOrbitButton.SetEnabled(!reducedMotion);
-                showcaseNextButton.text=collectionPreview||level+1>=levels.Length?"Levels":"Next level";
+                SetCandy(showcaseOrbitButton,autoOrbit?Toy.Hex(0xffc93c):Toy.Hex(0xeef3fb),autoOrbit?Toy.Hex(0xe0a300):Toy.Hex(0xd5deee));showcaseOrbitButton.SetEnabled(!reducedMotion);
+                CaptionOf(showcaseNextButton).text=collectionPreview||level+1>=levels.Length?"Levels":"Next level";
             }catch(Exception error){retainedShowcaseFailed=true;CancelShowcasePointer();if(showcaseHud!=null)showcaseHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained showcase unavailable; using legacy showcase. "+error.Message);}
         }
         void UpdateRetainedTransition()

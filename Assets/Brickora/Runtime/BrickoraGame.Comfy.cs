@@ -29,7 +29,7 @@ namespace Brickora
             {"Remove","\ue92e"},{"Spin","\ue577"},{"Turn","\ue577"},{"Rotate","\ue577"},{"Tilt","\ue577"},
             {"+","\ue145"},{"−","\ue15b"},{"Home","\ue9b2"},{"Settings","\ue8b8"},{"How to play","\ue8fd"},
             {"Levels","\ue9b0"},{"Play","\ue037"},{"Check","\ue668"},{"Lock","\ue899"},{"Collection","\uf720"},
-            {"Tip","\ue577"},{"Next","\ue5cc"},{"Steps","\ue53b"},{"Bricks","\uf720"},
+            {"Tip","\ue577"},{"Back","\ue5c4"},{"Next","\ue5cc"},{"Steps","\ue53b"},{"Bricks","\uf720"},
         };
         Font symbolFont;bool symbolFontLoaded;
         UiButton homeRestart;
