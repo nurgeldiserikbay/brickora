@@ -32,6 +32,12 @@ namespace Brickora.Core
                 throw new ArgumentOutOfRangeException();
             return occupied.Contains((part,connector));
         }
+        // Component label of a part (equal labels: same connected piece).
+        public int ComponentOf(int part)
+        {
+            if(part<0||part>=PartCount)throw new ArgumentOutOfRangeException();
+            return components[part];
+        }
         public bool AreConnected(int a,int b)
         {
             if(a<0||b<0||a>=PartCount||b>=PartCount)throw new ArgumentOutOfRangeException();

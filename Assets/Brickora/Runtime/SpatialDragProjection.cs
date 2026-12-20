@@ -49,6 +49,16 @@ namespace Brickora
                 new Plane(camera.transform.forward,root.TransformPoint(pivotLocal)),out pose);
         }
 
+        // Where the pointer meets the floor (a horizontal plane at the given
+        // local height): used to put a brick beside others on the floor.
+        public bool TryPoseOnFloor(Vector2 screenPixelsBottomLeft,int orientationIndex,float floorLocalY,out SpatialPose pose)
+        {
+            pose=default;
+            if(camera==null||root==null)return false;
+            return TryPoseOnPlane(screenPixelsBottomLeft,orientationIndex,
+                new Plane(root.up,root.TransformPoint(new Vector3(0,floorLocalY,0))),out pose);
+        }
+
         bool TryPoseOnPlane(Vector2 screenPixelsBottomLeft,int orientationIndex,Plane surface,out SpatialPose pose)
         {
             pose=default;

@@ -393,6 +393,15 @@ namespace Brickora
             if(ghost!=null){ghost.SetActive(false);Destroy(ghost);ghost=null;}
             spatialGhostPart=null;
         }
+        // Floor height (local units): the bottom of the lowest other part.
+        bool TrySpatialFloor(int movingId,out float floorY)
+        {
+            long bottom=long.MaxValue;
+            foreach(var part in spatialBuild.Parts)
+                if(part.Id!=movingId)foreach(var volume in part.Bounds)bottom=Math.Min(bottom,volume.Min.Y);
+            floorY=bottom==long.MaxValue?0:bottom/(float)SpatialCatalog.UnitsPerStud;
+            return bottom!=long.MaxValue;
+        }
         void UpdateSpatialPointer(int pointer,Vector2 point)
         {
             if(pointer!=spatialPointer||pinching||!spatialDrag.Active)return;
@@ -414,6 +423,9 @@ namespace Brickora
             if(!valid&&PickSpatial(point,out var anchor,spatialDrag.MovingId)>=0&&
                 spatialProjection.TryPoseAtDepth(SpatialScreen(point),orientation,anchor,out var alternate))
                 valid=spatialDrag.Update(pointer,alternate,155);
+            if(!valid&&TrySpatialFloor(spatialDrag.MovingId,out float floorY)&&
+                spatialProjection.TryPoseOnFloor(SpatialScreen(point),orientation,floorY,out var floorPose))
+                valid=spatialDrag.Update(pointer,floorPose,155);
             if(valid)
             {
                 DisplaySpatialGhost(spatialDrag.Preview);message="Release to connect.";
