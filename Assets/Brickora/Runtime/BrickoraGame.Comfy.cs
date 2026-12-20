@@ -87,12 +87,12 @@ namespace Brickora
             // Level start: level chip and a big name instead of the small title row.
             modelIntroHead=new VisualElement();modelIntroHead.style.flexShrink=0;modelIntroHead.style.alignItems=Align.Center;modelIntroHead.pickingMode=PickingMode.Ignore;modelCard.Add(modelIntroHead);
             modelIntroLevel=ToyLabel("",13,Color.white);modelIntroLevel.style.backgroundColor=Toy.Hex(0xef4a57);modelIntroLevel.style.height=24;modelIntroLevel.style.paddingLeft=12;modelIntroLevel.style.paddingRight=12;
-            RoundElement(modelIntroLevel,12);modelIntroLevel.style.borderBottomWidth=3;modelIntroLevel.style.borderBottomColor=Toy.Hex(0xb8303b);modelIntroLevel.style.letterSpacing=1;modelIntroHead.Add(modelIntroLevel);
-            modelIntroTitle=ToyLabel("",28,Toy.Ink);modelIntroTitle.style.height=38;modelIntroTitle.style.marginTop=4;modelIntroTitle.style.alignSelf=Align.Stretch;modelIntroHead.Add(modelIntroTitle);
+            RoundElement(modelIntroLevel,12);modelIntroLevel.style.borderBottomWidth=3;modelIntroLevel.style.borderBottomColor=Toy.Hex(0xb8303b);modelIntroLevel.style.flexShrink=0;modelIntroLevel.style.textOverflow=TextOverflow.Clip;modelIntroLevel.style.minWidth=90;modelIntroHead.Add(modelIntroLevel);
+            modelIntroTitle=ToyLabel("",28,Toy.Ink);modelIntroTitle.style.height=38;modelIntroTitle.style.marginTop=4;modelIntroTitle.style.alignSelf=Align.Stretch;modelIntroTitle.style.flexShrink=0;modelIntroHead.Add(modelIntroTitle);
             modelCardTitle=ToyLabel("",18,Toy.Ink);modelCardTitle.style.flexGrow=1;modelCardTitle.style.flexShrink=1;modelCardTitle.style.unityTextAlign=TextAnchor.MiddleLeft;top.Add(modelCardTitle);
             modelCardStep=ToyLabel("",12,Toy.Hex(0x5a6688));modelCardStep.style.backgroundColor=Toy.Hex(0xeef3fb);modelCardStep.style.height=24;modelCardStep.style.paddingLeft=10;modelCardStep.style.paddingRight=10;RoundElement(modelCardStep,12);modelCardStep.style.marginRight=8;top.Add(modelCardStep);
             var close=CandyButton(top,"Close",CloseModelCard,Toy.Hex(0xeef3fb),Toy.Hex(0xd5deee),40,40,"Close",18,Toy.Ink);close.style.borderBottomWidth=0;
-            modelCardImage=new UiImage{scaleMode=ScaleMode.ScaleAndCrop};modelCardImage.style.flexGrow=1;modelCardImage.style.marginTop=8;modelCardImage.style.backgroundColor=ModelBackdrop;RoundElement(modelCardImage,20);modelCardImage.style.overflow=Overflow.Hidden;modelCard.Add(modelCardImage);
+            modelCardImage=new UiImage{scaleMode=ScaleMode.ScaleToFit};modelCardImage.style.flexShrink=1;modelCardImage.style.minHeight=60;modelCardImage.style.flexGrow=1;modelCardImage.style.marginTop=8;modelCardImage.style.backgroundColor=ModelBackdrop;RoundElement(modelCardImage,20);modelCardImage.style.overflow=Overflow.Hidden;modelCard.Add(modelCardImage);
             var help=HudRow();help.pickingMode=PickingMode.Ignore;help.style.position=Position.Absolute;help.style.left=0;help.style.right=0;help.style.bottom=10;help.style.height=20;help.style.justifyContent=Justify.Center;help.style.alignItems=Align.Center;modelCardImage.Add(help);
             var spin=SymbolLabel("Spin",16,Toy.Hex(0x5a6688));if(spin!=null){spin.style.marginRight=4;help.Add(spin);}
             var helpText=ToyLabel("Drag to spin the model",12,Toy.Hex(0x5a6688));help.Add(helpText);
@@ -109,7 +109,7 @@ namespace Brickora
             var starIcon=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};starIcon.style.width=18;starIcon.style.height=18;starIcon.style.marginRight=5;starIcon.pickingMode=PickingMode.Ignore;starChip.Add(starIcon);
             starChip.Add(ToyLabel("3 stars",14,Toy.Hex(0x41507a)));
             modelIntroGo=WideCandy(modelCard,"Let's build!","Play",CloseModelCard,Toy.Hex(0x34c26a),Toy.Hex(0x23964f),64,26);modelIntroGo.style.marginTop=14;
-            modelCardFoot=ToyLabel("Tap outside to keep building",12,Toy.Hex(0x5a6688));modelCardFoot.style.height=22;modelCardFoot.style.marginTop=8;modelCardFoot.pickingMode=PickingMode.Ignore;modelCard.Add(modelCardFoot);
+            modelCardFoot=ToyLabel("Tap outside to keep building",12,Toy.Hex(0x5a6688));modelCardFoot.style.height=22;modelCardFoot.style.flexShrink=0;modelCardFoot.style.marginTop=8;modelCardFoot.pickingMode=PickingMode.Ignore;modelCard.Add(modelCardFoot);
             modelCardImage.RegisterCallback<PointerDownEvent>(e=>{
                 if(e.button!=0||modelPointer>=0)return;modelPointer=e.pointerId;modelLast=new Vector2(e.position.x,e.position.y);
                 PointerCaptureHelper.CapturePointer(modelCardImage,e.pointerId);e.StopPropagation();
@@ -244,6 +244,8 @@ namespace Brickora
             cx/=n;const float barW=6+58*3+6*2+6,barH=70;
             float x=Mathf.Clamp(cx-barW*.5f,8,buildRect.xMax-barW-8);
             float y=Mathf.Clamp(top-barH-14,buildRect.yMin+4,buildRect.yMax-barH-4);
+            // Keep clear of the model window in the top-left corner.
+            if(ModelWindowActive&&!modelOverlayOpen){var pip=PlayfulToolsRect;if(y<pip.yMax+6&&x<pip.xMax+8)x=Mathf.Min(pip.xMax+8,buildRect.xMax-barW-8);}
             brickBar.style.display=DisplayStyle.Flex;HudPosition(brickBar,x,y,barW,barH);
             bool canRemove=spatialBuild.CanRemove(id);brickBox.SetEnabled(canRemove);brickBox.style.opacity=canRemove?1f:.45f;
         }
@@ -347,11 +349,11 @@ namespace Brickora
             finishCard=new VisualElement();SoftSurface(finishCard,30);finishCard.style.position=Position.Absolute;Pad(finishCard,16);finishOverlay.Add(finishCard);
             finishStars=HudRow();finishStars.style.height=56;finishStars.style.flexShrink=0;finishStars.style.justifyContent=Justify.Center;finishStars.style.alignItems=Align.Center;finishStars.pickingMode=PickingMode.Ignore;finishCard.Add(finishStars);
             for(int i=0;i<3;i++){var star=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};float size=i==1?54:44;star.style.width=size;star.style.height=size;star.style.marginLeft=4;star.style.marginRight=4;star.pickingMode=PickingMode.Ignore;finishStars.Add(star);}
-            var built=ToyLabel("You built it!",28,Toy.Ink);built.style.height=36;built.pickingMode=PickingMode.Ignore;finishCard.Add(built);
-            finishName=ToyLabel("",15,soft);finishName.style.height=20;finishName.pickingMode=PickingMode.Ignore;finishCard.Add(finishName);
-            finishImage=new UiImage{scaleMode=ScaleMode.ScaleAndCrop};finishImage.style.flexGrow=1;finishImage.style.flexShrink=1;finishImage.style.minHeight=80;finishImage.style.marginTop=10;
+            var built=ToyLabel("You built it!",28,Toy.Ink);built.style.height=36;built.style.flexShrink=0;built.pickingMode=PickingMode.Ignore;finishCard.Add(built);
+            finishName=ToyLabel("",15,soft);finishName.style.height=20;finishName.style.flexShrink=0;finishName.pickingMode=PickingMode.Ignore;finishCard.Add(finishName);
+            finishImage=new UiImage{scaleMode=ScaleMode.ScaleToFit};finishImage.style.flexGrow=1;finishImage.style.flexShrink=1;finishImage.style.minHeight=80;finishImage.style.marginTop=10;
             finishImage.style.backgroundColor=ModelBackdrop;RoundElement(finishImage,22);finishImage.style.overflow=Overflow.Hidden;finishImage.pickingMode=PickingMode.Ignore;finishCard.Add(finishImage);
-            finishCaption=ToyLabel("",12,soft);finishCaption.style.height=18;finishCaption.style.marginTop=6;finishCaption.pickingMode=PickingMode.Ignore;finishCard.Add(finishCaption);
+            finishCaption=ToyLabel("",12,soft);finishCaption.style.height=18;finishCaption.style.flexShrink=0;finishCaption.style.marginTop=6;finishCaption.pickingMode=PickingMode.Ignore;finishCard.Add(finishCaption);
             var next=WideCandy(finishCard,"Next level","Next",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(false);},Toy.Hex(0x34c26a),Toy.Hex(0x23964f),62,24);
             next.style.marginTop=8;finishNextLabel=CaptionOf(next);
             var row=HudRow();row.style.flexShrink=0;row.style.marginTop=10;finishCard.Add(row);
@@ -364,8 +366,8 @@ namespace Brickora
             pauseOverlay.RegisterCallback<PointerUpEvent>(e=>{if(e.target==pauseOverlay){ClosePause();e.StopPropagation();}});
             pauseOverlay.RegisterCallback<PointerDownEvent>(e=>e.StopPropagation());
             pauseCard=new VisualElement();SoftSurface(pauseCard,30);pauseCard.style.position=Position.Absolute;Pad(pauseCard,16);pauseOverlay.Add(pauseCard);
-            var title=ToyLabel("Paused",28,Toy.Ink);title.style.height=36;title.pickingMode=PickingMode.Ignore;pauseCard.Add(title);
-            pauseInfo=ToyLabel("",14,soft);pauseInfo.style.height=20;pauseInfo.pickingMode=PickingMode.Ignore;pauseCard.Add(pauseInfo);
+            var title=ToyLabel("Paused",28,Toy.Ink);title.style.height=36;title.style.flexShrink=0;title.pickingMode=PickingMode.Ignore;pauseCard.Add(title);
+            pauseInfo=ToyLabel("",14,soft);pauseInfo.style.height=20;pauseInfo.style.flexShrink=0;pauseInfo.pickingMode=PickingMode.Ignore;pauseCard.Add(pauseInfo);
             var bar=new VisualElement();bar.style.height=10;bar.style.flexShrink=0;bar.style.marginTop=8;bar.style.marginLeft=24;bar.style.marginRight=24;bar.style.backgroundColor=Toy.Hex(0xe3e9f4);RoundElement(bar,5);bar.style.overflow=Overflow.Hidden;bar.pickingMode=PickingMode.Ignore;pauseCard.Add(bar);
             pauseBarFill=new VisualElement();pauseBarFill.style.height=10;pauseBarFill.style.backgroundColor=Toy.Hex(0x34c26a);RoundElement(pauseBarFill,5);pauseBarFill.pickingMode=PickingMode.Ignore;bar.Add(pauseBarFill);
             var keep=WideCandy(pauseCard,"Keep building","Play",ClosePause,Toy.Hex(0x34c26a),Toy.Hex(0x23964f),62,24);keep.style.marginTop=16;
