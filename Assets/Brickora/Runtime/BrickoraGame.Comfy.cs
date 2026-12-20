@@ -177,7 +177,7 @@ namespace Brickora
                 return;
             }
             int size=modelOverlayOpen||finish?768:320;
-            if(modelTexture==null||modelTexture.width!=size)
+            if(modelTexture==null||modelTexture.width!=size||!modelTexture.IsCreated())
             {
                 if(referenceCamera.targetTexture==modelTexture)referenceCamera.targetTexture=null;
                 if(modelTexture!=null){modelTexture.Release();Destroy(modelTexture);}
@@ -382,6 +382,7 @@ namespace Brickora
             pauseRestartLabel=CaptionOf(Tile(first,"Start over","Restart",PauseRestart,Toy.Hex(0xff9a3c),Toy.Hex(0xe57a1d),true));
             Tile(second,"Settings","Settings",()=>{pauseRestartConfirm=false;settingsScroll=Vector2.zero;settingsOpen=true;},Toy.Hex(0x9b6cf2),Toy.Hex(0x7a4fd0),false);
             Tile(second,"How to play","How to play",()=>{pauseRestartConfirm=false;helpOpen=true;},Toy.Hex(0x20b8a6),Toy.Hex(0x14907f),true);
+            var menu=WideCandy(pauseCard,"Main menu","Home",()=>{ClosePause();CloseModelCard();CancelAllPointers();homeOpen=true;},Toy.Hex(0xeef3fb),Toy.Hex(0xd5deee),46,15,Toy.Ink);menu.style.marginTop=10;
         }
         static void Pad(VisualElement e,float p){e.style.paddingLeft=p;e.style.paddingRight=p;e.style.paddingTop=p;e.style.paddingBottom=p;}
 
@@ -415,7 +416,7 @@ namespace Brickora
             pauseOverlay.style.display=pauseOpen?DisplayStyle.Flex:DisplayStyle.None;
             if(pauseOpen)
             {
-                float cardW=Mathf.Min(w-32,420),cardH=336;
+                float cardW=Mathf.Min(w-32,420),cardH=392;
                 HudPosition(pauseCard,(w-cardW)*.5f,300+Mathf.Max(HudHeaderHeight,(h-cardH)*.42f),cardW,cardH);
                 int total=Mathf.Max(1,TargetCount),built=Mathf.Min(BuildCount,total);
                 pauseInfo.text=$"Level {level+1} · {game.Puzzle.Name} · {built} / {total} bricks";

@@ -84,7 +84,7 @@ namespace Brickora
         Part[] trayParts=Array.Empty<Part>();
         int unlocked;
         bool libraryOpen, settingsOpen, reducedMotion;
-        bool homeOpen, collectionOnly;
+        bool homeOpen=true, collectionOnly;
         int tutorialStep=-1;
         bool pinchRejected;
         float showcaseReturnZoom=5.2f;
@@ -253,8 +253,6 @@ namespace Brickora
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
             LoadLevel(progress.active);
             helpOpen=false;
-            // No home screen: the game opens on the current level's start card.
-            EnterBuild();
         }
 
         static Puzzle[] LoadCatalog()
