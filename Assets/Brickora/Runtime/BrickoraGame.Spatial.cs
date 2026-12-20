@@ -496,23 +496,52 @@ namespace Brickora
             {CancelEffects();completed=false;Rebuild();Persist();Cue(FeedbackEnvelope.Cue.Remove);message="Brick returned to tray.";return;}
             ClearPreview();spatialOrbitMode=false;removeMode=!removeMode;removeIndex=-1;RestoreSpatialMaterials();message=removeMode?"Tap an exposed brick.":"Drag a brick into the scene.";
         }
+        // Tray cards: a sideways swipe scrolls the tray, a swipe up (or any
+        // other direction) lifts the brick into the scene, a tap picks it.
+        // Lifting at once on touch made the tray impossible to scroll.
+        int trayPending=-1;bool trayScrolling;Vector2 trayDown,trayLast;VisualElement trayButton;
+        const float TraySlop=10f;
         void RegisterSpatialTray(UnityEngine.UIElements.Button button,Part part)
         {
             button.RegisterCallback<PointerDownEvent>(e=>{
-                if(!SpatialMode||!RetainedHudActive||e.button!=0||!BeginSpatialTray(e.pointerId,part,SpatialPanelPoint(e.position),button))return;
+                if(!SpatialMode||!RetainedHudActive||e.button!=0||trayPending>=0||spatialPointer>=0||completed||pinching)return;
+                trayPending=e.pointerId;trayScrolling=false;trayDown=trayLast=new Vector2(e.position.x,e.position.y);trayButton=button;
                 PointerCaptureHelper.CapturePointer(button,e.pointerId);e.StopImmediatePropagation();
             },TrickleDown.TrickleDown);
             button.RegisterCallback<PointerMoveEvent>(e=>{
-                if(spatialCapture!=button||spatialPointer!=e.pointerId)return;
-                UpdateSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();
+                if(spatialCapture==button&&spatialPointer==e.pointerId){UpdateSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();return;}
+                if(trayPending!=e.pointerId||trayButton!=button)return;
+                var p=new Vector2(e.position.x,e.position.y);var d=p-trayDown;
+                if(!trayScrolling&&d.magnitude>TraySlop)
+                {
+                    if(Mathf.Abs(d.x)>Mathf.Abs(d.y)*1.2f)trayScrolling=true;
+                    else
+                    {
+                        trayPending=-1;
+                        if(BeginSpatialTray(e.pointerId,part,SpatialPanelPoint(new Vector3(trayDown.x,trayDown.y)),button))UpdateSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));
+                        else ReleaseTrayCapture(button,e.pointerId);
+                        e.StopImmediatePropagation();return;
+                    }
+                }
+                if(trayScrolling)
+                {
+                    float max=Mathf.Max(0,hudTray.contentContainer.layout.width-hudTray.contentViewport.layout.width);
+                    hudTray.scrollOffset=new Vector2(Mathf.Clamp(hudTray.scrollOffset.x-(p.x-trayLast.x),0,max),0);
+                }
+                trayLast=p;e.StopImmediatePropagation();
             },TrickleDown.TrickleDown);
             button.RegisterCallback<PointerUpEvent>(e=>{
-                if(spatialCapture!=button||spatialPointer!=e.pointerId)return;
-                EndSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();
+                if(spatialCapture==button&&spatialPointer==e.pointerId){EndSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));e.StopImmediatePropagation();return;}
+                if(trayPending!=e.pointerId||trayButton!=button)return;
+                bool tap=!trayScrolling;trayPending=-1;ReleaseTrayCapture(button,e.pointerId);
+                // A tap picks the brick, exactly as a drag that never moved.
+                if(tap&&BeginSpatialTray(e.pointerId,part,SpatialPanelPoint(e.position),button))EndSpatialPointer(e.pointerId,SpatialPanelPoint(e.position));
+                e.StopImmediatePropagation();
             },TrickleDown.TrickleDown);
-            button.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
-            button.RegisterCallback<PointerCancelEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();});
+            button.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();if(trayButton==button)trayPending=-1;});
+            button.RegisterCallback<PointerCancelEvent>(_=>{if(spatialCapture==button)CancelSpatialPointer();if(trayButton==button)trayPending=-1;});
         }
+        static void ReleaseTrayCapture(VisualElement button,int pointer){if(PointerCaptureHelper.HasPointerCapture(button,pointer))PointerCaptureHelper.ReleasePointer(button,pointer);}
 #if UNITY_EDITOR
         // Runs only in an isolated batch Play Mode identity. This exercises
         // the actual game controller, scene objects and PlayerPrefs path,

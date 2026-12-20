@@ -294,7 +294,7 @@ namespace Brickora
         Material GhostMaterial(Ink ink)
         {
             if(ghostMaterials.TryGetValue(ink,out var m)&&m!=null)return m;
-            m=MakeMaterial(Color.Lerp(Colour(ink),Color.white,.45f),.3f);m.name="Brickora ghost "+ink;ghostMaterials[ink]=m;return m;
+            m=MakeMaterial(Color.Lerp(Colour(ink),Color.white,.22f),.3f);m.name="Brickora ghost "+ink;ghostMaterials[ink]=m;return m;
         }
         void CreateBoard(Vector3 origin)
         {
