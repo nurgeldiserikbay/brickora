@@ -90,11 +90,32 @@ namespace Brickora.Core
                     if(volume.Intersects(other))return true;
             return false;
         }
+        // A model is held together when it is one connected piece, or when
+        // every separate piece stands on the floor: the level of the lowest
+        // part. That lets bricks stand side by side on the floor before a
+        // later brick bridges them, as with real bricks on a table.
         static bool Connected(SpatialPart[] candidate,out SpatialConnectivity result)
         {
             var connectors=new IReadOnlyList<SpatialConnector>[candidate.Length];
             for(int i=0;i<candidate.Length;i++)connectors[i]=candidate[i].Connectors;
-            return SpatialConnectivity.TryBuild(connectors,out result)&&result.IsConnected;
+            if(!SpatialConnectivity.TryBuild(connectors,out result))return false;
+            return result.IsConnected||Grounded(candidate,result);
+        }
+        internal static long Bottom(SpatialPart part)
+        {
+            long y=long.MaxValue;
+            foreach(var volume in part.Bounds)y=Math.Min(y,volume.Min.Y);
+            return y;
+        }
+        static bool Grounded(SpatialPart[] candidate,SpatialConnectivity graph)
+        {
+            long floor=long.MaxValue;
+            var bottoms=new long[candidate.Length];
+            for(int i=0;i<candidate.Length;i++){bottoms[i]=Bottom(candidate[i]);floor=Math.Min(floor,bottoms[i]);}
+            var standing=new HashSet<int>();
+            for(int i=0;i<candidate.Length;i++)if(bottoms[i]==floor)standing.Add(graph.ComponentOf(i));
+            for(int i=0;i<candidate.Length;i++)if(!standing.Contains(graph.ComponentOf(i)))return false;
+            return true;
         }
         void Apply(SpatialPart[] candidate,SpatialConnectivity next)
         {

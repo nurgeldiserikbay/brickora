@@ -208,21 +208,23 @@ Check(SpatialConnectivity.TryBuild(new[]{chainA,chainC},out var separate3)&&!sep
 Check(SpatialConnectivity.TryBuild(Array.Empty<IReadOnlyList<SpatialConnector>>(),out var emptyGraph3)&&emptyGraph3.IsConnected&&emptyGraph3.ComponentCount==0,"empty model legal");
 Check(SpatialConnectivity.CanDetach(new[]{chainA},0),"last part can detach");
 
-SpatialPart UnitSpatial(int id,long x) => new SpatialPart(id,
-    new[]{new SpatialBounds(new SpatialPoint(x,0,0),new SpatialPoint(x+1,1,1))},
-    new[]{new SpatialConnector(new SpatialPoint(x,0,0),ConnectorFace.NegativeX,ConnectorKind.Socket),
-          new SpatialConnector(new SpatialPoint(x+1,0,0),ConnectorFace.PositiveX,ConnectorKind.Stud)});
+SpatialPart UnitSpatial(int id,long x) => UnitSpatialY(id,x,0);
+SpatialPart UnitSpatialY(int id,long x,long y) => new SpatialPart(id,
+    new[]{new SpatialBounds(new SpatialPoint(x,y,0),new SpatialPoint(x+1,y+1,1))},
+    new[]{new SpatialConnector(new SpatialPoint(x,y,0),ConnectorFace.NegativeX,ConnectorKind.Socket),
+          new SpatialConnector(new SpatialPoint(x+1,y,0),ConnectorFace.PositiveX,ConnectorKind.Stud)});
 var spatialModel=new SpatialAssembly();
 var unitA=UnitSpatial(1,-20);var unitB=UnitSpatial(2,-19);var unitC=UnitSpatial(3,-18);
 Check(spatialModel.Place(unitA)&&spatialModel.Place(unitB)&&spatialModel.Place(unitC),"boardless chain placement");
 var spatialBefore=spatialModel.Parts;var graphBefore=spatialModel.Graph;
-Check(!spatialModel.Place(UnitSpatial(4,-19))&&!spatialModel.Place(UnitSpatial(4,20))&&!spatialModel.Place(UnitSpatial(1,-17)),"collision disconnected and duplicate placements rejected");
-Check(!spatialModel.Remove(2)&&!spatialModel.Move(2,UnitSpatial(2,-21)),"bridge edits rejected");
+Check(!spatialModel.Place(UnitSpatial(4,-19))&&!spatialModel.Place(UnitSpatialY(4,20,1))&&!spatialModel.Place(UnitSpatial(1,-17)),"collision, floating and duplicate placements rejected");
+Check(spatialModel.CanPlace(UnitSpatial(4,20))&&!spatialModel.CanPlace(UnitSpatialY(4,20,-1)),"a separate part may stand on the floor, not below it");
+Check(spatialModel.CanRemove(2)&&spatialModel.CanMove(2,UnitSpatial(2,-21))&&!spatialModel.CanMove(2,UnitSpatialY(2,30,1)),"pieces left standing on the floor stay legal; a floating piece does not");
 Check(!spatialModel.Move(3,UnitSpatial(4,-21))&&ReferenceEquals(spatialBefore,spatialModel.Parts)&&ReferenceEquals(graphBefore,spatialModel.Graph),"rejected edits leave model and graph unchanged");
 Check(spatialModel.CanMove(3,UnitSpatial(3,-21))&&spatialModel.Move(3,UnitSpatial(3,-21))&&spatialModel.Graph.IsConnected,"atomic relocation to opposite side");
 Check(spatialModel.Remove(3)&&spatialModel.Parts.Count==2,"endpoint removal");
 Check(spatialModel.TryRestore(new[]{unitC,unitA,unitB})&&spatialModel.Graph.Joints.Count==2,"restore independent of insertion order");
-Check(!spatialModel.TryRestore(new[]{unitA,unitC})&&spatialModel.Parts.Count==3,"invalid restore atomic");
+Check(!spatialModel.TryRestore(new[]{unitA,UnitSpatialY(3,-18,1)})&&spatialModel.Parts.Count==3,"invalid restore atomic");
 Check(spatialModel.TryRestore(Array.Empty<SpatialPart>())&&spatialModel.Parts.Count==0,"empty spatial restore");
 
 var spatialHistory=new SpatialAssembly();
@@ -230,12 +232,12 @@ Check(spatialHistory.Place(unitA)&&spatialHistory.Place(unitB)&&spatialHistory.P
 var oldSpatialPose=spatialHistory.Parts[2];
 var newSpatialPose=UnitSpatial(3,-21);
 Check(spatialHistory.Move(3,newSpatialPose)&&spatialHistory.Undo()&&ReferenceEquals(spatialHistory.Parts[2],oldSpatialPose),"spatial undo relocation");
-Check(!spatialHistory.Remove(2)&&!spatialHistory.Move(3,oldSpatialPose)&&spatialHistory.CanRedo,"rejected spatial edits preserve redo");
+Check(!spatialHistory.Move(2,UnitSpatialY(2,30,1))&&!spatialHistory.Move(3,oldSpatialPose)&&spatialHistory.CanRedo,"rejected spatial edits preserve redo");
 Check(spatialHistory.Redo()&&ReferenceEquals(spatialHistory.Parts[2],newSpatialPose)&&spatialHistory.Graph.IsConnected,"spatial redo relocation");
 Check(spatialHistory.Remove(3)&&spatialHistory.Undo()&&spatialHistory.Parts.Count==3&&spatialHistory.Graph.Joints.Count==2,"spatial undo removal restores joints");
 Check(spatialHistory.Reset()&&spatialHistory.Parts.Count==0&&!spatialHistory.CanRedo,"spatial reset clears redo");
 Check(spatialHistory.Undo()&&spatialHistory.Parts.Count==3&&spatialHistory.Redo()&&spatialHistory.Parts.Count==0,"spatial reset round trip");
-Check(!spatialHistory.TryRestore(new[]{unitA,unitC})&&spatialHistory.CanUndo,"failed restore preserves history");
+Check(!spatialHistory.TryRestore(new[]{unitA,UnitSpatialY(3,-18,1)})&&spatialHistory.CanUndo,"failed restore preserves history");
 Check(spatialHistory.TryRestore(new[]{unitA,unitB})&&!spatialHistory.CanUndo&&!spatialHistory.CanRedo,"successful restore clears history");
 var boundedSpatial=new SpatialAssembly();
 Check(boundedSpatial.Place(unitA),"bounded history root");
@@ -315,6 +317,11 @@ var obstacleSocket=new SpatialPart(2,obstacleSnap.Bounds,new[]{obstacleSnap.Conn
 Check(fallbackSnapAssembly.Place(obstacleSocket),"fallback obstructed connector");
 Check(snapCatalog.TryGet("Two",out var snapTwo),"fallback two-stud definition");
 Check(SpatialSnap.TryPlace(fallbackSnapAssembly,snapTwo,3,Ink.Green,new SpatialPose(new SpatialPoint(0,96,0)),100,out var fallbackSnap)&&fallbackSnap.Pose.Position.Equals(new SpatialPoint(0,96,100)),"colliding nearest candidate skipped for next valid fit");
+var floorSnapAssembly=new SpatialAssembly();
+Check(snapCatalog.TryCreate("Two",1,Ink.Red,default,out var floorRoot)&&floorSnapAssembly.Place(floorRoot),"floor fixture root");
+Check(SpatialSnap.TryPlace(floorSnapAssembly,snapTwo,2,Ink.Blue,new SpatialPose(new SpatialPoint(8,12,212)),200,out var floorBeside)
+    &&floorBeside.Pose.Position.Equals(new SpatialPoint(0,0,200))&&floorSnapAssembly.Place(floorBeside)&&floorSnapAssembly.Graph.ComponentCount==2,"brick snaps beside another on the floor");
+Check(SpatialSnap.TryPlace(floorSnapAssembly,snapTwo,3,Ink.Green,new SpatialPose(new SpatialPoint(0,100,100)),200,out var floorBridge)&&floorSnapAssembly.Place(floorBridge)&&floorSnapAssembly.Graph.IsConnected,"a brick on top bridges the floor pieces");
 var extremeSnapAssembly=new SpatialAssembly();
 var extremeSnapOrigin=new SpatialPose(new SpatialPoint(long.MaxValue-200,0,0));
 Check(SpatialSnap.TryPlace(extremeSnapAssembly,snapOne,1,Ink.Red,extremeSnapOrigin,0,out var extremeSnapRoot)&&extremeSnapAssembly.Place(extremeSnapRoot),"large coordinate snap root");

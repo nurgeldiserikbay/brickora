@@ -94,6 +94,7 @@ namespace Brickora.Core
                     if (distance <= limit) candidates.Add((position, distance));
                 }
             }
+            AddFloorCandidate(assembly, definition, id, ink, desired, moving, limit, seen, candidates);
             candidates.Sort((x, y) =>
             {
                 int c = x.distance.CompareTo(y.distance);
@@ -118,6 +119,49 @@ namespace Brickora.Core
             }
             return false;
         }
+
+        // A pose standing on the floor (the bottom of the lowest other part),
+        // on the stud grid of the parts already there, nearest the finger.
+        // This is what lets a brick go beside another one on the floor.
+        static void AddFloorCandidate(SpatialAssembly assembly, SpatialPartDefinition definition, int id, Ink ink,
+            SpatialPose desired, int moving, double limit, HashSet<SpatialPoint> seen,
+            List<(SpatialPoint position, double distance)> candidates)
+        {
+            long floor = long.MaxValue, gridX = 0, gridZ = 0; bool haveGrid = false;
+            for (int i = 0; i < assembly.Parts.Count; i++)
+            {
+                if (i == moving) continue;
+                var other = assembly.Parts[i];
+                long bottom = SpatialAssembly.Bottom(other);
+                if (bottom < floor) floor = bottom;
+                if (!haveGrid && other.Bounds.Count > 0)
+                {
+                    gridX = Mod(other.Bounds[0].Min.X, SpatialCatalog.UnitsPerStud);
+                    gridZ = Mod(other.Bounds[0].Min.Z, SpatialCatalog.UnitsPerStud);
+                    haveGrid = true;
+                }
+            }
+            if (!haveGrid || floor == long.MaxValue) return;
+            try
+            {
+                if (!definition.TryCreate(id, ink, desired, out var probe) || probe.Bounds.Count == 0) return;
+                long minX = long.MaxValue, minY = long.MaxValue, minZ = long.MaxValue;
+                foreach (var volume in probe.Bounds)
+                { minX = Math.Min(minX, volume.Min.X); minY = Math.Min(minY, volume.Min.Y); minZ = Math.Min(minZ, volume.Min.Z); }
+                long step = SpatialCatalog.UnitsPerStud;
+                long snapX = (long)Math.Round((double)(minX - gridX) / step) * step + gridX;
+                long snapZ = (long)Math.Round((double)(minZ - gridZ) / step) * step + gridZ;
+                var d = desired.Position;
+                var position = new SpatialPoint(checked(d.X + snapX - minX), checked(d.Y + floor - minY), checked(d.Z + snapZ - minZ));
+                if (!seen.Add(position)) return;
+                double distance = DistanceSquared(position, d);
+                // A real stud connection at about the same distance wins.
+                const double preferStuds = (double)SpatialCatalog.UnitsPerLayer * SpatialCatalog.UnitsPerLayer;
+                if (distance <= limit) candidates.Add((position, distance + preferStuds));
+            }
+            catch (OverflowException) { }
+        }
+        static long Mod(long value, long step) { long m = value % step; return m < 0 ? m + step : m; }
 
         // Is world coordinate w inside [desired+lo-reach, desired+hi+reach]?
         // Computed in decimal so extreme lattice coordinates cannot overflow.
