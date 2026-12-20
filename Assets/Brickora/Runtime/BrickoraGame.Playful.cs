@@ -329,7 +329,7 @@ namespace Brickora
         const float HudHeaderHeight=64, StepPathHeight=60, RailWidth=58;
         // Footer heights include room for every row plus a few units of slack:
         // content that overflowed the old 178 was cut off at the screen's bottom edge.
-        const float GoalFooterHeight=136, ShowcaseFooterHeight=122;
+        const float GoalFooterHeight=136, ShowcaseFooterHeight=162;
         float PlayfulFooterHeight=>completed?(retainedHudFailed?178:0):SpatialMode?156:210;
         VisualElement hudSkyBleed;Label hudTrayEmpty;UiButton hudRestart;UiImage hudRestartIcon;
         // Runtime panels have no theme stylesheet, so a ScrollView's viewport
