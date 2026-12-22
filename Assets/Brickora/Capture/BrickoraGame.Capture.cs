@@ -178,8 +178,76 @@ namespace Brickora
                 }
                 Application.Quit();
             }
+            // -icon <folder>: the app icon, drawn with the game's own bricks and light.
+            // A brick "B" (the logo's first letter) on the sky, plus the layers
+            // Android's adaptive icon wants.
+            IEnumerator Icon(string dir)
+            {
+                yield return null;yield return null;Directory.CreateDirectory(dir);
+                if(g.worldPainted<0)g.PaintWorld(0);
+                var stage=new GameObject("Icon stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
+                var rows=logoLetters[0].Split('|');var inks=new[]{Core.Ink.Red,Core.Ink.Orange,Core.Ink.Yellow,Core.Ink.Lime,Core.Ink.Azure,Core.Ink.Blue,Core.Ink.Purple};
+                for(int r=0;r<rows.Length;r++)for(int c=0;c<rows[r].Length;c++)if(rows[r][c]=='#')
+                {
+                    var view=g.MakeBrick(new Core.Brick(new Core.Part(Core.Shape.One,inks[r]),0,0,0),stage.transform).transform;view.GetChild(0).localPosition=Vector3.zero;
+                    view.localRotation=Quaternion.Euler(-90,0,0);view.localPosition=new Vector3(c-2f,(rows.Length-1)*.5f-r,0);
+                }
+                var cam=g.thumbnailCamera;var turn=Quaternion.Euler(14,-24,0);cam.transform.rotation=turn;cam.transform.position=stage.transform.position+new Vector3(-.2f,-.12f,0)-turn*Vector3.forward*30;cam.farClipPlane=80;
+                float shadows=QualitySettings.shadowDistance;QualitySettings.shadowDistance=70;
+                Texture2D Draw(int size,float frame)
+                {
+                    var rt=new RenderTexture(size,size,24,RenderTextureFormat.ARGB32){antiAliasing=8};rt.Create();
+                    cam.orthographicSize=frame;cam.targetTexture=rt;cam.Render();cam.targetTexture=null;
+                    var was=RenderTexture.active;RenderTexture.active=rt;var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);tex.ReadPixels(new Rect(0,0,size,size),0,0);tex.Apply();RenderTexture.active=was;rt.Release();
+                    return tex;
+                }
+                Color32[] Sky(int size)
+                {
+                    var px=new Color32[size*size];Color top=new Color(.33f,.66f,.98f),low=new Color(.70f,.88f,1f);
+                    for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+                    {
+                        float u=x/(float)size,v=y/(float)size;var c=Color.Lerp(low,top,Mathf.SmoothStep(0,1,v));
+                        // Two soft clouds and a glow behind the letter.
+                        float glow=Mathf.Exp(-((u-.5f)*(u-.5f)+(v-.52f)*(v-.52f))*7f)*.30f;
+                        float cloud=Mathf.Max(Blob(u,v,.16f,.20f,.13f,.05f),Blob(u,v,.86f,.83f,.11f,.04f));
+                        c=Color.Lerp(c,Color.white,Mathf.Clamp01(glow+cloud*.85f));px[y*size+x]=c;
+                    }
+                    return px;
+                }
+                float Blob(float u,float v,float cx,float cy,float rx,float ry){float a=Mathf.Pow((u-cx)/rx,2)+Mathf.Pow((v-cy)/ry,2);float b=Mathf.Pow((u-cx-rx*.45f)/(rx*.6f),2)+Mathf.Pow((v-cy-ry*.9f)/(ry*1.1f),2);return Mathf.Clamp01(1.4f-Mathf.Min(a,b)*1.4f);}
+                Color32[] Shadow(Color32[] fg,int size)
+                {
+                    // The letter's alpha, blurred and dropped a little: it floats over the sky.
+                    var a=new float[size*size];for(int i=0;i<a.Length;i++)a[i]=fg[i].a/255f;
+                    int rad=Mathf.Max(2,size/48),drop=size/40;var t=new float[a.Length];
+                    for(int pass=0;pass<3;pass++)
+                    {
+                        for(int y=0;y<size;y++){float sum=0;for(int x=-rad;x<size+rad;x++){if(x+rad<size)sum+=a[y*size+x+rad];if(x-rad-1>=0)sum-=a[y*size+x-rad-1];if(x>=0&&x<size)t[y*size+x]=sum/(2*rad+1);}}
+                        for(int x=0;x<size;x++){float sum=0;for(int y=-rad;y<size+rad;y++){if(y+rad<size)sum+=t[(y+rad)*size+x];if(y-rad-1>=0)sum-=t[(y-rad-1)*size+x];if(y>=0&&y<size)a[y*size+x]=sum/(2*rad+1);}}
+                    }
+                    var o=new Color32[a.Length];for(int y=0;y<size;y++)for(int x=0;x<size;x++){int sy=Mathf.Min(size-1,y+drop);o[y*size+x]=new Color(.08f,.18f,.40f,a[sy*size+x]*.45f);}
+                    return o;
+                }
+                Color32 Over(Color32 top,Color32 bottom){float a=top.a/255f;var c=Color.Lerp(bottom,top,a);c.a=Mathf.Max(bottom.a/255f,a+bottom.a/255f*(1-a));return c;}
+                void Save(string name,Texture2D tex){File.WriteAllBytes(Path.Combine(dir,name),tex.EncodeToPNG());Debug.Log("ICON "+name+" "+tex.width);}
+                Texture2D Compose(int size,float frame,bool sky)
+                {
+                    var fg=Draw(size,frame);var f=fg.GetPixels32();var sh=Shadow(f,size);var bg=sky?Sky(size):new Color32[size*size];
+                    var o=new Color32[f.Length];for(int i=0;i<o.Length;i++)o[i]=Over(f[i],Over(sh[i],bg[i]));
+                    fg.SetPixels32(o);fg.Apply();return fg;
+                }
+                // Full icons: the letter fills about two thirds. Adaptive layer:
+                // smaller, inside the 66% circle every launcher mask keeps.
+                Save("brickora-icon-1024.png",Compose(1024,5.3f,true));
+                Save("brickora-store-512.png",Compose(512,5.3f,true));
+                Save("brickora-adaptive-foreground.png",Compose(432,7.3f,false));
+                var back=new Texture2D(432,432,TextureFormat.RGBA32,false);back.SetPixels32(Sky(432));back.Apply();Save("brickora-adaptive-background.png",back);
+                QualitySettings.shadowDistance=shadows;stage.SetActive(false);Destroy(stage);
+                Application.Quit();
+            }
             IEnumerator Run()
             {
+                string icon=Arg("-icon","");if(icon!=""){yield return Icon(icon);yield break;}
                 string acts=Arg("-acts","");if(acts!=""){yield return null;yield return Acts(acts);yield break;}
                 string focus=Arg("-scene","");if(focus!=""){yield return null;yield return Focus(focus);yield break;}
                 yield return Shot("home-first-launch",2f);
