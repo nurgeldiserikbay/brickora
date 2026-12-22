@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Ice Cream Cart
+Cart|Wheels,Black,100,0,50,0;PlateLong,Gray,200,96,100,18;Wheels,Black,300,0,50,0;WideFour,Azure,100,128,200,0;WideFour,White,300,128,200,0;PlateLong,Gray,200,96,300,18;WideFour,Azure,200,224,100,18;WideFour,White,200,224,300,18;Wheels,Black,100,0,350,0;Wheels,Black,300,0,350,0
+Treats|PlateLong,Pink,100,320,200,0;PlateLong,Pink,300,320,200,0;RoundOne,Gray,50,352,350,0;Cone,Tan,150,352,50,0;RoundOne,Gray,350,352,350,0;Cone,Tan,250,352,150,0;RoundOne,Gray,50,448,350,0;RoundPlate,Pink,150,448,50,0;RoundOne,Gray,350,448,350,0;RoundPlate,Yellow,250,448,150,0;PlateSix,Pink,200,544,300,18;PlateSix,White,200,576,200,18

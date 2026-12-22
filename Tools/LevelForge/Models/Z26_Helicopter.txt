@@ -1,0 +1,20 @@
+name: Helicopter
+file: Z26_Helicopter
+stage: Body
+part PlateSix A 0 0 @0
+part PlateSix A 3 0 @0
+part Two A 0 1 @1
+part Two A 3 1 @1
+part WideFour R 0 0 @4 E
+part Wide R 0 2 @4 E
+part Window R 0 0 @7 E
+part Window R 2 0 @7 E
+part WideFour R 0 1 @7 E
+part Five R 1 3 @7
+stage: Rotor
+part PlateLong R 0 0 @10 E
+part RoundOne A 1 1 @11
+part PlateSix K -1 1 @14 E
+part PlateSix K 1 -1 @15
+part SlopeTwo R 1 6 @10 N
+part PlateTwo K 0 7 @13 E

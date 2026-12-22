@@ -1,0 +1,23 @@
+name: City Bus
+file: Z28_Bus
+stage: Chassis
+part Wheels K 0 1 @0
+part Wheels K 0 5 @0
+part PlateSix A 0 0 @3
+part PlateSix A 0 2 @4
+part Lamp Y 0 0 @4 E
+part Lamp Y 1 0 @4 E
+part Two Y 0 1 @4 E
+part WideFour Y 0 2 @5
+part Square Y 0 6 @5
+stage: Windows
+part Window Y 0 0 @7 E
+part Two Y 0 1 @7 E
+part Window Y 0 2 @8
+part Window Y 1 2 @8
+part Window Y 0 4 @8
+part Window Y 1 4 @8
+part Window Y 0 6 @8
+part Window Y 1 6 @8
+part PlateSquare W 0 0 @10
+part PlateSix W 0 2 @11

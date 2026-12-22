@@ -1,0 +1,27 @@
+name: Bunny
+file: Z21_Bunny
+stage: Body
+plates
+.WWWW.
+.WWWW.
+.WWWW.
+bricks
+.WWWW.
+.WWWW.
+.WWWW.
+bricks
+.WIIW.
+.WWWW.
+.WWWW.
+stage: Head
+bricks
+......
+.WWWW.
+..WW..
+part Eye W 2 0 @7 E
+part Eye W 3 0 @7 E
+part PlateSquare W 2 1 @10
+part Two I 2 1 @11
+part Two W 3 1 @11
+part Two W 2 1 @14
+part Two I 3 1 @14

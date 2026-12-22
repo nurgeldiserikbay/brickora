@@ -1,4 +1,4 @@
 BRICKORA-LEVEL-2
 Butterfly
-Wings|PlateLong,Black,300,0,200,0;PlateWide,Orange,150,32,100,18;PlateWide,Orange,450,32,100,18;PlateSquare,Yellow,200,32,300,0;PlateSquare,Yellow,400,32,300,0;RoundTwoPlate,Pink,100,64,100,0;RoundTwoPlate,Pink,500,64,100,0;RoundPlate,Azure,150,64,350,0;RoundPlate,Azure,450,64,350,0
-Body|Eye,Black,250,64,50,18;Eye,Black,350,64,50,18;Barrel,Black,300,64,250,0;Cone,Yellow,250,160,50,0;Cone,Yellow,350,160,50,0
+Wings|PlateWide,Green,350,0,100,22;One,Orange,250,32,50,0;One,Black,350,32,50,0;One,Orange,450,32,50,0;Two,Orange,200,128,50,22;One,Black,350,128,50,0;Two,Orange,500,128,50,22;One,Purple,250,224,50,0;One,Black,350,224,50,0;One,Purple,450,224,50,0
+Top|Three,Purple,550,320,50,22;Three,Purple,150,320,50,22;One,Black,350,320,50,0;One,Purple,450,416,50,0;One,Pink,550,416,50,0;One,Purple,650,416,50,0;One,Purple,50,416,50,0;One,Pink,150,416,50,0;One,Purple,250,416,50,0;One,Black,350,416,50,0;Cone,Black,450,512,50,0;Two,Purple,600,512,50,22;Two,Purple,100,512,50,22;Cone,Black,250,512,50,0;Eye,Black,350,512,50,18

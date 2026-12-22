@@ -2,13 +2,15 @@ name: Piano
 file: R14_Piano
 remake: yes
 stage: Piano
-part WideFour K 0 1 @0 E
-part One K 0 0 @0
-part One K 3 0 @0
-part PlateLong W 0 0 @3 E
-part TileOne K 0 0 @4
-part TileOne K 1 0 @4
-part TileOne K 3 0 @4
-part WideFour K 0 1 @4 E
-part TileSquare K 0 1 @7
-part TileSquare K 2 1 @7
+part One N 0 0 @0
+part One N 3 0 @0
+part WideFour N 0 1 @0 E
+part PlateLong N 0 0 @3 E
+part TileOne W 0 0 @4
+part PlateOne K 1 0 @4
+part TileOne W 2 0 @4
+part PlateOne K 3 0 @4
+part WideFour N 0 1 @4 E
+part WideFour N 0 1 @7 E
+part PlateLong K 0 1 @10 E
+part RoundOne Y 3 2 @11

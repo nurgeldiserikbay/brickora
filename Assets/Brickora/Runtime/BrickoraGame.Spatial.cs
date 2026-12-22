@@ -95,6 +95,7 @@ namespace Brickora
                 spatialStageSeen=stage;
                 ApplyReferenceVisibility();
                 if(StagedLevel&&stage!=trayStage)OrderTrayForStage(stage);
+                NoteStageParts(StagedLevel?stage:-1);
             }
         }
         bool CanRotatePart=>(SpatialMode||selected.Width!=selected.Depth)&&RemainingPart(selected)>0;
@@ -216,18 +217,31 @@ namespace Brickora
                 if(item.view!=null)item.view.SetActive(item.brick.Y<=referenceLayer&&ReferenceStageVisible(i));
             }
         }
-        // Big figures use many part types: show the ones the current step
-        // still needs first, in the order the step uses them.
-        void OrderTrayForStage(int stage)
+        // Big figures use many part types. The tray holds only what the
+        // current step still needs (the rest waits for its step), so the
+        // player never hunts through dozens of kinds.
+        readonly HashSet<Part> stageKinds=new HashSet<Part>();bool stageFilter;
+        List<Part> StageNeeds(int stage)
         {
-            trayStage=stage;
-            if(trayParts==null||trayParts.Length==0)return;
             var range=spatialPuzzle.Stages[stage];var needed=new List<Part>();
             for(int i=range.Start;i<range.Start+range.Count;i++)
             {
                 if(spatialGuideState!=null&&spatialGuideState.IsMatched(i))continue;
                 var p=VisualPart(spatialPuzzle.Target[i]);if(!needed.Contains(p))needed.Add(p);
             }
+            return needed;
+        }
+        void NoteStageParts(int stage)
+        {
+            stageKinds.Clear();
+            if(stage>=0&&stage<spatialPuzzle.Stages.Count)foreach(var p in StageNeeds(stage))if(RemainingPart(p)>0)stageKinds.Add(p);
+            stageFilter=stageKinds.Count>0;
+        }
+        void OrderTrayForStage(int stage)
+        {
+            trayStage=stage;
+            if(trayParts==null||trayParts.Length==0)return;
+            var needed=StageNeeds(stage);
             var ordered=needed.Concat(trayParts.Where(p=>!needed.Contains(p))).ToArray();
             if(ordered.SequenceEqual(trayParts))return;
             trayParts=ordered;hudLevelIndex=-1;scroll=Vector2.zero;spatialPage=0;

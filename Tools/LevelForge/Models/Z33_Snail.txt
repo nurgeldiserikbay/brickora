@@ -1,0 +1,31 @@
+name: Snail
+file: Z33_Snail
+stage: Body
+plates
+LL....
+LLLLLL
+LLLLLL
+bricks
+......
+..OOO.
+LLOOO.
+bricks
+......
+..OYOO
+..OOOO
+part Square L 0 0 @1
+part Square L 0 0 @4
+stage: Shell
+bricks
+......
+..OYYO
+..OOOO
+bricks
+......
+...OO.
+...OO.
+part Eye L 0 0 @7 E
+part Eye L 1 0 @7 E
+part Two L 0 1 @7 E
+part Cone L 0 0 @10
+part Cone L 1 0 @10

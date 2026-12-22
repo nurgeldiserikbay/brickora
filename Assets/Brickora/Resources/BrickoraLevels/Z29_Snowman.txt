@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Snowman
+Snowball|WideFour,White,200,0,200,0;WideThreeFour,White,200,96,250,22;Four,White,200,96,50,22;One,White,50,0,150,0;One,White,350,0,150,0;One,White,50,0,250,0;One,White,350,0,250,0;WideFour,White,200,192,200,0;One,White,50,192,150,0;One,White,350,192,150,0;One,White,50,192,250,0;One,White,350,192,250,0;Square,White,200,288,200,0
+Head|PlateThree,Brown,50,384,150,18;PlateThree,Brown,350,384,150,18;Square,White,200,416,200,0;RoundTwoPlate,Red,200,512,200,0;Eye,White,150,544,150,18;Eye,White,250,544,150,18;Two,White,200,544,250,18;RoundTwoPlate,Black,200,640,200,0;RoundTwo,Black,200,672,200,0

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Excavator
+Tracks|PlateFour,Black,200,0,50,22;Five,Black,250,32,50,22;PlateOne,Black,450,0,50,0;PlateLong,Yellow,100,128,200,0;PlateLong,Yellow,300,128,200,0;PlateFour,Yellow,450,128,200,0;Five,Black,250,32,350,22;PlateFour,Black,200,0,350,22;PlateOne,Black,450,0,350,0
+Cab|WideThreeFour,Yellow,250,160,200,0;Four,Yellow,450,160,200,0;SquareThree,Yellow,350,256,250,0;Window,Yellow,200,256,50,18;RoundOne,Gray,450,352,350,0
+Arm|Four,Yellow,0,256,150,18;Four,Yellow,0,256,250,18;PlateLong,Black,300,352,100,18;Two,Yellow,-150,160,200,0;Square,Black,-200,64,200,0

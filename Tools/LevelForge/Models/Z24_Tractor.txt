@@ -1,0 +1,20 @@
+name: Tractor
+file: Z24_Tractor
+stage: Chassis
+part Wheels K 0 0 @0
+part Wheels K 0 3 @0
+part Wheels K 0 4 @0
+part PlateSix G 0 0 @3
+part Lamp Y 0 0 @4 E
+part Lamp Y 1 0 @4 E
+part Square G 0 1 @4
+part Wide G 0 3 @4
+stage: Cab
+part RoundOne A 0 1 @7
+part Cone K 0 1 @10
+part TileOne G 1 1 @7
+part Window G 0 3 @7 E
+part Two G 0 4 @7 E
+part Two G 0 5 @7 E
+part PlateWide K 0 3 @10
+part RoundPlate Y 1 4 @11

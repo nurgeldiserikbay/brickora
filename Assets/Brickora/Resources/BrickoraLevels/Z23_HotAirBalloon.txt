@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Hot Air Balloon
+Basket|Square,Brown,300,0,300,0;RoundOne,Black,250,96,250,0;RoundOne,Black,350,96,350,0;RoundOne,Black,250,192,250,0;RoundOne,Black,350,192,350,0;PlateSquare,Red,300,288,300,0
+Balloon|WideFour,Red,300,320,300,22;WideThreeFour,Yellow,350,416,300,0;Four,Yellow,150,416,300,0;Two,Red,300,320,150,22;Two,Red,300,320,450,22;WideThreeFour,Red,300,512,250,22;Four,Red,300,512,450,22;WideFour,Yellow,300,608,300,0;Two,Yellow,150,608,300,0;Two,Yellow,450,608,300,0;Dome,Red,300,704,300,0

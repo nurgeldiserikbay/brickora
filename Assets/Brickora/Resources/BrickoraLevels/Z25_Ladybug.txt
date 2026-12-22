@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Ladybug
+Body|PlateLong,Black,200,0,200,0;WideThreeFour,Red,200,32,250,22;Eye,Black,150,32,50,18;Eye,Black,250,32,50,18;PlateThree,Black,50,0,250,0;PlateThree,Black,350,0,250,0;PlateSquare,Red,200,128,400,0;PlateOne,Red,50,128,150,0;PlateOne,Black,150,128,150,0;PlateTwo,Red,300,128,150,22;PlateTwo,Red,100,128,250,22;PlateOne,Black,250,128,250,0;PlateOne,Red,350,128,250,0;PlateOne,Black,50,128,350,0;PlateOne,Black,350,128,350,0;Cone,Black,150,128,50,0;Cone,Black,250,128,50,0;Two,Red,200,32,450,22;PlateTwo,Black,200,0,450,22

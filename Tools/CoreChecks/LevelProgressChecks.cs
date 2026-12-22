@@ -12,9 +12,9 @@ internal static class LevelProgressChecks
         Require(StarRating.FreeHints(37)==1&&StarRating.Compute(1,37)==3&&StarRating.Compute(2,37)==2&&StarRating.Compute(6,37)==1,"big level includes free hints");
         for(int bricks=1;bricks<=1024;bricks*=2)
             Require(Enumerable.Range(0,bricks).All(h=>StarRating.Compute(h,bricks)>=StarRating.Compute(h+1,bricks)),$"more hints never add stars ({bricks} bricks)");
-        foreach(int levels in new[]{0,1,8,9,56,57})
+        foreach(int levels in new[]{0,1,8,9,12,13,56,84,85})
             Require(Enumerable.Range(0,Worlds.Count(levels)).Sum(w=>Worlds.Length(w,levels))==levels,$"worlds cover {levels} levels once");
-        Require(Worlds.Of(0)==0&&Worlds.Of(7)==0&&Worlds.Of(8)==1&&Worlds.Start(1)==8,"world boundaries");
+        Require(Worlds.Size==12&&Worlds.Of(0)==0&&Worlds.Of(11)==0&&Worlds.Of(12)==1&&Worlds.Start(1)==12&&Worlds.Count(84)==Worlds.Styles,"world boundaries: seven worlds of twelve");
         Require(Enumerable.Range(0,21).Select(Worlds.Name).Distinct().Count()==21,"world names stay unique when styles repeat");
     }
 }

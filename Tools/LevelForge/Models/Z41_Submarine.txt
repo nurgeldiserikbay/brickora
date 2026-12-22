@@ -1,0 +1,40 @@
+name: Submarine
+file: Z41_Submarine
+stage: Hull
+plates
+.YYYYYY.
+YYYYYYYY
+YYYYYYYY
+.YYYYYY.
+bricks
+.YYYYYY.
+YYYYYYYY
+YYYYYYYY
+.YYYYYY.
+bricks
+.YCYYCY.
+YYYYYYYY
+YYYYYYYY
+.YYYYYY.
+plates
+........
+.YYYYYY.
+.YYYYYY.
+........
+stage: Tower
+bricks
+........
+..YYY...
+..YYY...
+........
+bricks
+........
+..YYY...
+..YYY...
+........
+part RoundOne A 3 1 @14
+part PlateTwo A 3 1 @17 E
+part SlopeTwo Y 6 1 @8 E
+part SlopeTwo Y 6 2 @8 E
+part RoundPlate R 1 1 @8
+part RoundPlate R 1 2 @8

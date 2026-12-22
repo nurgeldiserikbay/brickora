@@ -1,0 +1,29 @@
+name: Snowman
+file: Z29_Snowman
+stage: Snowball
+bricks
+.WW.
+WWWW
+WWWW
+.WW.
+bricks
+WWWW
+WWWW
+WWWW
+WWWW
+bricks
+.WW.
+WWWW
+WWWW
+.WW.
+part Square W 1 1 @9
+stage: Head
+part PlateThree N -1 1 @12 E
+part PlateThree N 2 1 @12 E
+part Square W 1 1 @13
+part RoundTwoPlate R 1 1 @16
+part Eye W 1 1 @17 E
+part Eye W 2 1 @17 E
+part Two W 1 2 @17 E
+part RoundTwoPlate K 1 1 @20
+part RoundTwo K 1 1 @21

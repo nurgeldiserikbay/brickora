@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Submarine
+Hull|PlateLong,Yellow,300,0,100,22;WideSix,Yellow,500,32,200,22;Four,Yellow,150,32,200,0;Five,Yellow,450,32,50,22;PlateLong,Yellow,600,0,200,0;PlateOne,Yellow,750,0,150,0;PlateFour,Yellow,200,0,250,22;PlateOne,Yellow,450,0,250,0;PlateOne,Yellow,750,0,250,0;WideFour,Yellow,400,128,200,0;Four,Yellow,650,128,200,0;Three,Yellow,250,128,250,0;Three,Yellow,550,128,250,0;One,Yellow,750,128,150,0;One,Yellow,750,128,250,0;PlateFour,Yellow,300,0,350,22;Four,Yellow,150,128,200,0;One,Azure,250,128,50,0;One,Azure,550,128,50,0;Five,Yellow,450,32,350,22;Two,Yellow,50,32,200,0;PlateLong,Yellow,300,224,200,22;PlateSquare,Yellow,600,224,200,0;PlateOne,Yellow,50,0,150,0;One,Yellow,50,128,150,0;One,Yellow,50,128,250,0
+Tower|Wide,Yellow,350,256,200,22;SlopeTwo,Yellow,700,256,150,18;SlopeTwo,Yellow,700,256,250,18;RoundPlate,Red,150,256,150,0;RoundPlate,Red,150,256,250,0;Wide,Yellow,350,352,200,22;RoundOne,Gray,350,448,150,0;PlateTwo,Gray,400,544,150,18

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Fox
+Body|PlateSquare,Orange,200,0,100,0;Two,Black,200,32,50,22;Four,Orange,150,128,200,0;Four,Orange,400,128,50,22;Two,Black,200,32,350,22;WideFive,Orange,350,224,100,22;WideFive,Orange,350,224,300,22;Two,Black,500,32,50,22;PlateTwo,Orange,200,0,350,22;WideFour,Orange,400,128,300,22;Three,White,350,128,150,22;One,Orange,550,128,150,0;PlateThree,Orange,350,320,450,0;PlateSquare,Orange,500,0,100,0;Two,Black,500,32,350,22;TileOne,White,350,352,550,0;PlateTwo,Orange,500,0,350,22
+Head|Three,Orange,350,320,150,22;Eye,Orange,250,320,50,18;Eye,Orange,450,320,50,18;One,White,350,320,50,0;Cone,Orange,250,416,150,0;Cone,Orange,450,416,150,0;PlateThree,Orange,350,416,50,18

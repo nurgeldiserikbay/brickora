@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Race Car
+Car|Wheels,Black,100,0,50,0;PlateSix,Red,100,96,300,0;Wheels,Black,100,0,450,0;SlopeSquare,Red,100,128,100,0;Square,White,100,128,300,0;Square,Red,100,128,500,0
+Driver|Dome,Black,100,224,300,0;PlateSquare,Black,100,224,500,0;PlateLong,Red,100,256,600,18

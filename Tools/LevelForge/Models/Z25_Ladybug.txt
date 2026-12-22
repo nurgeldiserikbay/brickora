@@ -1,0 +1,25 @@
+name: Ladybug
+file: Z25_Ladybug
+stage: Body
+plates
+.KK.
+KKKK
+KKKK
+KKKK
+.KK.
+bricks
+....
+RRRR
+RRRR
+RRRR
+.RR.
+plates
+....
+RKRR
+RRKR
+KRRK
+.RR.
+part Eye K 1 0 @1 E
+part Eye K 2 0 @1 E
+part Cone K 1 0 @4
+part Cone K 2 0 @4

@@ -1,3 +1,3 @@
 BRICKORA-LEVEL-2
 Piano
-Piano|WideFour,Black,200,0,200,18;PlateLong,White,200,96,100,18;One,Black,50,0,50,0;One,Black,350,0,50,0;TileOne,Black,50,128,50,0;TileOne,Black,150,128,50,0;TileOne,Black,350,128,50,0;WideFour,Black,200,128,200,18;TileSquare,Black,100,224,200,0;TileSquare,Black,300,224,200,0
+Piano|One,Brown,50,0,50,0;PlateLong,Brown,200,96,100,18;One,Brown,350,0,50,0;WideFour,Brown,200,0,200,18;TileOne,White,50,128,50,0;PlateOne,Black,150,128,50,0;TileOne,White,250,128,50,0;PlateOne,Black,350,128,50,0;WideFour,Brown,200,128,200,18;WideFour,Brown,200,224,200,18;PlateLong,Black,200,320,200,18;RoundOne,Yellow,350,352,250,0

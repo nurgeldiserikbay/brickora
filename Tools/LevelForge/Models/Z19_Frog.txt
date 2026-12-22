@@ -1,0 +1,31 @@
+name: Frog
+file: Z19_Frog
+stage: Frog
+plates
+......
+LLGGLL
+.GGGG.
+LLGGLL
+......
+bricks
+......
+.GGGG.
+.GGGG.
+.GGGG.
+......
+plates
+......
+.IIII.
+.GGGG.
+.GGGG.
+......
+bricks
+......
+.GGGG.
+.GGGG.
+......
+......
+part Eye G 1 1 @8 E
+part Eye G 4 1 @8 E
+part RoundPlate G 1 1 @11
+part RoundPlate G 4 1 @11

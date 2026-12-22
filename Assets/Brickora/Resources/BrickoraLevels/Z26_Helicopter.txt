@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Helicopter
+Body|PlateSix,Gray,100,0,300,0;Two,Gray,50,32,200,0;WideFour,Red,200,128,100,18;Wide,Red,150,128,300,18;Two,Gray,350,32,200,0;Window,Red,100,224,50,18;Window,Red,300,224,50,18;WideFour,Red,200,224,200,18;Five,Red,150,224,550,0;PlateSix,Gray,400,0,300,0
+Rotor|PlateLong,Red,200,320,100,18;SlopeTwo,Red,150,320,700,0;RoundOne,Gray,150,352,150,0;PlateTwo,Black,100,416,750,18;PlateSix,Black,200,448,200,18;PlateSix,Black,200,480,200,0

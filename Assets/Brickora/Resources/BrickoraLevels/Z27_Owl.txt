@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Owl
+Branch|PlateFour,Brown,200,0,150,22;Wide,Tan,300,32,150,0;Three,Brown,150,32,150,0;WideFour,Brown,300,128,200,22;Two,Tan,300,128,50,22;One,Brown,150,128,50,0;Three,Brown,450,32,150,0;PlateTwo,Brown,500,0,150,22;One,Brown,450,128,50,0
+Head|Three,Brown,150,224,150,0;Three,Brown,450,224,150,0;Square,Brown,300,224,200,0;Eye,White,250,224,50,18;Eye,White,350,224,50,18;PlateThree,Brown,150,320,150,0;PlateThree,Brown,450,320,150,0;PlateSquare,Brown,300,320,200,0;TileOne,Orange,250,320,50,0;TileOne,Orange,350,320,50,0;Cone,Brown,150,352,50,0;Cone,Brown,450,352,50,0

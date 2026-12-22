@@ -1,0 +1,41 @@
+name: Space Shuttle
+file: Z34_SpaceShuttle
+stage: Tower
+plates
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+bricks
+......
+.OOKK.
+.OOKK.
+......
+bricks
+......
+.OOKK.
+.OOKK.
+......
+bricks
+......
+.OOKK.
+.OOKK.
+......
+bricks
+......
+.OOKK.
+.OOKK.
+......
+stage: Shuttle
+part RoundTwo O 1 1 @13
+part ConeTwo O 1 1 @16
+part Square W 3 1 @13
+part Square W 3 1 @16
+part SlopeSquare K 3 1 @19 N
+part Wide W 3 3 @1
+part Wide W 3 3 @4
+part PlateWide W 3 3 @7
+part RoundTwo W -1 1 @1
+part RoundTwo W -1 1 @4
+part RoundTwo W -1 1 @7
+part ConeTwo W -1 1 @10

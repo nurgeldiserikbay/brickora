@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Clock Tower
+Base|PlateWide,Gray,400,0,350,0;Three,Tan,350,32,150,0;One,Tan,350,32,350,0;PlateTwo,Gray,400,0,50,22;PlateThree,Gray,350,0,150,22;WideThreeFour,Tan,250,128,200,0;One,Brown,250,32,150,0;Four,Tan,150,32,200,0;Two,Tan,250,32,300,0;One,Tan,250,32,50,0;WideThreeFour,Tan,250,224,200,0;PlateSquare,Gray,100,0,200,0;PlateWide,Gray,150,0,400,22;PlateTwo,Gray,100,0,50,22;PlateOne,Gray,250,0,250,0;PlateOne,Gray,250,0,50,0
+Clock|WideThreeFour,Tan,250,320,200,0;Four,Tan,350,416,200,0;One,White,250,416,50,0;Three,Tan,150,416,150,0;Two,Tan,250,416,200,0;Two,Tan,200,416,350,22;WideThreeFour,Tan,250,512,200,0;PlateLong,Red,100,608,300,0;PlateWide,Red,400,608,150,0;PlateWide,Red,350,608,400,22;PlateTwo,Red,100,608,50,22;PlateTwo,Red,250,608,100,0;PlateOne,Red,250,608,250,0;ConeTwo,Red,200,640,200,0;Cone,Yellow,150,640,350,0;Cone,Yellow,350,640,250,0;Cone,Yellow,350,640,350,0

@@ -1,0 +1,53 @@
+name: Pirate Ship
+file: Z44_PirateShip
+stage: Hull
+plates
+...NNNNN...
+..NNNNNNN..
+..NNNNNNN..
+...NNNNN...
+bricks
+.NNNNNNNNN.
+NNNNNNNNNNN
+NNNNNNNNNNN
+.NNNNNNNNN.
+bricks
+NNNNNNNNNN.
+NNNNNNNNNNN
+NNNNNNNNNNN
+NNNNNNNNNN.
+bricks
+YYYYYYYYYY.
+Y........YY
+Y........YY
+YYYYYYYYYY.
+plates @7
+...........
+.NNNNNNNN..
+.NNNNNNNN..
+...........
+stage: Deck
+bricks @10
+NNN........
+NNN........
+NNN........
+NNN........
+plates
+YYY........
+YYY........
+YYY........
+YYY........
+part RoundOne N 6 1 @8
+part RoundOne N 6 1 @11
+part RoundOne N 6 1 @14
+part RoundOne N 6 1 @17
+part Four W 4 2 @8 E
+part Four R 4 2 @11 E
+part Four W 4 2 @14 E
+part Four W 4 2 @17 E
+part PlateSix N 3 1 @20 E
+part RoundOne N 6 1 @21
+part PlateTwo K 6 0 @24
+part RoundOne K 4 0 @10
+part RoundOne K 7 0 @10
+part Lamp Y 1 0 @14 E

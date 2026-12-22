@@ -1,0 +1,37 @@
+name: Fox
+file: Z35_Fox
+stage: Body
+plates
+.OO.OO.
+.OO.OO.
+.......
+.OO.OO.
+bricks
+.KK.KK.
+.......
+.......
+.KK.KK.
+bricks
+.OOOOO.
+.OWWWO.
+.OOOOO.
+.OOOOO.
+bricks
+.OOOOO.
+.OOOOO.
+.OOOOO.
+.OOOOO.
+part PlateThree O 3 3 @10
+part TileOne W 3 5 @11
+stage: Head
+bricks @10
+.......
+..OOO..
+.......
+.......
+part Eye O 2 0 @10 E
+part Eye O 4 0 @10 E
+part One W 3 0 @10
+part PlateThree O 2 0 @13 E
+part Cone O 2 1 @13
+part Cone O 4 1 @13

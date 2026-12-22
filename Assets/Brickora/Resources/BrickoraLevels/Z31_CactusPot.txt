@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Cactus Pot
+Pot|WideFour,Orange,200,0,200,0;WideThreeFour,Orange,200,96,250,22;Four,Orange,200,96,50,22;One,Orange,50,0,150,0;One,Orange,350,0,150,0;One,Orange,50,0,250,0;One,Orange,350,0,250,0;PlateThree,Orange,50,192,250,0;PlateSquare,Brown,200,192,200,0;PlateThree,Orange,350,192,250,0;PlateTwo,Orange,200,192,350,22;PlateFour,Orange,200,192,50,22
+Cactus|Square,Green,200,224,200,0;Square,Green,200,320,200,0;PlateSix,Green,200,416,200,18;Square,Green,200,448,200,0;One,Green,-50,448,150,0;One,Green,450,448,150,0;One,Green,-50,448,250,0;One,Green,450,448,250,0;Square,Green,200,544,200,0;RoundPlate,Pink,150,640,150,0;RoundPlate,Yellow,250,640,250,0;RoundPlate,Pink,250,640,150,0

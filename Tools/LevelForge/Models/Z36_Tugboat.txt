@@ -1,0 +1,45 @@
+name: Tugboat
+file: Z36_Tugboat
+stage: Hull
+plates
+.RRRR.
+RRRRRR
+RRRRRR
+RRRRRR
+RRRRRR
+.RRRR.
+bricks
+.KKKK.
+KKKKKK
+KKKKKK
+KKKKKK
+KKKKKK
+.KKKK.
+bricks
+.RRRR.
+RWWWWR
+RWWWWR
+RWWWWR
+RWWWWR
+.RRRR.
+stage: Cabin
+bricks
+......
+......
+.WWWW.
+.WWWW.
+......
+......
+plates
+......
+.RRRR.
+.RRRR.
+.RRRR.
+......
+......
+part Window W 1 1 @7 E
+part Window W 3 1 @7 E
+part RoundTwo Y 2 3 @11
+part RoundTwo K 2 3 @14
+part RoundOne W 1 0 @7
+part RoundOne W 4 5 @7

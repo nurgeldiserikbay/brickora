@@ -17,11 +17,11 @@ namespace Brickora.Core
         }
     }
 
-    // The catalog is one long path cut into worlds of eight levels. A world is
+    // The catalog is one long path cut into worlds of twelve levels. A world is
     // only a look and a name; unlocking still follows the level order.
     public static class Worlds
     {
-        public const int Size = 8;
+        public const int Size = 12;
         static readonly string[] names =
         {
             "Sunny Meadow", "Seaside", "Sunset Hills", "Candy Land", "Pine Forest", "Snowy Peaks", "Starry Night"

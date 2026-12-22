@@ -1,0 +1,37 @@
+name: Teddy Bear
+file: Z37_TeddyBear
+stage: Legs
+bricks
+NN..NN
+NN..NN
+NN..NN
+bricks
+NNNNNN
+NNNNNN
+NNNNNN
+stage: Body
+bricks
+.NNNN.
+.NTTN.
+.NNNN.
+bricks
+NNNNNN
+.NTTN.
+.NNNN.
+bricks
+.NNNN.
+.NNNN.
+.NNNN.
+stage: Head
+bricks
+......
+.NNNN.
+.NNNN.
+part Eye N 1 0 @15 E
+part Eye N 4 0 @15 E
+part Two T 2 0 @15 E
+part PlateOne K 2 0 @18
+part PlateOne K 3 0 @18
+part PlateLong N 1 1 @18 E
+part RoundOne N 1 1 @19
+part RoundOne N 4 1 @19

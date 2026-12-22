@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Tree House
+Trunk|Square,Brown,300,0,300,0;Square,Brown,300,96,300,0;Square,Brown,300,192,300,0;PlateLong,Brown,400,288,300,0;PlateLong,Brown,200,288,300,0
+House|Four,Tan,300,320,150,22;Three,Tan,150,320,350,0;Three,Tan,450,320,350,0;Two,Tan,300,320,450,22;Four,Tan,150,416,300,0;Two,White,300,416,150,22;Four,Tan,450,416,300,0;Two,Tan,300,416,450,22;PlateLong,Red,200,512,400,22;PlateSquare,Red,100,512,200,0;PlateLong,Red,400,512,200,22;PlateSquare,Red,500,512,400,0
+Leaves|WideThreeFour,Green,250,544,300,0;Four,Green,450,544,300,0;Two,Brown,150,192,100,0;Square,Lime,300,640,300,0;RoundPlate,Red,150,640,150,0;RoundPlate,Yellow,450,640,450,0;Two,Brown,150,96,100,0;Two,Brown,150,0,100,0

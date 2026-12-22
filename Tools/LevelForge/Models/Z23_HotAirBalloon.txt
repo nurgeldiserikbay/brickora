@@ -1,0 +1,39 @@
+name: Hot Air Balloon
+file: Z23_HotAirBalloon
+stage: Basket
+part Square N 2 2 @0
+part RoundOne K 2 2 @3
+part RoundOne K 3 3 @3
+part RoundOne K 2 2 @6
+part RoundOne K 3 3 @6
+part PlateSquare R 2 2 @9
+stage: Balloon
+bricks @10
+......
+..RR..
+.RRRR.
+.RRRR.
+..RR..
+......
+bricks
+......
+.YYYY.
+.YYYY.
+.YYYY.
+.YYYY.
+......
+bricks
+......
+.RRRR.
+.RRRR.
+.RRRR.
+.RRRR.
+......
+bricks
+......
+..YY..
+.YYYY.
+.YYYY.
+..YY..
+......
+part Dome R 2 2 @22

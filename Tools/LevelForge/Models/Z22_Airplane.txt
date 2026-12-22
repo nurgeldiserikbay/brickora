@@ -1,0 +1,20 @@
+name: Airplane
+file: Z22_Airplane
+stage: Body
+part Wheels K 1 1 @0
+part Wheels K 1 5 @0
+part RoundTwo W 1 0 @3
+part Square W 1 2 @3
+part Square W 1 4 @3
+part Square W 1 6 @3
+part Window W 1 0 @6 E
+part Square W 1 1 @6
+part Square W 1 3 @6
+part Square W 1 5 @6
+part Two W 1 7 @6 E
+stage: Wings
+part PlateSix B -1 2 @9 E
+part PlateLong R 0 6 @9 E
+part SlopeTwo R 1 6 @10 N
+part RoundPlate R 1 4 @9
+part RoundPlate R 2 4 @9

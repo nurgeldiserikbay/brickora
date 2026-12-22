@@ -1,17 +1,28 @@
 name: Chess Rook
 file: R33_ChessRook
 remake: yes
-stage: Rook
-part PlateLong W 0 0 @0
-part PlateLong W 2 0 @0
-part RoundTwoPlate Y 1 1 @1
-part RoundTwo W 1 1 @2
-part RoundTwo W 1 1 @5
-part RoundTwo W 1 1 @8
-part PlateLong W 0 0 @11
-part PlateLong W 2 0 @11
-part One W 0 0 @12
-part One W 3 0 @12
-part One W 0 3 @12
-part One W 3 3 @12
-part RoundTwoPlate Y 1 1 @12
+stage: Tower
+plates
+KKKK
+KKKK
+KKKK
+KKKK
+bricks
+WWWW
+WWWW
+WWWW
+WWWW
+part RoundTwo W 1 1 @4
+part RoundTwo W 1 1 @7
+part RoundTwo W 1 1 @10
+stage: Top
+bricks @13
+WWWW
+WWWW
+WWWW
+WWWW
+bricks
+W..W
+....
+....
+W..W

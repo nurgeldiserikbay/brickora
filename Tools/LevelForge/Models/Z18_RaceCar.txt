@@ -1,0 +1,13 @@
+name: Race Car
+file: Z18_RaceCar
+stage: Car
+part Wheels K 0 0 @0
+part Wheels K 0 4 @0
+part PlateSix R 0 0 @3
+part SlopeSquare R 0 0 @4 N
+part Square W 0 2 @4
+part Square R 0 4 @4
+stage: Driver
+part Dome K 0 2 @7
+part PlateSquare K 0 4 @7
+part PlateLong R -1 5 @8 E

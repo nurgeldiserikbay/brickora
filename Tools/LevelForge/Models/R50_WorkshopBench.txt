@@ -1,0 +1,18 @@
+name: Workshop Bench
+file: R50_WorkshopBench
+remake: yes
+stage: Bench
+part Two N 0 0 @0
+part Two N 5 0 @0
+part PlateSix A 0 0 @3 E
+part Two N 0 0 @4
+part Two N 5 0 @4
+part Square O 2 0 @4
+part PlateSix N 0 0 @7 E
+stage: Tools
+part Square R 3 0 @8
+part PlateTwo K 3 1 @11 E
+part TileTwo N 1 0 @8
+part PlateOne A 0 0 @8
+part RoundOne A 5 1 @8
+part Lamp Y 5 1 @11 E

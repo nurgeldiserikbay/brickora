@@ -2,15 +2,23 @@ name: Coffee Mug
 file: R23_CoffeeMug
 remake: yes
 stage: Mug
-part PlateLong W 0 0 @0 E
-part RoundTwo R 0 0 @1
-part PlateThree R 0 0 @4 E
-part PlateTwo R 0 1 @4 E
-part RoundTwo R 0 0 @5
-part RoundOne R 2 0 @5
-part PlateThree R 0 0 @8 E
-part PlateTwo R 0 1 @8 E
-part RoundTwoPlate N 0 0 @9
-part RoundPlate W 0 0 @10
-part RoundPlate W 1 1 @10
-part RoundPlate Y 3 1 @1
+plates
+.RR...
+RRRRRR
+RRRRRR
+.RR...
+bricks
+.RR...
+RNNR.R
+RNNR.R
+.RR...
+bricks
+.WW...
+WNNW.R
+WNNW.R
+.WW...
+bricks
+.RR...
+R..RRR
+R..RRR
+.RR...

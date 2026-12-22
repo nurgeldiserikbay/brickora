@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Dinosaur
+Legs|Square,Green,600,0,100,0;Square,Green,600,96,100,0;WideFive,Green,350,192,100,22;WideFive,Green,850,192,100,22;Square,Green,200,96,100,0;Square,Green,200,0,100,0
+Body|Two,Lime,800,288,150,22;Wide,Green,1050,288,100,22;Six,Green,300,288,150,22;Three,Green,150,288,50,22;Five,Green,550,288,50,22;One,Green,850,288,50,0;One,Green,650,288,150,0;SlopeTwo,Green,1200,192,50,18;SlopeTwo,Green,1200,192,150,18;WideFive,Green,250,384,100,22;Square,Green,600,384,100,0;Four,Green,200,480,50,22;Four,Green,200,480,150,22
+Head|Eye,Green,50,576,50,18;Two,Green,200,576,50,18;Eye,Green,350,576,50,18;Four,Green,200,576,150,18;Cone,Yellow,550,480,50,0;Cone,Yellow,850,384,50,0;Cone,Yellow,1050,384,50,0;PlateLong,Green,200,672,100,18

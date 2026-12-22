@@ -350,7 +350,10 @@ namespace Brickora
             bool any=false;
             foreach(var pair in hudParts)
             {
-                var p=pair.Key;var item=pair.Value;int count=RemainingPart(p);any|=count>0;
+                var p=pair.Key;var item=pair.Value;int count=RemainingPart(p);
+                // A later step's parts leave the tray like used ones and come back with their step.
+                if(stageFilter&&StagedLevel&&!stageKinds.Contains(p)&&!(spatialPointer>=0&&spatialHeld.Equals(p)))count=0;
+                any|=count>0;
                 bool held=spatialPointer>=0&&spatialMoved&&spatialFromTray&&spatialHeld.Equals(p);
                 if(count!=item.shown)
                 {

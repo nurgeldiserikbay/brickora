@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Workshop Bench
+Bench|Two,Brown,50,0,100,0;PlateSix,Gray,300,96,100,18;Two,Brown,550,0,100,0;Two,Brown,50,128,100,0;Two,Brown,550,128,100,0;Square,Orange,300,128,100,0;PlateSix,Brown,300,224,100,18
+Tools|Square,Red,400,256,100,0;TileTwo,Brown,150,256,100,0;PlateOne,Gray,50,256,50,0;RoundOne,Gray,550,256,150,0;PlateTwo,Black,400,352,150,18;Lamp,Yellow,550,352,150,18

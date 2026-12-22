@@ -7,7 +7,7 @@ namespace Brickora.Core
     // between levels is rare, never interrupts building and never comes early.
     public sealed class AdPolicy
     {
-        public const int FirstLevels = 8;            // the first world has none
+        public const int FirstLevels = Worlds.Size;   // the first world has none
         public const int LevelsBetween = 3;          // new results since the last one
         public const double SecondsBetween = 240;
         public const double SecondsAfterStart = 120; // of the session

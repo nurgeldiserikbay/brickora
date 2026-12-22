@@ -1,4 +1,4 @@
 BRICKORA-LEVEL-2
 Pagoda
-Ground floor|PlateLong,Gray,100,0,200,0;Square,Red,200,32,200,0;PlateLong,Gray,300,0,200,0;PlateLong,Black,200,128,100,18;PlateLong,Black,200,128,300,18;RoundPlate,Yellow,50,160,50,0;RoundPlate,Yellow,350,160,50,0;RoundPlate,Yellow,50,160,350,0;RoundPlate,Yellow,350,160,350,0
-Top floor|Square,Red,200,160,200,0;PlateLong,Black,100,256,200,0;PlateLong,Black,300,256,200,0;RoundTwo,Red,200,288,200,0;ConeTwo,Yellow,200,384,200,0
+Ground|PlateLong,Gray,200,0,100,22;Two,White,150,32,200,0;Two,Brown,300,32,150,22;PlateLong,Gray,200,0,300,22;PlateLong,Red,200,128,100,22;PlateLong,Red,100,128,400,0;WideFour,White,300,32,400,22;One,White,350,32,250,0;One,White,250,32,250,0;PlateLong,Gray,500,0,200,0;PlateLong,Gray,200,0,500,22;PlateSquare,Gray,500,0,500,0;PlateLong,Red,400,128,500,22;PlateFour,Red,400,128,350,22;PlateTwo,Red,300,128,250,22;Two,White,450,32,200,0;PlateWide,Red,500,128,150,0
+Tower|Two,White,300,160,250,22;Two,White,300,160,350,22;Square,White,300,256,300,0;PlateLong,Red,300,352,200,22;PlateLong,Red,300,352,400,22;Two,White,300,384,250,22;Two,White,300,384,350,22;ConeTwo,Yellow,300,480,300,0

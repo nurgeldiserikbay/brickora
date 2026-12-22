@@ -1,0 +1,31 @@
+name: Cactus Pot
+file: Z31_CactusPot
+stage: Pot
+bricks
+.OO.
+OOOO
+OOOO
+.OO.
+bricks
+OOOO
+OOOO
+OOOO
+OOOO
+plates
+OOOO
+ONNO
+ONNO
+OOOO
+stage: Cactus
+part Square G 1 1 @7
+part Square G 1 1 @10
+part PlateSix G -1 1 @13 E
+part Square G 1 1 @14
+part One G -1 1 @14
+part One G 4 1 @14
+part One G -1 2 @14
+part One G 4 2 @14
+part Square G 1 1 @17
+part RoundPlate I 1 1 @20
+part RoundPlate Y 2 2 @20
+part RoundPlate I 2 1 @20

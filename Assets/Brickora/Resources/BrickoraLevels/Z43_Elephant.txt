@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Elephant
+Body|Square,Gray,100,0,100,0;Square,Gray,100,96,100,0;WideThreeFour,Gray,300,192,250,22;Five,Gray,50,192,250,0;Four,Gray,300,192,50,22;Square,Gray,500,96,100,0;Square,Gray,100,96,400,0;Square,Gray,500,96,400,0;WideThreeFour,Gray,150,288,200,0;WideThreeFour,Gray,450,288,200,0;Six,Gray,300,288,450,22;Square,Gray,500,0,100,0;Four,Gray,550,192,200,0;Square,Gray,100,0,400,0;Five,Gray,350,192,450,22;Square,Gray,500,0,400,0;PlateLong,Gray,200,384,200,22;PlateFour,Gray,200,384,350,22;PlateWide,Gray,500,384,250,0;PlateFour,Gray,300,384,450,22
+Head|PlateSix,Gray,300,384,0,18;WideFour,Gray,300,416,0,18;Two,Pink,50,416,0,0;Two,Pink,550,416,0,0;Two,Gray,300,288,-50,18;RoundOne,White,150,288,-50,0;RoundOne,White,450,288,-50,0;Eye,Gray,150,512,-50,18;Eye,Gray,450,512,-50,18;Two,Gray,300,512,-50,18;Four,Gray,300,512,50,18;Two,Gray,50,512,0,0;Two,Gray,550,512,0,0;One,Gray,250,192,-50,0;PlateLong,Gray,300,608,0,18;PlateTwo,Gray,250,160,-100,0

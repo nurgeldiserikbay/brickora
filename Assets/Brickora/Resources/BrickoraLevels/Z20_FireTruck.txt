@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Fire Truck
+Chassis|Wheels,Black,100,0,150,0;PlateSix,Black,100,96,300,0;Wheels,Black,100,0,450,0;Lamp,Yellow,50,128,50,18;Lamp,Yellow,150,128,50,18;Two,Red,100,128,150,18;WideFour,Red,100,128,400,0
+Cab|Window,Red,100,224,50,18;Two,Red,100,224,150,18;PlateLong,White,100,224,400,0;PlateSquare,Red,100,320,100,0;RoundTwo,Gray,100,256,300,0;RoundPlate,Blue,50,352,50,0;RoundPlate,Blue,150,352,50,0;PlateFour,Gray,50,352,400,0;PlateFour,Gray,150,352,400,0

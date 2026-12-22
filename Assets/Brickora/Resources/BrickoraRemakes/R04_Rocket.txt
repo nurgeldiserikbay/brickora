@@ -1,3 +1,3 @@
 BRICKORA-LEVEL-2
 Rocket
-Rocket|SlopeSquare,Red,0,0,200,22;PlateLong,White,200,96,200,18;RoundTwo,Gray,200,0,200,0;SlopeSquare,Red,400,0,200,18;RoundTwo,White,200,128,200,0;Lamp,Blue,150,224,150,18;Lamp,Blue,250,224,150,18;Two,Blue,200,224,250,18;RoundTwo,White,200,320,200,0;ConeTwo,Red,200,416,200,0
+Rocket|PlateSix,Gray,100,0,100,18;SlopeTwo,Red,-100,32,50,22;SlopeTwo,Red,-100,32,150,22;SlopeTwo,Red,300,32,50,18;SlopeTwo,Red,300,32,150,18;RoundTwo,White,100,32,100,0;RoundTwo,Azure,100,128,100,0;RoundTwo,White,100,224,100,0;RoundTwoPlate,Red,100,320,100,0;ConeTwo,Red,100,352,100,0

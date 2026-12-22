@@ -1,3 +1,4 @@
 BRICKORA-LEVEL-2
 Chess Rook
-Rook|PlateLong,White,100,0,200,0;RoundTwoPlate,Yellow,200,32,200,0;PlateLong,White,300,0,200,0;RoundTwo,White,200,64,200,0;RoundTwo,White,200,160,200,0;RoundTwo,White,200,256,200,0;PlateLong,White,100,352,200,0;PlateLong,White,300,352,200,0;One,White,50,384,50,0;One,White,50,384,350,0;RoundTwoPlate,Yellow,200,384,200,0;One,White,350,384,50,0;One,White,350,384,350,0
+Tower|PlateLong,Black,200,0,100,22;WideThreeFour,White,250,32,200,0;Four,White,50,32,200,0;PlateWide,Black,250,0,300,22;RoundTwo,White,200,128,200,0;PlateOne,Black,50,0,250,0;PlateOne,Black,50,0,350,0;RoundTwo,White,200,224,200,0;RoundTwo,White,200,320,200,0
+Top|WideFour,White,200,416,300,22;WideFour,White,200,416,100,22;One,White,350,512,350,0;One,White,50,512,350,0;One,White,350,512,50,0;One,White,50,512,50,0

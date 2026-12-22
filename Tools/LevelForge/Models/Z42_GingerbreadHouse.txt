@@ -1,0 +1,45 @@
+name: Gingerbread House
+file: Z42_GingerbreadHouse
+stage: Walls
+plates
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+bricks
+NNNNNN
+N....N
+N....N
+N....N
+NNNNNN
+bricks
+NIN...
+N....N
+N....N
+N....N
+NNNNNN
+bricks
+NNNNNN
+N....N
+N....N
+N....N
+NNNNNN
+plates
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+part Window N 4 0 @4 E
+stage: Roof
+part SlopeSquare I 0 0 @11 N
+part SlopeSquare I 2 0 @11 N
+part SlopeSquare I 4 0 @11 N
+part SlopeSquare I 0 3 @11 S
+part SlopeSquare I 2 3 @11 S
+part SlopeSquare I 4 3 @11 S
+part Six W 0 2 @11 E
+part Cone W 1 2 @14
+part Cone R 3 2 @14
+part Cone G 5 2 @14

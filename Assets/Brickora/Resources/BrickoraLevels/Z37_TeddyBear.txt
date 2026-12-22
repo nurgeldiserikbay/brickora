@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Teddy Bear
+Legs|Wide,Brown,100,0,150,0;WideSix,Brown,300,96,200,22;Six,Brown,300,96,50,22;Wide,Brown,500,0,150,0
+Body|Four,Brown,300,192,50,22;One,Brown,150,192,150,0;Two,Tan,300,192,150,22;One,Brown,450,192,150,0;Four,Brown,300,192,250,22;Six,Brown,300,288,50,22;Two,Brown,150,288,200,0;Two,Tan,300,288,150,22;Two,Brown,450,288,200,0;Two,Brown,300,288,250,22;WideThreeFour,Brown,300,384,150,22
+Head|WideFour,Brown,300,480,200,22;Eye,Brown,150,480,50,18;Eye,Brown,450,480,50,18;Two,Tan,300,480,50,18;PlateLong,Brown,300,576,200,18;PlateOne,Black,250,576,50,0;PlateOne,Black,350,576,50,0;RoundOne,Brown,150,608,150,0;RoundOne,Brown,450,608,150,0

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Space Shuttle
+Tower|PlateLong,Gray,200,0,100,22;Square,Black,400,32,200,0;Square,Orange,200,32,200,0;PlateLong,Gray,500,0,200,0;PlateLong,Gray,200,0,300,22;Square,Black,400,128,200,0;Square,Orange,200,128,200,0;Square,Black,400,224,200,0;Square,Orange,200,224,200,0;Square,Black,400,320,200,0;Square,Orange,200,320,200,0
+Shuttle|RoundTwo,Orange,200,416,200,0;Square,White,400,416,200,0;Wide,White,400,32,450,0;RoundTwo,White,0,32,200,0;ConeTwo,Orange,200,512,200,0;Square,White,400,512,200,0;Wide,White,400,128,450,0;RoundTwo,White,0,128,200,0;SlopeSquare,Black,400,608,200,0;PlateWide,White,400,224,450,0;RoundTwo,White,0,224,200,0;ConeTwo,White,0,320,200,0

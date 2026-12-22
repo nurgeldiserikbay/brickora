@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+City Bus
+Chassis|Wheels,Black,100,0,150,0;PlateSix,Gray,100,96,300,0;Wheels,Black,100,0,550,0;PlateSix,Gray,100,128,500,0;Lamp,Yellow,50,128,50,18;Lamp,Yellow,150,128,50,18;Two,Yellow,100,128,150,18;WideFour,Yellow,100,160,400,0;Square,Yellow,100,160,700,0
+Windows|Window,Yellow,100,224,50,18;Two,Yellow,100,224,150,18;Window,Yellow,50,256,300,0;Window,Yellow,150,256,300,0;Window,Yellow,50,256,500,0;Window,Yellow,150,256,500,0;Window,Yellow,50,256,700,0;Window,Yellow,150,256,700,0;PlateSquare,White,100,320,100,0;PlateSix,White,100,352,500,0

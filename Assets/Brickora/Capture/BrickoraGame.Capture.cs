@@ -64,7 +64,14 @@ namespace Brickora
             }
             IEnumerator CheckTray()
             {
-                int wide=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount<=40).OrderByDescending(i=>{g.LoadLevel(i);return g.trayParts.Length;}).First();
+                // A staged figure's tray holds only the current step's kinds.
+                int staged=Enumerable.Range(0,g.levels.Length).Where(i=>{g.LoadLevel(i);return g.StagedLevel;}).OrderByDescending(i=>{g.LoadLevel(i);return g.trayParts.Length;}).First();
+                g.LoadLevel(staged);g.EnterBuild();g.CloseModelCard();
+                yield return new WaitForSecondsRealtime(.6f);
+                int shown=g.hudParts.Values.Count(i=>i.button.resolvedStyle.display==UnityEngine.UIElements.DisplayStyle.Flex);
+                Expect(shown>0&&shown<g.trayParts.Length&&shown==g.stageKinds.Count,$"{g.levels[staged].Name}: the tray shows the {shown} kinds of step 1, not all {g.trayParts.Length}");
+                yield return Shot("tray-staged",.3f);
+                int wide=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount<=40).OrderByDescending(i=>{g.LoadLevel(i);return g.StagedLevel?0:g.trayParts.Length;}).First();
                 g.LoadLevel(wide);g.EnterBuild();g.CloseModelCard();
                 yield return new WaitForSecondsRealtime(.6f);
                 float max=g.hudTray.Max;Expect(max>0,$"{g.levels[wide].Name}: {g.trayParts.Length} kinds of brick, tray wider than the screen ({max:0} to scroll)");if(!(max>0))yield break;

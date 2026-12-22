@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Tugboat
+Hull|PlateLong,Red,300,0,100,22;WideSix,Black,300,32,200,22;Four,Black,300,32,50,22;PlateFour,Red,50,0,300,0;PlateFour,Red,550,0,300,0;PlateLong,Red,300,0,300,22;Four,Red,50,128,300,0;WideThreeFour,White,300,128,250,22;Four,Red,550,128,300,0;Four,Red,300,128,50,22;WideSix,Black,300,32,400,22;PlateLong,Red,300,0,500,22;Four,White,300,128,450,22;Four,Black,300,32,550,22;Four,Red,300,128,550,22
+Cabin|WideFour,White,300,224,300,22;Window,White,200,224,150,18;Window,White,400,224,150,18;RoundOne,White,150,224,50,0;RoundOne,White,450,224,550,0;PlateWide,Red,200,320,250,0;PlateWide,Red,400,320,250,0;RoundTwo,Yellow,300,352,400,0;RoundTwo,Black,300,448,400,0

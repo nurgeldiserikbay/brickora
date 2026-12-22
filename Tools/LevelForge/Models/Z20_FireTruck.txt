@@ -1,0 +1,20 @@
+name: Fire Truck
+file: Z20_FireTruck
+stage: Chassis
+part Wheels K 0 1 @0
+part Wheels K 0 4 @0
+part PlateSix K 0 0 @3
+part Lamp Y 0 0 @4 E
+part Lamp Y 1 0 @4 E
+part Two R 0 1 @4 E
+part WideFour R 0 2 @4
+stage: Cab
+part Window R 0 0 @7 E
+part Two R 0 1 @7 E
+part PlateSquare R 0 0 @10
+part RoundPlate B 0 0 @11
+part RoundPlate B 1 0 @11
+part PlateLong W 0 2 @7
+part RoundTwo A 0 2 @8
+part PlateFour A 0 2 @11
+part PlateFour A 1 2 @11

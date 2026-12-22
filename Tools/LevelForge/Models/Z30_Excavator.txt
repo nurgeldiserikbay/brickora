@@ -1,0 +1,37 @@
+name: Excavator
+file: Z30_Excavator
+stage: Tracks
+plates
+KKKKK
+.....
+.....
+KKKKK
+bricks
+KKKKK
+.....
+.....
+KKKKK
+plates
+YYYYY
+YYYYY
+YYYYY
+YYYYY
+stage: Cab
+bricks
+.YYYY
+.YYYY
+.YYYY
+.YYYY
+bricks
+.....
+..YYY
+..YYY
+..YYY
+part Window Y 1 0 @8 E
+part RoundOne A 4 3 @11
+stage: Arm
+part Four Y -2 1 @8 E
+part Four Y -2 2 @8 E
+part PlateLong K 1 0 @11 E
+part Two Y -2 1 @5
+part Square K -3 1 @2

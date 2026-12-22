@@ -1,0 +1,50 @@
+name: Elephant
+file: Z43_Elephant
+stage: Body
+bricks
+AA..AA
+AA..AA
+......
+AA..AA
+AA..AA
+bricks
+AA..AA
+AA..AA
+......
+AA..AA
+AA..AA
+bricks
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+bricks
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+plates
+......
+AAAAAA
+AAAAAA
+AAAAAA
+.AAAA.
+stage: Head
+part PlateSix A 0 -1 @12 E
+part WideFour A 1 -1 @13 E
+part Eye A 1 -1 @16 E
+part Eye A 4 -1 @16 E
+part Two A 2 -1 @16 E
+part Four A 1 0 @16 E
+part PlateLong A 1 -1 @19 E
+part Two I 0 -1 @13
+part Two A 0 -1 @16
+part Two I 5 -1 @13
+part Two A 5 -1 @16
+part Two A 2 -1 @9 E
+part One A 2 -1 @6
+part PlateTwo A 2 -2 @5
+part RoundOne W 1 -1 @9
+part RoundOne W 4 -1 @9

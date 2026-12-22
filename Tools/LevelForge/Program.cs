@@ -333,13 +333,15 @@ static class Forge
         return stages.Select(s => (s.Name, (IEnumerable<SpatialPart>)s.Item2)).ToList();
     }
 
+    static string Describe(SpatialPart p) => $"{p.Definition.Key} {p.Ink} at x{p.Pose.Position.X / 100f:0.#} z{p.Pose.Position.Z / 100f:0.#} @{p.Pose.Position.Y / 32}";
+
     static void Diagnose(Model model, List<(string name, IEnumerable<SpatialPart> parts)> stages)
     {
         var all = stages.SelectMany(s => s.parts).ToList();
         for (int i = 0; i < all.Count; i++)
             for (int j = 0; j < i; j++)
                 foreach (var a in all[i].Bounds) foreach (var b in all[j].Bounds)
-                    if (a.Intersects(b)) { Console.Error.WriteLine($"  collision: part {all[j].Id} and {all[i].Id}"); return; }
+                    if (a.Intersects(b)) { Console.Error.WriteLine($"  collision: {Describe(all[j])} and {Describe(all[i])}"); return; }
         for (int k = 1; k <= stages.Count; k++)
             if (!SpatialPuzzle.TryCreateStaged(model.Name, SpatialCatalog.Standard, stages.Take(k), out _))
             {

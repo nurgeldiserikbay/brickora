@@ -1,5 +1,4 @@
 BRICKORA-LEVEL-2
 Giraffe
-Legs|One,Yellow,50,0,50,0;WideFour,Yellow,100,96,200,0;One,Yellow,150,0,50,0;One,Yellow,50,0,350,0;One,Yellow,150,0,350,0;CurveSquare,Orange,100,192,300,4
-Neck|Square,Yellow,100,192,100,0;Square,Orange,100,288,100,0;Square,Yellow,100,384,100,0
-Head|PlateLong,Yellow,100,480,0,0;RoundTwoPlate,Orange,100,512,-100,0;Eye,Yellow,50,512,50,0;Eye,Yellow,150,512,50,0;Two,Yellow,100,512,150,18;PlateSquare,Orange,100,608,100,0;RoundOne,Brown,50,640,150,0;RoundOne,Brown,150,640,150,0
+Body|Two,Yellow,150,0,100,0;Two,Yellow,150,96,100,0;WideFour,Yellow,300,192,100,18;Two,Yellow,450,96,100,0;PlateOne,Brown,350,288,50,0;PlateOne,Brown,450,288,150,0;PlateOne,Brown,250,288,150,0;Two,Yellow,450,0,100,0
+Neck|Two,Yellow,150,288,100,0;Two,Brown,150,384,100,0;Two,Yellow,150,480,100,0;PlateSquare,Yellow,100,576,100,0;One,Yellow,50,608,50,0;One,Yellow,50,608,150,0;Eye,Yellow,150,608,50,18;Eye,Yellow,150,608,150,18;Cone,Brown,150,704,50,0;Cone,Brown,150,704,150,0

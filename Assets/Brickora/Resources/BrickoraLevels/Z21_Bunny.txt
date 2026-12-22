@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Bunny
+Body|PlateLong,White,300,0,100,22;WideThreeFour,White,300,32,150,22;PlateFour,White,300,0,250,22;Three,White,150,128,150,0;Two,Pink,300,128,50,22;Three,White,450,128,150,0;Square,White,300,128,200,0
+Head|Four,White,300,224,150,22;Two,White,300,224,250,22;Eye,White,250,224,50,18;Eye,White,350,224,50,18;PlateSquare,White,300,320,200,0;Two,Pink,250,352,200,0;Two,White,350,352,200,0;Two,White,250,448,200,0;Two,Pink,350,448,200,0

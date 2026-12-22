@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Airplane
+Body|Wheels,Black,200,0,150,0;RoundTwo,White,200,96,100,0;Window,White,200,192,50,18;Square,White,200,192,200,0;Square,White,200,96,300,0;Square,White,200,192,400,0;Square,White,200,96,500,0;Wheels,Black,200,0,550,0;Square,White,200,192,600,0;Square,White,200,96,700,0;Two,White,200,192,750,18
+Wings|PlateSix,Blue,200,288,300,18;PlateLong,Red,200,288,700,18;RoundPlate,Red,150,288,450,0;RoundPlate,Red,250,288,450,0;SlopeTwo,Red,150,320,700,0

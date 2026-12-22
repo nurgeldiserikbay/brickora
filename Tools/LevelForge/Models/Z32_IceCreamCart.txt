@@ -1,0 +1,26 @@
+name: Ice Cream Cart
+file: Z32_IceCreamCart
+stage: Cart
+part Wheels K 0 0 @0
+part Wheels K 0 3 @0
+part Wheels K 2 0 @0
+part Wheels K 2 3 @0
+part PlateLong A 0 0 @3 E
+part PlateLong A 0 2 @3 E
+part WideFour C 0 0 @4
+part WideFour W 2 0 @4
+part WideFour C 0 0 @7 E
+part WideFour W 0 2 @7 E
+stage: Treats
+part PlateLong I 0 0 @10
+part PlateLong I 2 0 @10
+part RoundOne A 0 3 @11
+part RoundOne A 3 3 @11
+part RoundOne A 0 3 @14
+part RoundOne A 3 3 @14
+part PlateSix I -1 2 @17 E
+part PlateSix W -1 1 @18 E
+part Cone T 1 0 @11
+part RoundPlate I 1 0 @14
+part Cone T 2 1 @11
+part RoundPlate Y 2 1 @14

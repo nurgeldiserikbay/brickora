@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Snail
+Body|PlateWide,Lime,150,0,200,22;Wide,Orange,350,32,200,22;Two,Lime,100,32,250,22;Square,Lime,100,32,100,0;PlateTwo,Lime,500,0,150,22;PlateThree,Lime,450,0,250,22;PlateOne,Lime,350,0,150,0;Square,Orange,500,128,200,0;Two,Orange,250,128,200,0;One,Yellow,350,128,150,0;One,Orange,350,128,250,0;PlateOne,Lime,150,0,50,0;PlateOne,Lime,50,0,50,0;Square,Lime,100,128,100,0
+Shell|Two,Orange,250,224,200,0;Two,Yellow,400,224,150,22;Two,Orange,550,224,200,0;Two,Orange,400,224,250,22;Eye,Lime,50,224,50,18;Eye,Lime,150,224,50,18;Two,Lime,100,224,150,18;Square,Orange,400,320,200,0;Cone,Lime,50,320,50,0;Cone,Lime,150,320,50,0
