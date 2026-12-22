@@ -147,8 +147,7 @@ namespace Brickora
 
             // Tray: a sheet of cream paper with the parts lying on it.
             hudFooter=new VisualElement();buildHud.Add(hudFooter);var sheet=Sheet(hudFooter,30,Toy.Hex(0xf8f0e1));sheet.style.bottom=-320;
-            hudTray=new ScrollView(ScrollViewMode.Horizontal);Fill(hudTray,0,10,0,0);ClipScroll(hudTray);hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;
-            var row=hudTray.contentContainer;row.style.flexDirection=FlexDirection.Row;row.style.justifyContent=Justify.Center;row.style.minWidth=Length.Percent(100);row.style.paddingLeft=10;row.style.paddingRight=10;hudFooter.Add(hudTray);
+            hudTray=new TrayStrip();Fill(hudTray,0,10,0,0);hudFooter.Add(hudTray);
             hudTrayEmpty=Text("All bricks are in. Something still differs from the model.",15,Kit.Soft);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;Fill(hudTrayEmpty,40,0,40,0);hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
 
             CreateBrickBar();CreatePraise();
@@ -295,6 +294,38 @@ namespace Brickora
         // ---------------------------------------------------------------
         sealed class TrayItem{public UiButton button;public VisualElement glow;public UiImage image;public Label count;public int shown=-1;public float leaving=-1;}
         const float TrayCell=98;
+        // The tray's own strip instead of a ScrollView: on touch screens the
+        // ScrollView takes the finger for itself, so a swipe that starts on a
+        // brick never scrolled. Few parts sit centred; many scroll and glide.
+        sealed class TrayStrip:VisualElement
+        {
+            readonly VisualElement row=new VisualElement{pickingMode=PickingMode.Ignore};
+            float offset;public float Velocity;
+            public TrayStrip()
+            {
+                style.overflow=Overflow.Hidden;pickingMode=PickingMode.Ignore;
+                row.style.position=Position.Absolute;row.style.top=0;row.style.bottom=0;row.style.left=0;row.style.flexDirection=FlexDirection.Row;row.style.paddingLeft=10;row.style.paddingRight=10;
+                hierarchy.Add(row);
+            }
+            public override VisualElement contentContainer=>row;
+            public float Max=>Mathf.Max(0,row.layout.width-layout.width);
+            public float Offset{get=>offset;set{offset=Mathf.Clamp(value,0,Max);Place();}}
+            public void Place()
+            {
+                float w=layout.width,content=row.layout.width;if(!(w>0)||!(content>0))return;
+                offset=Mathf.Clamp(offset,0,Max);row.style.left=content<=w?Mathf.Round((w-content)*.5f):-offset;
+            }
+            public void Glide(float dt)
+            {
+                if(Mathf.Abs(Velocity)<20f){Velocity=0;Place();return;}
+                float before=offset;Offset=offset+Velocity*dt;Velocity*=Mathf.Exp(-4.5f*dt);if(offset==before)Velocity=0;
+            }
+            public void Reveal(VisualElement child)
+            {
+                float left=child.layout.x,right=left+child.layout.width,w=layout.width;if(!(w>0))return;
+                if(left-offset<0)Offset=left-10;else if(right-offset>w)Offset=right-w+10;
+            }
+        }
         Texture2D SoftDot()=>ToyTexture("soft-dot",64,64,(x,y)=>{float d=1f-new Vector2(x-32,y-32).magnitude/32f;return new Color(.24f,.18f,.10f,Mathf.SmoothStep(0,1,Mathf.Clamp01(d))*.42f);});
         void RebuildHudTray()
         {
@@ -311,7 +342,7 @@ namespace Brickora
                 item.count=ToyLabel("",15,Kit.Ink);item.count.style.position=Position.Absolute;item.count.style.top=6;item.count.style.right=6;item.count.style.height=24;item.count.style.minWidth=30;item.count.style.paddingLeft=7;item.count.style.paddingRight=7;item.count.style.backgroundColor=Color.white;RoundElement(item.count,12);b.Add(item.count);
                 hudTray.Add(b);hudParts[p]=item;RegisterSpatialTray(b,p);
             }
-            hudTray.scrollOffset=Vector2.zero;
+            hudTray.Velocity=0;hudTray.Offset=0;
         }
         void UpdateTray()
         {
@@ -336,7 +367,8 @@ namespace Brickora
                 item.image.style.translate=new Translate(0,chosen&&!held&&!reducedMotion?-5:0,0);
             }
             hudTray.style.display=any?DisplayStyle.Flex:DisplayStyle.None;hudTrayEmpty.style.display=!any&&!completed&&hudParts.Count>0?DisplayStyle.Flex:DisplayStyle.None;
-            if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var item2)&&item2.button.layout.width>0){hudTray.ScrollTo(item2.button);trayReveal=false;}
+            if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var item2)&&item2.button.layout.width>0){hudTray.Velocity=0;hudTray.Reveal(item2.button);trayReveal=false;}
+            if(trayPending<0||!trayScrolling)hudTray.Glide(Time.unscaledDeltaTime);
         }
 
         // The part between tray and scene: drawn flat under the finger, and

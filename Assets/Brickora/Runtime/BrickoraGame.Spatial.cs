@@ -545,13 +545,13 @@ namespace Brickora
         // Tray cards: a sideways swipe scrolls the tray, a swipe up (or any
         // other direction) lifts the brick into the scene, a tap picks it.
         // Lifting at once on touch made the tray impossible to scroll.
-        int trayPending=-1;bool trayScrolling;Vector2 trayDown,trayLast;VisualElement trayButton;
+        int trayPending=-1;bool trayScrolling;Vector2 trayDown,trayLast;VisualElement trayButton;float trayMovedAt;
         const float TraySlop=10f;
         void RegisterSpatialTray(UnityEngine.UIElements.Button button,Part part)
         {
             button.RegisterCallback<PointerDownEvent>(e=>{
                 if(!SpatialMode||!RetainedHudActive||e.button!=0||trayPending>=0||spatialPointer>=0||completed||pinching)return;
-                trayPending=e.pointerId;trayScrolling=false;trayDown=trayLast=new Vector2(e.position.x,e.position.y);trayButton=button;
+                trayPending=e.pointerId;trayScrolling=false;trayDown=trayLast=new Vector2(e.position.x,e.position.y);trayButton=button;hudTray.Velocity=0;trayMovedAt=Time.unscaledTime;
                 PointerCaptureHelper.CapturePointer(button,e.pointerId);e.StopImmediatePropagation();
             },TrickleDown.TrickleDown);
             button.RegisterCallback<PointerMoveEvent>(e=>{
@@ -571,8 +571,8 @@ namespace Brickora
                 }
                 if(trayScrolling)
                 {
-                    float max=Mathf.Max(0,hudTray.contentContainer.layout.width-hudTray.contentViewport.layout.width);
-                    hudTray.scrollOffset=new Vector2(Mathf.Clamp(hudTray.scrollOffset.x-(p.x-trayLast.x),0,max),0);
+                    float dx=p.x-trayLast.x,dt=Mathf.Max(.008f,Time.unscaledTime-trayMovedAt);trayMovedAt=Time.unscaledTime;
+                    hudTray.Offset-=dx;hudTray.Velocity=Mathf.Lerp(hudTray.Velocity,-dx/dt,.5f);
                 }
                 trayLast=p;e.StopImmediatePropagation();
             },TrickleDown.TrickleDown);

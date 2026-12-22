@@ -55,6 +55,37 @@ namespace Brickora
                     g.AfterSpatialEdit(VisualPart(part));g.ReactToBrick(part.Id);g.spatialActiveId=0;
                 }
             }
+            // A finger swipe across the tray, sent as touch events the way a phone does.
+            static void Touch(UnityEngine.UIElements.VisualElement to,Vector2 at,TouchPhase phase)
+            {
+                var t=new UnityEngine.Touch{fingerId=0,position=new Vector2(at.x,Screen.height-at.y),phase=phase,pressure=1,maximumPossiblePressure=1,type=TouchType.Direct,tapCount=1};
+                UnityEngine.UIElements.EventBase e=phase==TouchPhase.Began?UnityEngine.UIElements.PointerDownEvent.GetPooled(t):phase==TouchPhase.Moved?UnityEngine.UIElements.PointerMoveEvent.GetPooled(t):(UnityEngine.UIElements.EventBase)UnityEngine.UIElements.PointerUpEvent.GetPooled(t);
+                using(e){e.target=to;to.SendEvent(e);}
+            }
+            IEnumerator CheckTray()
+            {
+                int wide=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount<=40).OrderByDescending(i=>{g.LoadLevel(i);return g.trayParts.Length;}).First();
+                g.LoadLevel(wide);g.EnterBuild();g.CloseModelCard();
+                yield return new WaitForSecondsRealtime(.6f);
+                float max=g.hudTray.Max;Expect(max>0,$"{g.levels[wide].Name}: {g.trayParts.Length} kinds of brick, tray wider than the screen ({max:0} to scroll)");if(!(max>0))yield break;
+                var first=g.hudParts.Values.First(i=>i.button.resolvedStyle.display==UnityEngine.UIElements.DisplayStyle.Flex).button;var at=first.worldBound.center;int built=g.BuildCount;
+                Touch(first,at,TouchPhase.Began);
+                for(int i=1;i<=8;i++){at.x-=30;Touch(first,at,TouchPhase.Moved);yield return null;}
+                Touch(first,at,TouchPhase.Ended);float after=g.hudTray.Offset;
+                Expect(after>150&&g.spatialPointer<0&&g.BuildCount==built,$"a sideways swipe on a brick scrolls the tray ({after:0}) and lifts nothing");
+                yield return Shot("tray-scrolled",.5f);
+                Expect(g.hudTray.Offset>=after,"the tray glides on after the finger");
+                first=g.hudParts.Values.Last(i=>i.button.resolvedStyle.display==UnityEngine.UIElements.DisplayStyle.Flex).button;at=first.worldBound.center;
+                Touch(first,at,TouchPhase.Began);for(int i=1;i<=4;i++){at.y-=30;Touch(first,at,TouchPhase.Moved);yield return null;}
+                Expect(g.spatialPointer>=0,"a swipe up still lifts the brick");
+                Touch(first,new Vector2(at.x,first.worldBound.center.y),TouchPhase.Ended);yield return null;
+            }
+            void CheckLevels()
+            {
+                var tiles=g.levelTiles;bool all=tiles.Count==g.levels.Length;
+                bool pair=tiles.Count>1&&Mathf.Abs(tiles[0].view.worldBound.y-tiles[1].view.worldBound.y)<1;
+                Expect(all&&pair,$"the level list shows all {tiles.Count} of {g.levels.Length} levels, two to a row");
+            }
             static void Expect(bool ok,string what){if(ok)Debug.Log("CHECK ok: "+what);else Debug.LogError("Capture: check failed: "+what);}
             IEnumerator CheckMusic()
             {
@@ -169,8 +200,9 @@ namespace Brickora
                 g.LoadLevel(staged);g.EnterBuild();yield return Shot("big-level-start");g.CloseModelCard();
                 while(Time.unscaledTime-g.toastAt>.5f&&!g.completed)Build(1);
                 yield return Shot("step-complete",.6f);Build(3);yield return Shot("big-level-build",1.2f);
-                g.OpenLibrary(false);yield return Shot("levels",1.5f);
-                g.libraryScrollView.scrollOffset=new Vector2(0,900);yield return Shot("levels-scrolled",1.5f);g.libraryOpen=false;
+                yield return CheckTray();
+                g.OpenLibrary(false);yield return Shot("levels",1.5f);CheckLevels();
+                g.libraryScrollView.scrollOffset=new Vector2(0,900);yield return Shot("levels-scrolled",1.5f);g.libraryScrollView.scrollOffset=new Vector2(0,99999);yield return Shot("levels-end",1.5f);g.libraryOpen=false;
                 g.homeOpen=true;yield return Shot("home-in-progress",1.5f);
                 Expect(!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Snap,3).name.StartsWith("Brickora-")&&!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Complete).name.StartsWith("Brickora-"),"recorded sounds are in the build");
                 yield return CheckMusic();

@@ -109,7 +109,7 @@ namespace Brickora
         VisualElement homeSafe,buildHud,hudHeader,hudFooter,hudScene,hudActions;
         Label hudName,hudInstruction;
         UnityEngine.UIElements.Button hudUndo,hudRedo,hudHint;
-        UnityEngine.UIElements.ScrollView hudTray;
+        TrayStrip hudTray;
         readonly Dictionary<Part,TrayItem> hudParts=new Dictionary<Part,TrayItem>();
         int hudLevelIndex=-1,hudPointer=-1,showcasePointer=-1;
         VisualElement libraryHud,settingsHud,helpHud,showcaseHud,showcaseScene;
