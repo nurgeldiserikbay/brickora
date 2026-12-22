@@ -1,0 +1,13 @@
+name: Mailbox
+file: R29_Mailbox
+remake: yes
+stage: Mailbox
+part PlateLong G 0 0 @0 E
+part RoundTwo N 1 0 @1
+part RoundPlate I 0 0 @1
+part RoundPlate Y 3 1 @1
+part RoundTwo N 1 0 @4
+part Wide B 1 -1 @7
+part Barrel B 1 -1 @10
+part RoundOne R 1.5 1 @13
+part RoundPlate R 1.5 1 @16

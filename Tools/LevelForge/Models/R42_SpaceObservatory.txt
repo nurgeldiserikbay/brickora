@@ -1,0 +1,18 @@
+name: Space Observatory
+file: R42_SpaceObservatory
+remake: yes
+stage: Building
+part WideFour W 0 0 @0
+part WideFour W 2 0 @0
+part PlateLong B 0 0 @3 E
+part PlateLong B 0 2 @3 E
+part RoundTwo W 1 1 @4
+part Lamp A 0 0 @4 E
+part Lamp A 3 0 @4 E
+part RoundTwoPlate Y 1 1 @7
+part Dome C 1 1 @8
+stage: Dish
+part RoundOne A 0 3 @4
+part RoundOne A 3 3 @4
+part Cone R 0 3 @7
+part Cone R 3 3 @7

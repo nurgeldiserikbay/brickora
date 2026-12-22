@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Panda
+Body|Two,Black,50,0,0,0;Square,White,100,96,100,0;Two,Black,150,0,0,0;Two,White,100,0,150,18;PlateFour,Black,100,192,50,18;PlateTwo,Black,100,192,150,18;RoundOne,Black,-50,96,50,0;RoundOne,Black,250,96,50,0
+Head|Eye,White,50,224,50,18;Eye,White,150,224,50,18;Two,White,100,224,150,18;PlateSquare,White,100,320,100,0;RoundOne,Black,50,352,150,0;RoundOne,Black,150,352,150,0;TileTwo,White,100,352,50,18

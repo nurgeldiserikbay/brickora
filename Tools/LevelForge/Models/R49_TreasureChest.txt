@@ -1,0 +1,19 @@
+name: Treasure Chest
+file: R49_TreasureChest
+remake: yes
+stage: Chest
+part PlateSix T -1 -1 @0 E
+part WideFour N 0 0 @1 E
+part One N 0 0 @4
+part Two Y 1 0 @4 E
+part One N 3 0 @4
+part Four N 0 1 @4 E
+part PlateLong Y 0 0 @7 E
+part BarrelSquare N 0 0 @8 E
+part BarrelSquare N 2 0 @8 E
+stage: Gold
+part RoundPlate Y 0 -1 @1
+part RoundPlate Y 2 -1 @1
+part RoundPlate Y 2 -1 @2
+part RoundPlate Y 3 -1 @1
+part RoundPlate R 4 -1 @1

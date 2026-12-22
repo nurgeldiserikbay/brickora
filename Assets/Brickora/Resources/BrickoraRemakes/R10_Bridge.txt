@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Bridge
+River|PlateSix,Azure,300,0,100,18;Arch,Gray,300,32,50,18;Arch,Gray,300,32,150,18;SlopeSquare,Gray,0,32,100,22;SlopeSquare,Gray,600,32,100,18
+Deck|PlateSix,Brown,300,128,100,18;RoundOne,Red,50,160,50,0;RoundOne,Red,550,160,50,0;RoundOne,Red,50,160,150,0;RoundOne,Red,550,160,150,0;RoundPlate,Yellow,50,256,50,0;RoundPlate,Yellow,550,256,50,0;RoundPlate,Yellow,50,256,150,0;RoundPlate,Yellow,550,256,150,0

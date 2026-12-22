@@ -1,0 +1,20 @@
+name: Robot
+file: R09_Robot
+remake: yes
+stage: Body
+part Two B 1 0 @0
+part Two B 2 0 @0
+part Lamp B 1 0 @3 E
+part Lamp B 2 0 @3 E
+part Two B 1 1 @3 E
+part PlateLong W 0 0 @6 E
+part RoundOne O 0 0 @3
+part RoundOne O 3 0 @3
+stage: Head
+part RoundTwoPlate A 1 0 @7
+part Eye W 1 0 @8 E
+part Eye W 2 0 @8 E
+part Two W 1 1 @8 E
+part PlateSquare B 1 0 @11
+part Cone R 1 0 @12
+part Cone R 2 0 @12

@@ -107,6 +107,9 @@ LevelAssetChecks.Run();
 
 CatalogProgressChecks.Run();
 
+LevelProgressChecks.Run();
+AdPolicyChecks.Run();
+
 SaveCompatibilityChecks.Run();
 
 LevelDraftChecks.Run();
@@ -256,9 +259,11 @@ Check(catalog3.Definitions.Count==Enum.GetValues(typeof(Shape)).Length,"catalog 
 foreach(Shape shape3 in Enum.GetValues(typeof(Shape))){
     var legacy=new Part(shape3,Ink.Red);
     int studs3=Enumerable.Range(0,legacy.Width).Sum(x=>Enumerable.Range(0,legacy.Depth).Count(z=>legacy.StudAt(x,z)));
-    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==legacy.Width*legacy.Depth+studs3
-        &&definition3.Connectors.Count(c=>c.Kind==ConnectorKind.Socket)==legacy.Width*legacy.Depth,"standard shape ports");
-    Check(legacy.Style switch{PartStyle.Tile=>studs3==0,PartStyle.Slope=>studs3==legacy.Width,_=>studs3==legacy.Width*legacy.Depth},"part style studs: "+shape3);
+    if(legacy.Style==PartStyle.Barrel)studs3=legacy.Depth;
+    int sockets3=Enumerable.Range(0,legacy.Width).Sum(x=>Enumerable.Range(0,legacy.Depth).Count(z=>legacy.SocketAt(x,z)));
+    Check(catalog3.TryGet(shape3.ToString(),out var definition3)&&definition3.Connectors.Count==sockets3+studs3
+        &&definition3.Connectors.Count(c=>c.Kind==ConnectorKind.Socket)==sockets3,"standard shape ports");
+    Check(legacy.Style switch{PartStyle.Tile=>studs3==0,PartStyle.Dome=>studs3==0,PartStyle.Cone=>studs3==(legacy.Width==1?1:0),PartStyle.Barrel=>studs3==legacy.Depth,PartStyle.Slope or PartStyle.Curve=>studs3==legacy.Width,_=>studs3==legacy.Width*legacy.Depth},"part style studs: "+shape3);
     var volume3=definition3.Bounds[0];
     Check(volume3.Max.X-volume3.Min.X==legacy.Width*SpatialCatalog.UnitsPerStud&&volume3.Max.Y==legacy.Height*SpatialCatalog.UnitsPerLayer&&volume3.Max.Z-volume3.Min.Z==legacy.Depth*SpatialCatalog.UnitsPerStud,"standard shape nominal dimensions");
     for(int ori3=0;ori3<24;ori3++){

@@ -39,6 +39,14 @@ namespace Brickora.Core
             if(lines.Length!=3||lines[0]!="BRICKORA-LEVEL-1"||!AssemblySave.TryParse(lines[2],MaxParts,out var parts))return false;
             return TryCreate(lines[1],parts,out puzzle,out error);
         }
+        // Swaps in redrawn models by name. Order, names and so progress stay;
+        // a redrawn level nobody ships is ignored.
+        public static Puzzle[] Upgrade(IEnumerable<Puzzle> catalog,IEnumerable<Puzzle> redrawn)
+        {
+            var byName=new Dictionary<string,Puzzle>(StringComparer.OrdinalIgnoreCase);
+            foreach(var p in redrawn)byName[p.Name]=p;
+            return catalog.Select(p=>byName.TryGetValue(p.Name,out var better)?better:p).ToArray();
+        }
         public static Puzzle[] Merge(IEnumerable<Puzzle> builtIn,IEnumerable<Puzzle> extra)
         {
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);

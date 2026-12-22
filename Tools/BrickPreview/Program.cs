@@ -13,6 +13,7 @@ using Brickora.Core;
 //   dotnet run --project Tools/BrickPreview -c Release -- palette <dir>
 //   dotnet run --project Tools/BrickPreview -c Release -- level "<name or file>" <out.png> [size]
 //   dotnet run --project Tools/BrickPreview -c Release -- levels <dir> [size]
+//   dotnet run --project Tools/BrickPreview -c Release -- sheet <level folder> <out.png> [size] [columns]
 internal static class Program
 {
     static int Main(string[] args)
@@ -40,6 +41,24 @@ internal static class Program
                 foreach (var puzzle in AllLevels())
                     RenderLevel(puzzle, Path.Combine(args[1], Slug(puzzle.Name) + ".png"), args.Length > 2 ? int.Parse(args[2]) : 600);
                 break;
+            case "sheet":
+                {
+                    // Contact sheet of every level file in a folder.
+                    int size = args.Length > 3 ? int.Parse(args[3]) : 360, columns = args.Length > 4 ? int.Parse(args[4]) : 6;
+                    var files = Directory.GetFiles(args[1], "*.txt").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+                    int rows = (files.Length + columns - 1) / columns;
+                    var sheet = new byte[columns * size * rows * size * 3];
+                    for (int i = 0; i < files.Length; i++)
+                    {
+                        var puzzle = FindLevel(files[i]);
+                        if (!SpatialPuzzle.TryFromLegacy(puzzle, out var spatial)) continue;
+                        var pixels = new Renderer { Margin = .06f, Yaw = 42 }.Render(LevelScene(spatial), size, size, 2);
+                        for (int y = 0; y < size; y++)
+                            Array.Copy(pixels, y * size * 3, sheet, ((i / columns * size + y) * columns * size + i % columns * size) * 3, size * 3);
+                    }
+                    Png.Write(args[2], sheet, columns * size, rows * size);
+                    break;
+                }
             default: Console.Error.WriteLine("unknown command " + args[0]); return 2;
         }
         Console.WriteLine($"done in {watch.ElapsedMilliseconds} ms");
@@ -67,6 +86,14 @@ internal static class Program
     static void RenderLevel(Puzzle puzzle, string path, int size)
     {
         if (!SpatialPuzzle.TryFromLegacy(puzzle, out var spatial)) { Console.Error.WriteLine("not spatial: " + puzzle.Name); return; }
+        var scene = LevelScene(spatial);
+        var renderer = new Renderer { Margin = .06f };
+        Png.Write(path, renderer.Render(scene, size, size, spatial.Target.Count > 300 ? 2 : 3), size, size);
+        Console.WriteLine($"wrote {path} ({spatial.Target.Count} parts, {scene.Indices.Count / 3} triangles)");
+    }
+
+    static Scene LevelScene(SpatialPuzzle spatial)
+    {
         var scene = new Scene();
         int segments = spatial.Target.Count > 120 ? BrickMeshes.LiteSegments : BrickMeshes.FullSegments;
         var meshes = new Dictionary<Shape, BrickMesh>();
@@ -76,9 +103,7 @@ internal static class Program
             if (!meshes.TryGetValue(shape, out var mesh)) meshes[shape] = mesh = BrickMeshes.Create(new Part(shape, p.Ink), 0, segments);
             scene.Add(mesh, PoseMatrix(p.Pose), Scene.ToLinear(InkPalette.Rgb(p.Ink)));
         }
-        var renderer = new Renderer { Margin = .06f };
-        Png.Write(path, renderer.Render(scene, size, size, spatial.Target.Count > 300 ? 2 : 3), size, size);
-        Console.WriteLine($"wrote {path} ({spatial.Target.Count} parts, {scene.Indices.Count / 3} triangles)");
+        return scene;
     }
 
     // Local mesh axes follow the orientation's signed axis permutation; the

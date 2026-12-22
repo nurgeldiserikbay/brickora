@@ -133,6 +133,21 @@ namespace Brickora.Core
             return false;
         }
 
+        // Orientation, in the build's own frame, that the next unbuilt part of
+        // this kind needs; -1 when the model needs no more of them.
+        public int NeededOrientation(SpatialGuideState state, string key, Ink ink)
+        {
+            if (state == null || !byKind.TryGetValue((key, ink), out var list)) return -1;
+            foreach (int i in list)
+                if (!state.TargetMatched[i]) return Compose(FacingOf(state), puzzle.Target[i].Pose.OrientationIndex);
+            return -1;
+        }
+
+        // How the whole model is turned in the build: index of the rotation
+        // from the target's frame to the build's.
+        public int FacingOf(SpatialGuideState state) => IndexOf(state != null && state.HasAlignment
+            ? SpatialOrientation.All[state.Orientation].Inverse() : SpatialOrientation.Identity);
+
         SpatialGuideState Finish(SpatialGuideState state, IReadOnlyList<SpatialPart> build, int o, SpatialPoint t)
         {
             var misplaced = new List<int>();
@@ -240,7 +255,7 @@ namespace Brickora.Core
                 maxX = Math.Max(maxX, hi.X); maxY = Math.Max(maxY, hi.Y); maxZ = Math.Max(maxZ, hi.Z);
                 unchecked { hash += Mix(Mix(lo.X, lo.Y, lo.Z, 1), hi.X, hi.Y, hi.Z); }
             }
-            foreach (var c in part.Connectors)
+            foreach (var c in part.Features())
             {
                 var p = Rotate(o, c.Position) + t;
                 unchecked { hash += Mix(p.X, p.Y, p.Z, (long)o.Transform(c.Face) * 2 + (long)c.Kind + 17); }

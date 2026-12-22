@@ -1,0 +1,14 @@
+name: Red Telephone
+file: R32_RedTelephone
+remake: yes
+stage: Booth
+part PlateLong A 0 -1 @0
+part PlateSquare K 0 0 @1
+part Window R 0 0 @2
+part Window R 1 0 @2
+part Window R 0 0 @5
+part Window R 1 0 @5
+part Window R 0 0 @8
+part Window R 1 0 @8
+part PlateSquare W 0 0 @11
+part BarrelSquare R 0 0 @12

@@ -8,6 +8,7 @@ namespace Brickora.ParallelFeedback
     {
         const int Variants=4, Rate=48000;
         readonly AudioClip[,] clips=new AudioClip[8,Variants];
+        readonly bool[,] recorded=new bool[8,Variants];
         readonly int[] previous={-1,-1,-1,-1,-1,-1,-1,-1};
         bool disposed;
         public static FeedbackEnvelope.Cue ForSnap(int width,int depth,int layers)
@@ -20,6 +21,9 @@ namespace Brickora.ParallelFeedback
             if(kind<0||kind>=clips.GetLength(0))throw new ArgumentOutOfRangeException(nameof(cue));
             if(variant<0||variant>=Variants)throw new ArgumentOutOfRangeException(nameof(variant));
             if(clips[kind,variant]!=null)return clips[kind,variant];
+            // A recording wins; every other sound is synthesized.
+            var asset=Resources.Load<AudioClip>($"Audio/{cue}-{variant}");
+            if(asset!=null){recorded[kind,variant]=true;return clips[kind,variant]=asset;}
             int count=Mathf.CeilToInt(FeedbackEnvelope.Duration(cue)*Rate);
             var data=new float[count];
             for(int i=0;i<count;i++)data[i]=FeedbackEnvelope.Sample(cue,i,Rate,(uint)(variant+1));
@@ -51,7 +55,9 @@ namespace Brickora.ParallelFeedback
         {
             if(disposed)return;
             disposed=true;
-            foreach(var clip in clips)if(clip!=null)UnityEngine.Object.Destroy(clip);
+            for(int k=0;k<clips.GetLength(0);k++)
+                for(int v=0;v<Variants;v++)
+                    if(clips[k,v]!=null&&!recorded[k,v])UnityEngine.Object.Destroy(clips[k,v]);
         }
     }
 }

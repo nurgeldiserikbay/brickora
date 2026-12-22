@@ -24,7 +24,12 @@ internal sealed class Scene
             var p = Vector3.Transform(mesh.Positions[i], transform);
             Positions.Add(p); Min = Vector3.Min(Min, p); Max = Vector3.Max(Max, p);
             Normals.Add(Vector3.Normalize(Vector3.TransformNormal(mesh.Normals[i], transform)));
-            Albedo.Add(linearColour);
+            if (i < mesh.Paint.Count && mesh.Paint[i].W < .5f)
+            {
+                var c = mesh.Paint[i];
+                Albedo.Add(ToLinear(((byte)(c.X * 255), (byte)(c.Y * 255), (byte)(c.Z * 255))));
+            }
+            else Albedo.Add(linearColour);
         }
         foreach (int i in mesh.Indices) Indices.Add(start + i);
     }

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Caterpillar
+Body|PlateSix,Green,100,0,300,0;RoundTwo,Lime,100,32,100,0;RoundTwo,Green,100,32,300,0;RoundTwo,Lime,100,32,500,0;Dome,Lime,100,128,300,0;Dome,Green,100,128,500,0
+Head|Eye,Green,50,128,50,18;Eye,Green,150,128,50,18;Two,Green,100,128,150,18;Cone,Red,50,224,50,0;Cone,Red,150,224,50,0

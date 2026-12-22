@@ -1,0 +1,12 @@
+name: Little Duck
+file: R02_LittleDuck
+remake: yes
+stage: Body
+part WideFour Y 0 0 @0
+part Square Y 0 0 @3
+part CurveSquare Y 0 2 @3 S
+part RoundTwoPlate O 0 -1 @6
+part Eye Y 0 0 @7
+part Eye Y 1 0 @7
+part Two Y 0 1 @7 E
+part Dome Y 0 0 @10

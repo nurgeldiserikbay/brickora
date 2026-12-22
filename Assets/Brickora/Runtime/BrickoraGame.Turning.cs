@@ -53,7 +53,7 @@ namespace Brickora
             // 3. The brick that was just placed or moved.
             if(TurnPlacedPart(tilt))return;
             // 4. The brick picked in the tray.
-            if(!CanRotatePart){message="Pick a brick in the box first.";return;}
+            if(!CanRotatePart){message="Pick a brick in the tray first.";return;}
             ClearPreview();spatialOrbitMode=false;spatialTapPoint=null;
             spatialOrientation=SpatialDragProjection.QuarterTurn(spatialOrientation,tilt);
             message=done+" Now drag it in.";Cue(FeedbackEnvelope.Cue.Rotate);
@@ -88,7 +88,7 @@ namespace Brickora
                     if(before!=null)BeginTurnTween(part.Id,fromPosition,fromRotation);
                     if(visual.Equals(selected))spatialOrientation=orientation;
                     Cue(FeedbackEnvelope.Cue.Rotate);
-                    if(!completed&&stageCelebration<0)message=done+" Tap again to keep turning.";
+                    if(!completed)message=done+" Tap again to keep turning.";
                     return true;
                 }
             }
@@ -121,15 +121,15 @@ namespace Brickora
             var panelPoint=new Vector2(screen.x,Screen.height-screen.y)/Mathf.Max(.0001f,uiScale);
             var picked=homeDocument.rootVisualElement.panel.Pick(panelPoint);
             if(picked==null)return true;
-            return picked==hudScene||picked==goalScene||picked==showcaseScene;
+            return picked==hudScene||picked==showcaseScene;
         }
 
         void KeyboardShortcuts()
         {
-            if(!RetainedHudActive||completed||stageCelebration>=0)return;
+            if(!RetainedHudActive||completed)return;
             bool command=Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||Input.GetKey(KeyCode.LeftCommand)||Input.GetKey(KeyCode.RightCommand);
-            if(Input.GetKeyDown(KeyCode.R)){if(SpatialMode)RotateSpatial();else Rotate();}
-            else if(Input.GetKeyDown(KeyCode.T)&&SpatialMode)RotateSpatial(true);
+            if(Input.GetKeyDown(KeyCode.R)){if(!SpatialMode)Rotate();else if(ActivePlacedPart()!=null)TurnPicked(false);else{RotateSpatial();orientationChosen=true;}}
+            else if(Input.GetKeyDown(KeyCode.T)&&SpatialMode){if(ActivePlacedPart()!=null)TurnPicked(true);else{RotateSpatial(true);orientationChosen=true;}}
             else if(Input.GetKeyDown(KeyCode.Z)&&command){if(Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift))Redo();else Undo();}
             else if(Input.GetKeyDown(KeyCode.H))ShowHint();
         }

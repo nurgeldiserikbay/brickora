@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Grand Castle
+Keep|PlateSix,Green,300,0,100,18;Square,Gray,300,32,200,0;Two,Brown,300,32,50,18;PlateSix,Green,300,0,300,18;Square,Gray,300,128,200,0;Square,White,300,224,200,0;PlateSquare,Yellow,300,320,200,0;One,White,250,352,150,0;One,White,350,352,250,0;Cone,Red,250,448,150,0
+Towers|RoundTwo,Gray,100,32,100,0;RoundTwo,Gray,500,32,100,0;RoundTwo,Gray,100,32,300,0;RoundTwo,Gray,500,32,300,0;RoundTwo,White,100,128,100,0;RoundTwo,White,500,128,100,0;ConeTwo,Blue,100,128,300,0;ConeTwo,Blue,500,128,300,0;ConeTwo,Blue,100,224,100,0;ConeTwo,Blue,500,224,100,0

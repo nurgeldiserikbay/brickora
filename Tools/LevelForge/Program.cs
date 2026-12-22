@@ -26,6 +26,11 @@
 //                                  for slopes, the side it slopes down to:
 //                                  N = -Z, S = +Z, E = +X, W = -X)
 //
+//   Fixed parts may stand half a stud off the grid (x or z like 0.5) on the
+//   ridge of a Barrel. For Eye and Lamp, N/S show the lens on the X sides and
+//   E/W on the Z sides. "remake: yes" writes to Resources/BrickoraRemakes: such
+//   a level replaces the shipped level of the same name and keeps its place.
+//
 // Colours: R red, B blue, Y yellow, G green, W white, O orange, P purple,
 // K black, T tan, A gray, C azure, L lime, N brown, I pink. Each slice is tiled with the largest catalog bricks that fit,
 // alternating direction per slice so the courses interlock. The forge tries
@@ -40,9 +45,9 @@ using Brickora.Core;
 static class Forge
 {
     sealed class Slice { public bool Plate; public int? Layer; public List<string> Rows = new List<string>(); }
-    sealed class Fixed { public Shape Shape; public Ink Ink; public int X, Z, Layer, W, D, Orientation; public HashSet<(int, int)> Studs = new HashSet<(int, int)>(); }
+    sealed class Fixed { public Shape Shape; public Ink Ink; public int X, Z, Layer, W, D, Orientation, OffsetX, OffsetZ; public HashSet<(int, int)> Studs = new HashSet<(int, int)>(); }
     sealed class Stage { public string Name; public List<Slice> Slices = new List<Slice>(); public List<Fixed> Parts = new List<Fixed>(); }
-    sealed class Model { public string Name, File; public int Seed = 1; public List<Stage> Stages = new List<Stage>(); }
+    sealed class Model { public string Name, File; public bool Remake; public int Seed = 1; public List<Stage> Stages = new List<Stage>(); }
 
     static readonly (Shape shape, int w, int d)[] BrickShapes = Shapes(false);
     static readonly (Shape shape, int w, int d)[] PlateShapes = Shapes(true);
@@ -55,6 +60,8 @@ static class Forge
         string root = FindRoot();
         string models = Path.Combine(root, "Tools", "LevelForge", "Models");
         string output = Path.Combine(root, "Assets", "Brickora", "Resources", "BrickoraLevels");
+        string remakes = Path.Combine(root, "Assets", "Brickora", "Resources", "BrickoraRemakes");
+        Directory.CreateDirectory(remakes);
         bool checkOnly = args.Contains("--check");
         args = args.Where(a => a != "--check").ToArray();
         int failures = 0;
@@ -70,10 +77,10 @@ static class Forge
             }
             string text = SpatialLevelFile.Encode(puzzle);
             Check(SpatialLevelFile.TryDecode(text, SpatialCatalog.Standard, out _, out var error), error);
-            string file = Path.Combine(output, model.File + ".txt");
+            string file = Path.Combine(model.Remake ? remakes : output, model.File + ".txt");
             if (checkOnly)
             {
-                if (!File.Exists(file) || File.ReadAllText(file) != text + "\n")
+                if (!File.Exists(file) || File.ReadAllText(file).Replace("\r\n", "\n") != text + "\n")
                 { Console.Error.WriteLine($"FAIL {model.File}.txt is out of date; rerun the forge"); failures++; }
                 else Console.WriteLine($"PASS {model.File}.txt matches its sketch");
                 continue;
@@ -113,6 +120,7 @@ static class Forge
             if (line.Length == 0 || line.StartsWith("#")) { continue; }
             if (line.StartsWith("name:")) model.Name = line.Substring(5).Trim();
             else if (line.StartsWith("file:")) model.File = line.Substring(5).Trim();
+            else if (line.StartsWith("remake:")) model.Remake = line.Substring(7).Trim() == "yes";
             else if (line.StartsWith("seed:")) model.Seed = int.Parse(line.Substring(5).Trim());
             else if (line.StartsWith("stage:")) { model.Stages.Add(new Stage { Name = line.Substring(6).Trim() }); slice = null; }
             else if (line.StartsWith("bricks") || line.StartsWith("plates"))
@@ -147,11 +155,19 @@ static class Forge
     static int Facing(ConnectorFace back) => Enumerable.Range(0, 24).First(i =>
         SpatialOrientation.All[i].Y == ConnectorFace.PositiveY && SpatialOrientation.All[i].Z == back);
 
+    // Whole studs, or halves for parts on a barrel ridge.
+    static bool Stud(string text, out int cell, out int offset)
+    {
+        bool ok = decimal.TryParse(text, System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var value);
+        cell = (int)Math.Floor(value); offset = (int)((value - cell) * 100);
+        return ok && (offset == 0 || offset == 50);
+    }
+
     static Fixed ParsePart(string line)
     {
         var w = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (w.Length < 6 || w.Length > 7 || !Enum.TryParse<Shape>(w[1], out var shape) || w[2].Length != 1 || !Colours.TryGetValue(w[2][0], out var ink)
-            || !int.TryParse(w[3], out int x) || !int.TryParse(w[4], out int z) || !w[5].StartsWith("@") || !int.TryParse(w[5].Substring(1), out int layer))
+            || !Stud(w[3], out int x, out int offsetX) || !Stud(w[4], out int z, out int offsetZ) || !w[5].StartsWith("@") || !int.TryParse(w[5].Substring(1), out int layer))
             throw new Exception("Bad part line: " + line);
         string facing = w.Length == 7 ? w[6] : "N";
         // Slopes descend towards the facing side, so their back is opposite.
@@ -159,6 +175,7 @@ static class Forge
         var part = new Part(shape, ink);
         bool across = back == ConnectorFace.PositiveX || back == ConnectorFace.NegativeX;
         var result = new Fixed { Shape = shape, Ink = ink, X = x, Z = z, Layer = layer, W = across ? part.Depth : part.Width, D = across ? part.Width : part.Depth, Orientation = Facing(back) };
+        result.OffsetX = offsetX; result.OffsetZ = offsetZ;
         // World cells that carry studs, from the part's local stud layout.
         var o = SpatialOrientation.All[result.Orientation];
         for (int lx = 0; lx < part.Width; lx++)
@@ -252,7 +269,7 @@ static class Forge
             // Local search: re-tile one slice at a time knowing every piece
             // around it; keep the change unless it splits more stages.
             int cost = Cost(tiles, layers, heights, stageOf);
-            for (int step = 0; step < 400 && cost > model.Stages.Count; step++)
+            for (int step = 0; step < 400 && slices.Length > 0 && cost > model.Stages.Count; step++)
             {
                 int i = random.Next(slices.Length);
                 var previous = tiles[i];
@@ -309,7 +326,7 @@ static class Forge
         for (int s = 0; s < model.Stages.Count; s++)
             foreach (var f in model.Stages[s].Parts)
             {
-                var pose = new SpatialPose(new SpatialPoint(f.X * 100 + f.W * 50, f.Layer * 32, f.Z * 100 + f.D * 50), f.Orientation);
+                var pose = new SpatialPose(new SpatialPoint(f.X * 100 + f.OffsetX + f.W * 50, f.Layer * 32, f.Z * 100 + f.OffsetZ + f.D * 50), f.Orientation);
                 Check(SpatialCatalog.Standard.TryCreate(f.Shape.ToString(), id++, f.Ink, pose, out var part), "create part " + f.Shape);
                 stages[s].Item2.Add(part);
             }

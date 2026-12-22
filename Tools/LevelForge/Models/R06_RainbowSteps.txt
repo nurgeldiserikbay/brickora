@@ -1,0 +1,10 @@
+name: Rainbow Steps
+file: R06_RainbowSteps
+remake: yes
+stage: Steps
+part WideSix P 0 0 @0 E
+part WideFive B 1 0 @3 E
+part WideFour G 2 0 @6 E
+part Wide Y 3 0 @9 E
+part Square O 4 0 @12
+part CurveSquare R 4 0 @15 W

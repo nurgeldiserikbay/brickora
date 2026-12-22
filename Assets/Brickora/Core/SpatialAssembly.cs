@@ -13,6 +13,16 @@ namespace Brickora.Core
         public SpatialPose Pose {get;}
         public IReadOnlyList<SpatialBounds> Bounds {get;}
         public IReadOnlyList<SpatialConnector> Connectors {get;}
+        // Ports plus non-connecting marks, for comparing how parts look.
+        internal IEnumerable<SpatialConnector> Features()
+        {
+            foreach(var port in Connectors)yield return port;
+            if(Definition!=null)foreach(var mark in Definition.Marks)
+            {
+                var turned=Pose.Orientation.Transform(mark);
+                yield return new SpatialConnector(turned.Position+Pose.Position,turned.Face,turned.Kind);
+            }
+        }
         public SpatialPart(int id,IEnumerable<SpatialBounds> bounds,IEnumerable<SpatialConnector> connectors)
             :this(id,bounds,connectors,null,default,default) {}
         internal SpatialPart(int id,IEnumerable<SpatialBounds> bounds,IEnumerable<SpatialConnector> connectors,SpatialPartDefinition definition,Ink ink,SpatialPose pose)

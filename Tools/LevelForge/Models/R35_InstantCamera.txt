@@ -1,0 +1,18 @@
+name: Instant Camera
+file: R35_InstantCamera
+remake: yes
+stage: Camera
+part WideFour W 0 0 @0 E
+part One W 0 0 @3
+part Lamp K 1 0 @3 E
+part Lamp K 2 0 @3 E
+part One W 3 0 @3
+part Four W 0 1 @3 E
+part PlateFour R 0 0 @6 E
+part PlateFour R 0 1 @6 E
+part PlateFour Y 0 0 @7 E
+part PlateFour Y 0 1 @7 E
+part SlopeSquare W 1 0 @8 N
+part RoundPlate R 3 0 @8
+part One K 3 1 @8
+part RoundPlate C 0 0 @8

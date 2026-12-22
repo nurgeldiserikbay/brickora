@@ -1,0 +1,20 @@
+name: Turtle
+file: R22_Turtle
+remake: yes
+stage: Body
+part PlateSix L 1 -2 @3
+part RoundOne L 0 0 @0
+part PlateFour L 0 0 @3
+part RoundOne L 3 0 @0
+part PlateFour L 3 0 @3
+part RoundOne L 0 3 @0
+part RoundOne L 3 3 @0
+part CurveSquare G 0 0 @4
+part CurveSquare G 2 0 @4
+part CurveSquare G 0 2 @4 S
+part CurveSquare G 2 2 @4 S
+stage: Head
+part PlateLong G 0 1 @7 E
+part Eye L 1 -1 @4
+part Eye L 2 -1 @4
+part TileTwo L 1 -2 @4 E

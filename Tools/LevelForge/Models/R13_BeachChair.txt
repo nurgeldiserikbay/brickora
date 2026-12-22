@@ -1,0 +1,14 @@
+name: Beach Chair
+file: R13_BeachChair
+remake: yes
+stage: Chair
+part RoundOne W 0 0 @0
+part PlateLong B 0 0 @3
+part RoundOne W 1 0 @0
+part RoundOne W 0 3 @0
+part RoundOne W 1 3 @0
+part TileSquare Y 0 0 @4
+part SlopeSquare B 0 2 @4
+part Two W 0 3 @7 E
+part CurveTwo Y 0 2 @10
+part CurveTwo Y 1 2 @10

@@ -1,0 +1,18 @@
+name: Wind-up Penguin
+file: R26_WindupPenguin
+remake: yes
+stage: Penguin
+part PlateThree O 0 -1 @0
+part PlateThree O 1 -1 @0
+part Two W 0 0 @1 E
+part Two K 0 1 @1 E
+part Two W 0 0 @4 E
+part Two K 0 1 @4 E
+part RoundTwoPlate O 0 -1 @7
+part PlateFour K -1 1 @7 E
+part One K -1 1 @4
+part One K 2 1 @4
+part Eye K 0 0 @8 E
+part Eye K 1 0 @8 E
+part Two K 0 1 @8 E
+part Dome K 0 0 @11

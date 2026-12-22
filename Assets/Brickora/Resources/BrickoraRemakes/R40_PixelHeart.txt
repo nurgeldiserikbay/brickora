@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Pixel Heart
+Heart|Square,Red,200,0,100,0;WideFour,Red,200,96,100,18;One,White,50,192,50,0;Three,Red,250,192,50,18;Four,Red,200,192,150,18;BarrelSquare,Red,100,288,100,0;BarrelSquare,Red,300,288,100,0

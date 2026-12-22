@@ -1,0 +1,22 @@
+name: Mini Train
+file: R11_MiniTrain
+remake: yes
+stage: Wheels
+part Wheels R 0 0 @0
+part PlateSix K 0 0 @3
+part Wheels R 0 2 @0
+part Wheels R 0 5 @0
+stage: Boiler
+part Lamp B 0 0 @4 E
+part Lamp B 1 0 @4 E
+part Wide B 0 1 @4
+part TileTwo Y 0 0 @7 E
+part Barrel B 0 1 @7
+part RoundOne K 0.5 1 @10
+part RoundPlate R 0.5 1 @13
+part Cone Y 0.5 2 @10
+stage: Cab
+part Square R 0 4 @4
+part Window R 0 4 @7
+part Window R 1 4 @7
+part Barrel K 0 3 @10

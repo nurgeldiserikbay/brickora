@@ -1,0 +1,15 @@
+name: Little House
+file: R08_LittleHouse
+remake: yes
+stage: Walls
+part Window W 0 0 @0
+part Two N 0 2 @0
+part Four W 1 0 @0
+part WideFour W 0 0 @3
+stage: Roof
+part SlopeSquare R -1 0 @6 W
+part SlopeSquare R -1 2 @6 W
+part SlopeSquare R 1 0 @6 E
+part SlopeSquare R 1 2 @6 E
+part PlateLong R 0 0 @9
+part RoundOne A 1 3 @10

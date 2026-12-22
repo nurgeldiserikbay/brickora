@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Brickora.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -32,9 +33,21 @@ namespace Brickora
                 var p=data.Positions[i];var n=data.Normals[i];
                 vertices[i]=new Vector3(p.X,p.Y,p.Z);normals[i]=new Vector3(n.X,n.Y,n.Z);
             }
-            var mesh=new Mesh{name=name};
+            var mesh=new Mesh{name=name};bool layout=data.Info!=default;
+            List<Color32> paint=null;List<Vector4> info=null;List<Vector2> spin=null;
+            if(layout)
+            {
+                paint=new List<Color32>(count);info=new List<Vector4>(count);spin=new List<Vector2>(count);
+                var cell=new Vector4(data.Info.X,data.Info.Y,data.Info.Z,data.Info.W);
+                for(int i=0;i<count;i++)
+                {
+                    var c=data.Paint[i];paint.Add(new Color(c.X,c.Y,c.Z,c.W));info.Add(cell);
+                    spin.Add(new Vector2(data.Spin[i].X,data.Spin[i].Y));
+                }
+            }
             if(count>65535)mesh.indexFormat=IndexFormat.UInt32;
             mesh.vertices=vertices;mesh.normals=normals;
+            if(layout){mesh.SetColors(paint);mesh.SetUVs(0,info);mesh.SetUVs(1,spin);/* without it Unity feeds uv0 to the wheel spin */}
             mesh.SetTriangles(data.Indices,0);
             mesh.RecalculateBounds();
             return mesh;

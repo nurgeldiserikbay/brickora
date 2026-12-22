@@ -1,0 +1,17 @@
+name: Sailboat
+file: R12_Sailboat
+remake: yes
+stage: Hull
+part PlateSix W 0 0 @0
+part RoundTwo R 0 0 @1
+part WideFour R 0 2 @1
+part PlateSix N 0 0 @4
+stage: Sail
+part BarrelSquare B 0 1 @5
+part BarrelSquare B 0 3 @5
+part SlopeTwo W 0.5 1 @8
+part Two W 0.5 3 @8
+part SlopeTwo R 0.5 2 @11
+part One R 0.5 4 @11
+part SlopeTwo W 0.5 3 @14
+part Cone Y 0.5 4 @17

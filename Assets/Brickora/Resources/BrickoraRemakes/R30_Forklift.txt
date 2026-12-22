@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Forklift
+Truck|Wheels,Yellow,100,0,50,0;PlateLong,Black,100,96,200,0;Wheels,Yellow,100,0,350,0;Square,Yellow,100,128,300,0;Two,Black,100,128,150,18;Window,Yellow,50,224,300,0;Window,Yellow,150,224,300,0;PlateSquare,Yellow,100,320,300,0;RoundPlate,Orange,50,352,350,0
+Fork|PlateThree,Gray,50,128,-50,0;PlateThree,Gray,150,128,-50,0;Two,Black,100,160,50,18;Square,Brown,100,160,-100,0;Two,Black,100,256,50,18;TileTwo,Yellow,100,352,50,18

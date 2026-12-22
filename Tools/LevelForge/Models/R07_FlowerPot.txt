@@ -1,0 +1,11 @@
+name: Flower Pot
+file: R07_FlowerPot
+remake: yes
+stage: Flower
+part SquareThree O 0 0 @0
+part RoundOne G 1 1 @3
+part PlateThree L 0 1 @6 E
+part RoundOne G 1 1 @7
+part PlateThree I 0 1 @10 E
+part PlateThree I 1 0 @11
+part RoundOne Y 1 1 @12

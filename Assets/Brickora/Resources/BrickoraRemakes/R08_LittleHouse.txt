@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Little House
+Walls|Window,White,50,0,100,0;WideFour,White,100,96,200,0;Two,Brown,50,0,300,0;Four,White,150,0,200,0
+Roof|SlopeSquare,Red,0,192,100,22;SlopeSquare,Red,0,192,300,22;SlopeSquare,Red,200,192,100,18;SlopeSquare,Red,200,192,300,18;PlateLong,Red,100,288,200,0;RoundOne,Gray,150,320,350,0

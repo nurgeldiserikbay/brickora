@@ -1,0 +1,16 @@
+name: Garden Arch
+file: R03_GardenArch
+remake: yes
+stage: Arch
+part One W 0 0 @0
+part One W 3 0 @0
+part One W 0 0 @3
+part One W 3 0 @3
+part Arch W 0 0 @6 E
+part PlateFour G 0 0 @9 E
+part RoundOne N 0 0 @10
+part RoundPlate I 1 0 @10
+part RoundPlate Y 2 0 @10
+part RoundOne N 3 0 @10
+part Cone G 0 0 @13
+part Cone G 3 0 @13

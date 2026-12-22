@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Park Bench
+Bench|Two,Black,50,0,100,0;PlateSix,Brown,300,96,100,18;Two,Black,550,0,100,0;One,Black,50,128,150,0;One,Black,550,128,150,0;RoundOne,Orange,150,128,50,0;TileTwo,Blue,400,128,50,18;Six,Brown,300,224,150,18;RoundPlate,Green,150,224,50,0

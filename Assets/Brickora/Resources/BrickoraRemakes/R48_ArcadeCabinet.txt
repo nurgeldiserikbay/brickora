@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Arcade Cabinet
+Cabinet|Wide,Purple,100,0,150,0;Wide,Purple,100,96,150,0;PlateTwo,Black,100,192,50,18;Two,Azure,100,192,150,18;Two,Purple,100,192,250,18;RoundPlate,Red,50,224,50,0;RoundPlate,Yellow,150,224,50,0;Two,Azure,100,288,150,18;Two,Purple,100,288,250,18;CurveSquare,Yellow,100,384,200,0

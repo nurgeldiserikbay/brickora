@@ -1,0 +1,19 @@
+name: Stone Gate
+file: R18_StoneGate
+remake: yes
+stage: Pillars
+part Square A 0 0 @0
+part Square A 4 0 @0
+part Square A 0 0 @3
+part Square A 4 0 @3
+part Arch A 1 0 @6 E
+part Arch A 1 1 @6 E
+part Two A 0 0 @6
+part Two A 5 0 @6
+stage: Roof
+part PlateSix N 0 0 @9 E
+part SlopeSquare R 0 0 @10 W
+part SlopeSquare R 4 0 @10 E
+part Square R 2 0 @10
+part PlateFour G 1 0 @13 E
+part RoundPlate L 3 1 @13

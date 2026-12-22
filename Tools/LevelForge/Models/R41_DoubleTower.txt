@@ -1,0 +1,15 @@
+name: Double Tower
+file: R41_DoubleTower
+remake: yes
+stage: Towers
+part PlateSix A 0 0 @0 E
+part RoundTwo C 0 0 @1
+part RoundTwo C 4 0 @1
+part RoundTwo W 0 0 @4
+part RoundTwo W 4 0 @4
+part PlateSix Y 0 0 @7 E
+part RoundTwo C 0 0 @8
+part RoundTwo C 4 0 @8
+part RoundTwo W 4 0 @11
+part ConeTwo R 0 0 @11
+part ConeTwo R 4 0 @14

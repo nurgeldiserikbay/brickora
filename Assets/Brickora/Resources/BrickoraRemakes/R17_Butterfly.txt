@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Butterfly
+Wings|PlateLong,Black,300,0,200,0;PlateWide,Orange,150,32,100,18;PlateWide,Orange,450,32,100,18;PlateSquare,Yellow,200,32,300,0;PlateSquare,Yellow,400,32,300,0;RoundTwoPlate,Pink,100,64,100,0;RoundTwoPlate,Pink,500,64,100,0;RoundPlate,Azure,150,64,350,0;RoundPlate,Azure,450,64,350,0
+Body|Eye,Black,250,64,50,18;Eye,Black,350,64,50,18;Barrel,Black,300,64,250,0;Cone,Yellow,250,160,50,0;Cone,Yellow,350,160,50,0

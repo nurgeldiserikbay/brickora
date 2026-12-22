@@ -186,7 +186,7 @@ namespace Brickora.Core
                     var a=Rotate(b.Min,orientation);var c=Rotate(b.Max,orientation);
                     return PointKey(Min(a,c),origin)+":"+PointKey(Max(a,c),origin);
                 }).OrderBy(x=>x,StringComparer.Ordinal);
-                var ports=part.Connectors.Select(c=>PointKey(Rotate(c.Position,orientation),origin)+":"+((int)orientation.Transform(c.Face))+":"+((int)c.Kind))
+                var ports=part.Features().Select(c=>PointKey(Rotate(c.Position,orientation),origin)+":"+((int)orientation.Transform(c.Face))+":"+((int)c.Kind))
                     .OrderBy(x=>x,StringComparer.Ordinal);
                 string id=part.Definition.Key;
                 entries[i]=FormattableString.Invariant($"{id.Length}:{id}|{(int)part.Ink}|")+string.Join(";",volumes)+"|"+string.Join(";",ports);

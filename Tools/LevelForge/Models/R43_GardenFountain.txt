@@ -1,0 +1,21 @@
+name: Garden Fountain
+file: R43_GardenFountain
+remake: yes
+stage: Pool
+part PlateLong G 0 0 @0
+part PlateLong G 2 0 @0
+part Four T 0 0 @1 E
+part Four T 0 3 @1 E
+part Two T 0 1 @1
+part Two T 3 1 @1
+part RoundTwo C 1 1 @1
+stage: Fountain
+part RoundTwo W 1 1 @4
+part RoundTwoPlate C 1 1 @7
+part RoundOne C 1 1 @8
+part RoundOne C 2 2 @8
+part Cone W 1 1 @11
+part RoundPlate I 0 0 @4
+part RoundPlate I 3 0 @4
+part RoundPlate Y 0 3 @4
+part RoundPlate Y 3 3 @4

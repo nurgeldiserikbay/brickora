@@ -1,0 +1,16 @@
+name: Caterpillar
+file: R21_Caterpillar
+remake: yes
+stage: Body
+part PlateSix G 0 0 @0
+part RoundTwo L 0 0 @1
+part RoundTwo G 0 2 @1
+part RoundTwo L 0 4 @1
+part Dome L 0 2 @4
+part Dome G 0 4 @4
+stage: Head
+part Eye G 0 0 @4 E
+part Eye G 1 0 @4 E
+part Two G 0 1 @4 E
+part Cone R 0 0 @7
+part Cone R 1 0 @7

@@ -8,14 +8,18 @@ namespace Brickora.Core
     // set; their numeric identities are stable and tested. Later values are
     // free-space (V2) only: tiles, slopes and round parts, plus extra colours.
     public enum Shape { One, Two, Three, Four, Square, Wide, PlateTwo, PlateSquare, Five, Six, WideFour, WideFive, WideSix, SquareThree, WideThreeFour, PlateOne, PlateThree, PlateFour, PlateWide, PlateLong,
-        TileTwo, TileSquare, SlopeTwo, SlopeSquare, RoundOne, RoundPlate, TileOne, SlopeWide }
+        TileTwo, TileSquare, SlopeTwo, SlopeSquare, RoundOne, RoundPlate, TileOne, SlopeWide,
+        // Character parts (append only): each one makes a model readable at a glance.
+        Wheels, RoundTwo, RoundTwoPlate, Cone, ConeTwo, Dome, CurveTwo, CurveSquare, CurveWide, Barrel, BarrelSquare, Arch, Eye, Lamp, Window, PlateSix }
     public enum Ink { Red, Blue, Yellow, Green, White, Orange, Purple, Black, Tan, Gray, Azure, Lime, Brown, Pink }
     // Brick: studs on every cell. Tile: smooth top. Slope: studs on the back
     // row (+Z) only, sloping down to the front. Round: a 1x1 cylinder.
-    public enum PartStyle { Brick, Tile, Slope, Round }
+    // Curve: a slope with a rounded face. Barrel: a half cylinder lying along Z
+    // with studs on its centre line. Face: a brick with a round lens on both X sides.
+    public enum PartStyle { Brick, Tile, Slope, Round, Wheels, Cone, Dome, Curve, Barrel, Arch, Face, Window }
     public static class PartRange
     {
-        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.SlopeWide;
+        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.PlateSix;
         public const Ink LastClassicInk = Ink.Black, LastInk = Ink.Pink;
         public static bool ValidInk(Ink ink) => (uint)ink <= (uint)LastInk;
     }
@@ -31,35 +35,54 @@ namespace Brickora.Core
         public bool IsSpatial => (uint)Shape <= (uint)PartRange.LastShape && PartRange.ValidInk(Ink);
         public int Width => Shape switch {
             Shape.Square or Shape.Wide or Shape.PlateSquare or Shape.WideFour or Shape.WideFive or Shape.WideSix or Shape.PlateWide or Shape.PlateLong
-                or Shape.TileSquare or Shape.SlopeSquare or Shape.SlopeWide => 2,
+                or Shape.TileSquare or Shape.SlopeSquare or Shape.SlopeWide or Shape.Wheels or Shape.RoundTwo or Shape.RoundTwoPlate or Shape.ConeTwo
+                or Shape.Dome or Shape.CurveSquare or Shape.CurveWide or Shape.Barrel or Shape.BarrelSquare or Shape.PlateSix => 2,
             Shape.SquareThree or Shape.WideThreeFour => 3, _ => 1 };
         public int Depth => Shape switch {
-            Shape.One or Shape.PlateOne or Shape.RoundOne or Shape.RoundPlate or Shape.TileOne => 1,
-            Shape.Three or Shape.Wide or Shape.SquareThree or Shape.PlateThree or Shape.PlateWide or Shape.SlopeWide => 3,
-            Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong => 4,
-            Shape.Five or Shape.WideFive => 5, Shape.Six or Shape.WideSix => 6, _ => 2 };
+            Shape.One or Shape.PlateOne or Shape.RoundOne or Shape.RoundPlate or Shape.TileOne or Shape.Wheels or Shape.Cone or Shape.Eye or Shape.Lamp => 1,
+            Shape.Three or Shape.Wide or Shape.SquareThree or Shape.PlateThree or Shape.PlateWide or Shape.SlopeWide or Shape.CurveWide or Shape.Barrel => 3,
+            Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong or Shape.Arch => 4,
+            Shape.Five or Shape.WideFive => 5, Shape.Six or Shape.WideSix or Shape.PlateSix => 6, _ => 2 };
         public int Height => Shape switch {
             Shape.PlateTwo or Shape.PlateSquare or Shape.PlateOne or Shape.PlateThree or Shape.PlateFour or Shape.PlateWide or Shape.PlateLong
-                or Shape.TileTwo or Shape.TileSquare or Shape.TileOne or Shape.RoundPlate => 1, _ => 3 };
+                or Shape.TileTwo or Shape.TileSquare or Shape.TileOne or Shape.RoundPlate or Shape.RoundTwoPlate or Shape.PlateSix => 1, _ => 3 };
         public PartStyle Style => Shape switch {
             Shape.TileOne or Shape.TileTwo or Shape.TileSquare => PartStyle.Tile,
             Shape.SlopeTwo or Shape.SlopeSquare or Shape.SlopeWide => PartStyle.Slope,
-            Shape.RoundOne or Shape.RoundPlate => PartStyle.Round,
+            Shape.RoundOne or Shape.RoundPlate or Shape.RoundTwo or Shape.RoundTwoPlate => PartStyle.Round,
+            Shape.Wheels => PartStyle.Wheels,
+            Shape.Cone or Shape.ConeTwo => PartStyle.Cone,
+            Shape.Dome => PartStyle.Dome,
+            Shape.CurveTwo or Shape.CurveSquare or Shape.CurveWide => PartStyle.Curve,
+            Shape.Barrel or Shape.BarrelSquare => PartStyle.Barrel,
+            Shape.Arch => PartStyle.Arch,
+            Shape.Eye or Shape.Lamp => PartStyle.Face,
+            Shape.Window => PartStyle.Window,
             _ => PartStyle.Brick };
         // Local cell (x, z) in the unturned footprint carries a top stud.
         public bool StudAt(int x, int z) => Style switch {
-            PartStyle.Tile => false,
-            PartStyle.Slope => z == Depth - 1,
+            PartStyle.Tile or PartStyle.Dome or PartStyle.Barrel => false,
+            PartStyle.Cone => Width == 1,
+            PartStyle.Slope or PartStyle.Curve => z == Depth - 1,
+            _ => true };
+        // Local cell (x, z) takes a stud from below.
+        public bool SocketAt(int x, int z) => Style switch {
+            PartStyle.Wheels => false,
+            PartStyle.Arch => z == 0 || z == Depth - 1,
             _ => true };
         public string Kind => Style switch {
             PartStyle.Tile => "tile", PartStyle.Slope => "slope",
             PartStyle.Round => Height == 1 ? "round plate" : "round brick",
+            PartStyle.Wheels => "wheels", PartStyle.Cone => "cone", PartStyle.Dome => "dome", PartStyle.Curve => "curve",
+            PartStyle.Barrel => "barrel", PartStyle.Arch => "arch", PartStyle.Window => "window",
+            PartStyle.Face => Shape == Shape.Eye ? "eye" : "lamp",
             _ => Height == 1 ? "plate" : "brick" };
         public bool Equals(Part other) => Shape == other.Shape && Ink == other.Ink;
         public override bool Equals(object obj) => obj is Part p && Equals(p);
         public override int GetHashCode() => ((int)Shape * 397) ^ (int)Ink;
         // Compact tray caption, e.g. "2×4", "2×2 plate", "1×2 slope", "1×1 round".
-        public string TrayLabel => Width + "\u00d7" + Depth + (Style == PartStyle.Round ? " round" : Style == PartStyle.Brick && Height == 3 ? "" : " " + Kind);
+        public string TrayLabel => Style == PartStyle.Wheels || Style == PartStyle.Face || Style == PartStyle.Dome || Style == PartStyle.Window || Style == PartStyle.Arch ? char.ToUpperInvariant(Kind[0]) + Kind.Substring(1)
+            : Width + "\u00d7" + Depth + (Style == PartStyle.Round ? " round" : Style == PartStyle.Brick && Height == 3 ? "" : " " + Kind);
         public override string ToString() => Ink + " " + Width + "x" + Depth + " " + Kind;
     }
 

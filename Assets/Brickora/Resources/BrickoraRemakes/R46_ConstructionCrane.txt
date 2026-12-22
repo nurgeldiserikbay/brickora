@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Construction Crane
+Tower|WideFour,Black,200,0,100,18;Square,Yellow,200,96,100,0;Lamp,Yellow,350,96,50,18;Square,Yellow,200,192,100,0;Square,Yellow,200,288,100,0
+Arm|PlateSix,Yellow,300,384,100,18;Two,Black,50,416,100,0;BarrelSquare,Red,200,416,100,0;RoundOne,Gray,550,288,50,0;Square,Orange,500,192,100,0

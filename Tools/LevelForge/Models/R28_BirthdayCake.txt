@@ -1,0 +1,21 @@
+name: Birthday Cake
+file: R28_BirthdayCake
+remake: yes
+stage: Cake
+part WideFour N 0 0 @0
+part WideFour N 2 0 @0
+part PlateLong I 0 0 @3 E
+part PlateLong I 0 2 @3 E
+part RoundTwo N 1 1 @4
+part RoundTwoPlate I 1 1 @7
+part RoundPlate R 0 0 @4
+part RoundPlate R 3 0 @4
+part RoundPlate R 0 3 @4
+part RoundPlate R 3 3 @4
+stage: Candles
+part RoundOne W 1 1 @8
+part RoundOne C 2 1 @8
+part RoundOne Y 1 2 @8
+part Cone O 1 1 @11
+part Cone O 2 1 @11
+part Cone O 1 2 @11

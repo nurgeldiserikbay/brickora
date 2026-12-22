@@ -1,0 +1,20 @@
+name: Windmill
+file: R36_Windmill
+remake: yes
+stage: Mill
+part PlateLong G 0 -1 @0 E
+part PlateLong G 0 1 @0 E
+part RoundTwo W 1 0 @1
+part RoundPlate R 0 -1 @1
+part RoundPlate Y 3 2 @1
+part RoundTwo W 1 0 @4
+part RoundTwo W 1 0 @7
+stage: Sails
+part PlateThree N 1 -1 @10
+part PlateThree N 2 -1 @10
+part RoundTwo W 1 0 @11
+part ConeTwo R 1 0 @14
+part Two B 1 -1 @7 E
+part Two B 1 -1 @4 E
+part Six B -1 -1 @11 E
+part Two B 1 -1 @14 E

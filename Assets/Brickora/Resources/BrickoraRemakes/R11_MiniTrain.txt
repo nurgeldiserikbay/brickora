@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Mini Train
+Wheels|Wheels,Red,100,0,50,0;PlateSix,Black,100,96,300,0;Wheels,Red,100,0,250,0;Wheels,Red,100,0,550,0
+Boiler|Lamp,Blue,50,128,50,18;Lamp,Blue,150,128,50,18;Wide,Blue,100,128,250,0;TileTwo,Yellow,100,224,50,18;Barrel,Blue,100,224,250,0;RoundOne,Black,100,320,150,0;Cone,Yellow,100,320,250,0;RoundPlate,Red,100,416,150,0
+Cab|Square,Red,100,128,500,0;Window,Red,50,224,500,0;Window,Red,150,224,500,0;Barrel,Black,100,320,450,0

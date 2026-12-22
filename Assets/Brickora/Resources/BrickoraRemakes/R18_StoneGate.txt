@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Stone Gate
+Pillars|Square,Gray,100,0,100,0;Square,Gray,100,96,100,0;Arch,Gray,300,192,50,18;Arch,Gray,300,192,150,18;Two,Gray,50,192,100,0;Square,Gray,500,96,100,0;Square,Gray,500,0,100,0;Two,Gray,550,192,100,0
+Roof|PlateSix,Brown,300,288,100,18;SlopeSquare,Red,100,320,100,22;SlopeSquare,Red,500,320,100,18;Square,Red,300,320,100,0;PlateFour,Green,300,416,50,18;RoundPlate,Lime,350,416,150,0

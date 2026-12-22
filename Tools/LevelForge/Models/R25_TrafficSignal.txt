@@ -1,0 +1,16 @@
+name: Traffic Signal
+file: R25_TrafficSignal
+remake: yes
+stage: Signal
+part RoundTwoPlate Y 0 0 @0
+part RoundTwo A 0 0 @1
+part RoundTwo A 0 0 @4
+part PlateSquare K 0 0 @7
+part Two K 0 1 @8 E
+part Two G 0 0 @8 E
+part Two K 0 1 @11 E
+part Two Y 0 0 @11 E
+part Two K 0 1 @14 E
+part Two R 0 0 @14 E
+part PlateSquare K 0 0 @17
+part ConeTwo K 0 0 @18

@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Mailbox
+Mailbox|PlateLong,Green,200,0,100,18;RoundTwo,Brown,200,32,100,0;RoundPlate,Pink,50,32,50,0;RoundPlate,Yellow,350,32,150,0;RoundTwo,Brown,200,128,100,0;Wide,Blue,200,224,50,0;Barrel,Blue,200,320,50,0;RoundOne,Red,200,416,150,0;RoundPlate,Red,200,512,150,0

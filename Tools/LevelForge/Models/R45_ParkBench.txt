@@ -1,0 +1,13 @@
+name: Park Bench
+file: R45_ParkBench
+remake: yes
+stage: Bench
+part Two K 0 0 @0
+part Two K 5 0 @0
+part PlateSix N 0 0 @3 E
+part One K 0 1 @4
+part One K 5 1 @4
+part Six N 0 1 @7 E
+part RoundOne O 1 0 @4
+part RoundPlate G 1 0 @7
+part TileTwo B 3 0 @4 E

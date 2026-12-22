@@ -1,0 +1,11 @@
+name: Pixel Heart
+file: R40_PixelHeart
+remake: yes
+stage: Heart
+part Square R 1 0 @0
+part WideFour R 0 0 @3 E
+part One W 0 0 @6
+part Three R 1 0 @6 E
+part Four R 0 1 @6 E
+part BarrelSquare R 0 0 @9
+part BarrelSquare R 2 0 @9

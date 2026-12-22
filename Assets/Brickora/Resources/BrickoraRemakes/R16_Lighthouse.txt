@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Lighthouse
+Island|WideFour,Green,100,0,200,0;RoundTwo,White,200,96,200,0;RoundOne,Gray,50,96,50,0;WideFour,Green,300,0,200,0;RoundPlate,Gray,350,96,50,0;RoundOne,Gray,350,96,350,0
+Tower|RoundTwo,Red,200,192,200,0;RoundTwo,White,200,288,200,0;RoundTwo,Red,200,384,200,0;RoundTwoPlate,Black,200,480,200,0
+Lantern|Lamp,Black,150,512,150,0;Lamp,Black,250,512,150,18;Lamp,Black,150,512,250,0;Lamp,Black,250,512,250,0;ConeTwo,Red,200,608,200,0

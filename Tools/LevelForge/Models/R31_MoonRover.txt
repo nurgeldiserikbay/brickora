@@ -1,0 +1,20 @@
+name: Moon Rover
+file: R31_MoonRover
+remake: yes
+stage: Rover
+part Wheels O 0 0 @0
+part PlateSix A 0 0 @3
+part Wheels O 0 2 @0
+part Wheels O 0 5 @0
+part Lamp W 0 0 @4 E
+part Lamp W 1 0 @4 E
+part Square W 0 1 @4
+part Dome C 0 1 @7
+stage: Lab
+part Square W 0 3 @4
+part TileSquare B 0 3 @7
+part RoundOne A 0 5 @4
+part RoundOne O 1 5 @4
+part RoundOne A 0 5 @7
+part RoundTwoPlate W 0 5 @10
+part Cone R 0 5 @11

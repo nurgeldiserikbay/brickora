@@ -1,0 +1,21 @@
+name: Mountain Cabin
+file: R37_MountainCabin
+remake: yes
+stage: Cabin
+part PlateSix W -2 0 @0 E
+part PlateSix W -2 2 @0 E
+part WideFour N 0 1 @1 E
+part Square N 0 1 @4
+part Window N 2 1 @4
+part Window N 3 1 @4
+stage: Roof
+part SlopeSquare R 0 0 @7 N
+part SlopeSquare R 2 0 @7 N
+part SlopeSquare R 0 2 @7 S
+part SlopeSquare R 2 2 @7 S
+part PlateLong W 0 1 @10 E
+part RoundOne A 3 2 @11
+stage: Tree
+part RoundOne N -2 1 @1
+part Cone G -2 1 @4
+part Cone G -2 1 @7

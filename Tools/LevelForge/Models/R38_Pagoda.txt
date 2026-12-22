@@ -1,0 +1,19 @@
+name: Pagoda
+file: R38_Pagoda
+remake: yes
+stage: Ground floor
+part PlateLong A 0 0 @0
+part PlateLong A 2 0 @0
+part Square R 1 1 @1
+part PlateLong K 0 0 @4 E
+part PlateLong K 0 2 @4 E
+part RoundPlate Y 0 0 @5
+part RoundPlate Y 3 0 @5
+part RoundPlate Y 0 3 @5
+part RoundPlate Y 3 3 @5
+stage: Top floor
+part Square R 1 1 @5
+part PlateLong K 0 0 @8
+part PlateLong K 2 0 @8
+part RoundTwo R 1 1 @9
+part ConeTwo Y 1 1 @12

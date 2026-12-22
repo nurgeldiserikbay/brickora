@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Brickora.Core;
+
+namespace Brickora
+{
+    // The place a figure is built in. The figure stands free on a soft shadow;
+    // behind it a toy world of brick trees, houses, mountains and clouds turns
+    // slowly with the view. Every world of eight levels has its own light,
+    // palette and decor.
+    public sealed partial class BrickoraGame
+    {
+        const int BackdropLayer=11;
+        static Color Rgb(int hex)=>Toy.Hex(hex);
+        // Same order as Brickora.Core.Worlds names. Skies and floors stay
+        // muted, so bricks of every colour stand out in front of them.
+        static readonly ToyScenery.Palette[] palettes=
+        {
+            new ToyScenery.Palette{Top=Rgb(0x6fb4e8),Horizon=Rgb(0xe4f3f4),Ground=Rgb(0xb5d9a0),Near=Rgb(0xc9e4b4),Leaf=Rgb(0x6fb868),Leaf2=Rgb(0x92c96c),Trunk=Rgb(0xa27b5c),Wall=Rgb(0xfaf1dd),Roof=Rgb(0xe07a5f),Rock=Rgb(0x9db7c4),Cloud=Rgb(0xffffff),Accent=Rgb(0xf08a6c),Accent2=Rgb(0xf7cf6b)},
+            new ToyScenery.Palette{Top=Rgb(0x58b8d6),Horizon=Rgb(0xe2f6f2),Ground=Rgb(0x8fd6d6),Near=Rgb(0xf2e3bd),Leaf=Rgb(0x5fb886),Leaf2=Rgb(0x8ccf7a),Trunk=Rgb(0xb58a62),Wall=Rgb(0xfdf6e6),Roof=Rgb(0x4f9fc9),Rock=Rgb(0xd9c49a),Cloud=Rgb(0xffffff),Accent=Rgb(0xf3836b),Accent2=Rgb(0xffe08a)},
+            new ToyScenery.Palette{Top=Rgb(0xe88f7a),Horizon=Rgb(0xffe6bf),Ground=Rgb(0xe9b683),Near=Rgb(0xf0cba0),Leaf=Rgb(0x8aa86a),Leaf2=Rgb(0xa9b86c),Trunk=Rgb(0x9a6a50),Wall=Rgb(0xf9e3c4),Roof=Rgb(0xb9604f),Rock=Rgb(0xd08763),Cloud=Rgb(0xfff0da),Accent=Rgb(0x8f6fb0),Accent2=Rgb(0xf6c667)},
+            new ToyScenery.Palette{Top=Rgb(0xd99ad6),Horizon=Rgb(0xffecf3),Ground=Rgb(0xf7c9dc),Near=Rgb(0xfbdde8),Leaf=Rgb(0xef8fb5),Leaf2=Rgb(0x8fd3c8),Trunk=Rgb(0xb98a78),Wall=Rgb(0xfff4e6),Roof=Rgb(0xb887d8),Rock=Rgb(0xe3b2dc),Cloud=Rgb(0xffffff),Accent=Rgb(0xf6a45f),Accent2=Rgb(0xfbe08b)},
+            new ToyScenery.Palette{Top=Rgb(0x6fae9f),Horizon=Rgb(0xe3f0df),Ground=Rgb(0x9cc794),Near=Rgb(0xb7d6a6),Leaf=Rgb(0x4f9274),Leaf2=Rgb(0x6fa876),Trunk=Rgb(0x8a6a50),Wall=Rgb(0xd9b98c),Roof=Rgb(0x7d5a48),Rock=Rgb(0x93aaa4),Cloud=Rgb(0xf7fff4),Accent=Rgb(0xd9695a),Accent2=Rgb(0xf0c469)},
+            new ToyScenery.Palette{Top=Rgb(0x86acd8),Horizon=Rgb(0xf0f7fc),Ground=Rgb(0xd9e8f3),Near=Rgb(0xe6f0f7),Leaf=Rgb(0x6b9d98),Leaf2=Rgb(0x86b3a6),Trunk=Rgb(0x8f7768),Wall=Rgb(0xe3c9a3),Roof=Rgb(0xc76a62),Rock=Rgb(0xa9bfd6),Cloud=Rgb(0xffffff),Accent=Rgb(0xe0705f),Accent2=Rgb(0xf5cf72)},
+            new ToyScenery.Palette{Top=Rgb(0x2c2f6b),Horizon=Rgb(0x9a86cf),Ground=Rgb(0x7f78bd),Near=Rgb(0x958fcb),Leaf=Rgb(0x6f8fd6),Leaf2=Rgb(0x8f7ad6),Trunk=Rgb(0x6a5fa0),Wall=Rgb(0xb9b3e6),Roof=Rgb(0x7b63c4),Rock=Rgb(0x6d66ab),Cloud=Rgb(0xfff1c9),Accent=Rgb(0xf29bc0),Accent2=Rgb(0x8fe0e0)},
+        };
+        static int StyleIndex(int world)=>Worlds.Style(world)%palettes.Length;
+        static ToyScenery.Palette PaletteOf(int world)=>palettes[StyleIndex(world)];
+        int CurrentWorld=>Worlds.Of(level);
+
+        Camera backdropCamera;
+        Transform backdropRoot;
+        Material skyMaterial,sceneryMaterial;
+        Mesh skyMesh,groundMesh;
+        readonly List<Mesh> worldMeshes=new List<Mesh>();
+        struct Drifter{public Transform view;public int kind;public float angle,radius,height,speed,phase;}
+        readonly List<Drifter> drifters=new List<Drifter>();
+        int worldPainted=-1;
+        // The soft shadow a model stands on: one for the build, one for the sample.
+        sealed class Floor{public Transform view;public Material material;public Texture2D map;public Vector3 at;public float radius;public IReadOnlyList<SpatialPart> parts;public Vector4 frame;}
+        Floor buildFloor,modelFloor;
+        Vector3 islandPosition;float islandRadius;bool islandPlaced;
+
+        void CreateWorld()
+        {
+            backdropRoot=new GameObject("Toy world").transform;backdropRoot.position=new Vector3(0,-400,0);
+            backdropCamera=new GameObject("Backdrop camera").AddComponent<Camera>();backdropCamera.transform.SetParent(backdropRoot,false);backdropCamera.transform.localPosition=new Vector3(0,6.2f,0);
+            backdropCamera.depth=-1.5f;backdropCamera.cullingMask=1<<BackdropLayer;backdropCamera.clearFlags=CameraClearFlags.SolidColor;backdropCamera.fieldOfView=40;
+            backdropCamera.nearClipPlane=.5f;backdropCamera.farClipPlane=260;backdropCamera.allowHDR=false;backdropCamera.allowMSAA=true;
+            skyMaterial=new Material(Resources.Load<Shader>("BrickoraSky")){name="Brickora sky"};
+            sceneryMaterial=new Material(Resources.Load<Shader>("BrickoraScenery")){name="Brickora scenery"};
+            // Sky box around the backdrop camera; the shader paints by direction.
+            skyMesh=new Mesh{name="Sky"};var corners=new Vector3[8];for(int i=0;i<8;i++)corners[i]=new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1)*120f;
+            skyMesh.vertices=corners;skyMesh.triangles=new[]{0,1,3,0,3,2,4,6,7,4,7,5,0,2,6,0,6,4,1,5,7,1,7,3,2,3,7,2,7,6,0,4,5,0,5,1};skyMesh.RecalculateBounds();
+            Backdrop("Sky",skyMesh,skyMaterial).localPosition=backdropCamera.transform.localPosition;
+            groundMesh=new Mesh{name="Floor shadow"};
+            groundMesh.vertices=new[]{new Vector3(-1,0,-1),new Vector3(-1,0,1),new Vector3(1,0,1),new Vector3(1,0,-1)};groundMesh.normals=new[]{Vector3.up,Vector3.up,Vector3.up,Vector3.up};
+            groundMesh.uv=new[]{new Vector2(0,0),new Vector2(0,1),new Vector2(1,1),new Vector2(1,0)};groundMesh.triangles=new[]{0,1,2,0,2,3};groundMesh.RecalculateBounds();
+            buildFloor=MakeFloor(9);modelFloor=MakeFloor(8);
+        }
+        Floor MakeFloor(int layer)
+        {
+            var f=new Floor{material=new Material(Resources.Load<Shader>("BrickoraGround")){name="Brickora floor shadow"},map=new Texture2D(ContactSize,ContactSize,TextureFormat.R8,false,true){name="Contact shadow",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear}};
+            f.view=new GameObject("Floor shadow").transform;f.view.gameObject.layer=layer;f.view.gameObject.AddComponent<MeshFilter>().sharedMesh=groundMesh;f.material.mainTexture=f.map;
+            var r=f.view.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=f.material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=true;f.view.gameObject.SetActive(false);return f;
+        }
+        Transform Backdrop(string name,Mesh mesh,Material material)
+        {
+            var g=new GameObject(name);g.layer=BackdropLayer;g.transform.SetParent(backdropRoot,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var r=g.AddComponent<MeshRenderer>();r.sharedMaterial=material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            return g.transform;
+        }
+
+        Transform sceneryRing;
+        void PaintWorld(int world)
+        {
+            worldPainted=world;var p=PaletteOf(world);var kind=(ToyScenery.Kind)StyleIndex(world);
+            skyMaterial.SetColor("_Top",p.Top);skyMaterial.SetColor("_Horizon",p.Horizon);skyMaterial.SetColor("_Ground",p.Ground);skyMaterial.SetColor("_Near",p.Near);
+            backdropCamera.backgroundColor=p.Horizon;buildCamera.backgroundColor=p.Horizon;
+            // The world tints the bounce light a little, never the bricks' identity.
+            Shader.SetGlobalColor("_ToySky",Color.Lerp(new Color(.44f,.48f,.55f),p.Top,.10f));
+            Shader.SetGlobalColor("_ToyBounce",Color.Lerp(new Color(.25f,.235f,.23f),p.Ground*.45f,.35f));
+            bool night=kind==ToyScenery.Kind.Night,warm=kind==ToyScenery.Kind.Sunset;InkSky(night);
+            Shader.SetGlobalColor("_ToyKey",night?new Color(.74f,.72f,.78f):warm?new Color(.84f,.72f,.58f):new Color(.80f,.755f,.69f));
+            var tint=p.Ground*.32f;tint.a=1;buildFloor.material.color=modelFloor.material.color=Color.Lerp(tint,new Color(.08f,.10f,.18f,1),.45f);
+
+            foreach(var d in drifters)if(d.view!=null)Destroy(d.view.gameObject);drifters.Clear();
+            if(sceneryRing!=null)Destroy(sceneryRing.gameObject);
+            foreach(var m in worldMeshes)Destroy(m);worldMeshes.Clear();
+            Mesh Keep(Mesh m){worldMeshes.Add(m);return m;}
+            var maker=new ToyScenery(p,37+world*11);var random=new System.Random(world*7+3);float R(float a,float b)=>a+(b-a)*(float)random.NextDouble();
+            sceneryRing=Backdrop("Scenery",Keep(maker.Ring(kind)),sceneryMaterial);
+            void Add(int type,Mesh mesh,float angle,float radius,float height,float speed,float scale)
+            {
+                var view=Backdrop(mesh.name,mesh,sceneryMaterial);view.localScale=Vector3.one*scale;
+                drifters.Add(new Drifter{view=view,kind=type,angle=angle,radius=radius,height=height,speed=speed,phase=R(0,6.28f)});
+            }
+            if(night)
+            {
+                var star=Keep(maker.Star());for(int i=0;i<60;i++)Add(4,star,i*6+R(-2,2),R(90,110),R(14,58),0,R(.7f,1.9f));
+            }
+            else
+            {
+                var a=Keep(maker.Cloud(0));var b=Keep(maker.Cloud(1));
+                for(int i=0;i<15;i++)Add(0,i%2==0?a:b,i*24+R(-6,6),R(58,96),R(20,42),R(.25f,.5f),R(1f,2f));
+            }
+            var island=Keep(maker.Island(kind));for(int i=0;i<3;i++)Add(1,island,i*120+20+R(-4,4),88,17+i*2f,0,1.35f);
+            var balloon=Keep(maker.Balloon());for(int i=0;i<3;i++)Add(2,balloon,i*120+74+R(-6,6),70,17f+i*2.5f,.35f,1.05f);
+            if(!night)Add(3,Keep(maker.Plane()),0,72,25,3.4f,.9f);
+        }
+
+        void UpdateBackdrop()
+        {
+            // The world stands behind every screen; sheets and lists float on it.
+            bool stage=homeOpen||libraryOpen||ModelOnStage;buildCamera.clearFlags=CameraClearFlags.Depth;
+            referenceCamera.clearFlags=referenceCamera.targetTexture!=null?CameraClearFlags.SolidColor:CameraClearFlags.Depth;
+            if(worldPainted!=CurrentWorld)PaintWorld(CurrentWorld);
+            float time=reducedMotion?0:Time.unscaledTime,view=stage?modelYaw:yaw+(showcase?showcaseYaw:0),tilt=stage?modelPitch:pitch,down=homeOpen||libraryOpen?5f:Mathf.Clamp(9f+(tilt-34f)*.35f,2f,24f);
+            backdropCamera.fieldOfView=Screen.width>Screen.height?34:46;
+            backdropCamera.transform.localRotation=Quaternion.Euler(down,view/3f,0);
+            foreach(var d in drifters)
+            {
+                float angle=d.angle+time*d.speed,bob=d.kind==1||d.kind==2?Mathf.Sin(time*.5f+d.phase)*.7f:0;
+                d.view.localPosition=new Vector3(Mathf.Sin(angle*Mathf.Deg2Rad)*d.radius,d.height+bob,Mathf.Cos(angle*Mathf.Deg2Rad)*d.radius);
+                d.view.localRotation=Quaternion.Euler(d.kind==3?-4+3*Mathf.Sin(time*.6f):0,d.kind==3?angle+90:angle,d.kind==3?-10:0);
+            }
+        }
+
+        float islandSnapLevel=-1;
+        // Runs after SetCamera, before the frame renders.
+        void UpdateWorld()
+        {
+            if(backdropRoot==null)return;
+            UpdateBackdrop();
+            bool sample=referenceCamera.enabled&&referenceCamera.targetTexture==null&&SpatialMode&&!collectionPreview;
+            modelFloor.view.gameObject.SetActive(sample);
+            if(sample)
+            {
+                var box=spatialTargetBounds;modelFloor.at=new Vector3(box.center.x,box.min.y,box.center.z);modelFloor.radius=Reach(box,box.center)+3.2f;
+                modelFloor.view.position=referenceRoot.TransformPoint(modelFloor.at)+Vector3.down*.012f;modelFloor.view.localScale=Vector3.one*modelFloor.radius;
+                QualitySettings.shadowDistance=spatialModelExtent*3f+CameraDistance;PaintContact(modelFloor,ReferenceParts());
+            }
+            bool shown=buildCamera.enabled&&SpatialMode;
+            buildFloor.view.gameObject.SetActive(shown);
+            if(!shown)return;
+            // The floor stays under the lowest brick and never jumps while a
+            // finger holds one; it only sinks to make room below the model.
+            var target=spatialTargetBounds;var build=BuildCount>0?spatialBuildBounds:target;
+            float floor=BuildCount>0?spatialBuildBounds.min.y:target.min.y;
+            if(ghost!=null&&spatialGhostPart!=null&&spatialGhostValid)floor=Mathf.Min(floor,Bottom(spatialGhostPart)*.01f);
+            float radius=Mathf.Max(Reach(target,target.center),Reach(build,build.center))+3.2f;
+            var goal=new Vector3(build.center.x,floor,build.center.z);
+            bool hold=spatialPointer>=0&&islandPlaced;
+            if(hold){goal.x=islandPosition.x;goal.z=islandPosition.z;}
+            float k=!islandPlaced||islandSnapLevel!=level||reducedMotion?1f:1f-Mathf.Exp(-11f*Time.unscaledDeltaTime);
+            islandPosition=Vector3.Lerp(islandPosition,goal,k);islandRadius=Mathf.Lerp(islandRadius,radius,k);islandPlaced=true;islandSnapLevel=level;
+            buildFloor.at=islandPosition;buildFloor.radius=islandRadius;
+            // A model that drives takes its shadow along; one that flies leaves it.
+            var under=buildRoot.TransformPoint(islandPosition);float up=Mathf.Max(0,under.y-islandPosition.y);under.y=islandPosition.y;
+            buildFloor.view.position=under+Vector3.down*.012f;buildFloor.view.rotation=Quaternion.Euler(0,buildRoot.eulerAngles.y,0);buildFloor.view.localScale=Vector3.one*islandRadius*Mathf.Lerp(1f,.4f,up/12f);
+            QualitySettings.shadowDistance=CameraDistance+spatialModelExtent+4f;
+            PaintContact(buildFloor,spatialBuild.Parts);
+        }
+        static float Reach(Bounds b,Vector3 from)=>new Vector2(b.extents.x+Mathf.Abs(b.center.x-from.x),b.extents.z+Mathf.Abs(b.center.z-from.z)).magnitude;
+
+        // Contact shadow: the footprint of the bricks near the floor, blurred.
+        // Redrawn only when the build or the floor moves.
+        const int ContactSize=64;
+        readonly byte[] contactPixels=new byte[ContactSize*ContactSize];
+        readonly float[] contactMap=new float[ContactSize*ContactSize],contactBlur=new float[ContactSize*ContactSize];
+        void PaintContact(Floor f,IReadOnlyList<SpatialPart> parts)
+        {
+            var frame=new Vector4(f.at.x,f.at.y,f.at.z,f.radius);
+            if(ReferenceEquals(f.parts,parts)&&(frame-f.frame).sqrMagnitude<.0004f)return;
+            f.parts=parts;f.frame=frame;var at0=f.at;System.Array.Clear(contactMap,0,contactMap.Length);
+            float scale=ContactSize*.5f/f.radius;
+            foreach(var part in parts)foreach(var b in part.Bounds)
+            {
+                var lo=PointVector(b.Min);var hi=PointVector(b.Max);float strength=Mathf.Clamp01(1f-(lo.y-at0.y)/1.5f);if(strength<=0)continue;
+                float x0=(lo.x-at0.x)*scale+ContactSize*.5f,x1=(hi.x-at0.x)*scale+ContactSize*.5f,z0=(lo.z-at0.z)*scale+ContactSize*.5f,z1=(hi.z-at0.z)*scale+ContactSize*.5f;
+                for(int z=Mathf.Max(0,Mathf.FloorToInt(z0));z<Mathf.Min(ContactSize,Mathf.CeilToInt(z1));z++)for(int x=Mathf.Max(0,Mathf.FloorToInt(x0));x<Mathf.Min(ContactSize,Mathf.CeilToInt(x1));x++)
+                {
+                    float cover=Mathf.Clamp01(Mathf.Min(x+1,x1)-Mathf.Max(x,x0))*Mathf.Clamp01(Mathf.Min(z+1,z1)-Mathf.Max(z,z0));int at=z*ContactSize+x;
+                    contactMap[at]=Mathf.Max(contactMap[at],strength*strength*cover);
+                }
+            }
+            int reach=Mathf.Clamp(Mathf.RoundToInt(scale*.42f),1,6);for(int pass=0;pass<2;pass++){Blur(contactMap,contactBlur,reach,1,ContactSize);Blur(contactBlur,contactMap,reach,ContactSize,1);}
+            for(int i=0;i<contactMap.Length;i++)contactPixels[i]=(byte)(Mathf.Clamp01(contactMap[i])*255);
+            f.map.LoadRawTextureData(contactPixels);f.map.Apply(false);
+        }
+        static void Blur(float[] from,float[] to,int reach,int step,int line)
+        {
+            float weight=1f/(reach*2+1);
+            for(int l=0;l<ContactSize;l++)
+            {
+                float sum=0;for(int i=0;i<=reach;i++)sum+=from[l*line+i*step];
+                for(int i=0;i<ContactSize;i++)
+                {
+                    to[l*line+i*step]=sum*weight;
+                    if(i+reach+1<ContactSize)sum+=from[l*line+(i+reach+1)*step];
+                    if(i-reach>=0)sum-=from[l*line+(i-reach)*step];
+                }
+            }
+        }
+
+        // Before anything stands on the floor, bricks are held on it.
+        bool TryIslandPose(Vector2 point,int orientation,out SpatialPose pose)
+        {
+            pose=default;
+            if(!islandPlaced||!spatialProjection.TryPoseOnFloor(SpatialScreen(point),orientation,islandPosition.y,out var raw))return false;
+            if(!spatialPuzzle.Catalog.TryCreate(spatialHeld.Shape.ToString(),1,spatialHeld.Ink,raw,out var part))return false;
+            long floor=(long)System.Math.Round(islandPosition.y*SpatialCatalog.UnitsPerStud);var p=raw.Position;
+            pose=new SpatialPose(new SpatialPoint(p.X,p.Y+floor-Bottom(part),p.Z),orientation);return true;
+        }
+
+        void DestroyWorld()
+        {
+            foreach(var o in new Object[]{skyMaterial,sceneryMaterial,skyMesh,groundMesh,buildFloor?.material,buildFloor?.map,modelFloor?.material,modelFloor?.map})if(o!=null)Destroy(o);
+            foreach(var m in worldMeshes)if(m!=null)Destroy(m);
+        }
+    }
+}

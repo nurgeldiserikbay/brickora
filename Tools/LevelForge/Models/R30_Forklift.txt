@@ -1,0 +1,20 @@
+name: Forklift
+file: R30_Forklift
+remake: yes
+stage: Truck
+part Wheels Y 0 0 @0
+part PlateLong K 0 0 @3
+part Wheels Y 0 3 @0
+part Square Y 0 2 @4
+part Two K 0 1 @4 E
+part Window Y 0 2 @7
+part Window Y 1 2 @7
+part PlateSquare Y 0 2 @10
+part RoundPlate O 0 3 @11
+stage: Fork
+part PlateThree A 0 -2 @4
+part PlateThree A 1 -2 @4
+part Two K 0 0 @5 E
+part Two K 0 0 @8 E
+part TileTwo Y 0 0 @11 E
+part Square N 0 -2 @5

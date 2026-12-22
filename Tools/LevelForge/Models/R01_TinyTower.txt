@@ -1,0 +1,8 @@
+name: Tiny Tower
+file: R01_TinyTower
+remake: yes
+stage: Tower
+part Square B 0 0 @0
+part RoundTwo W 0 0 @3
+part RoundTwoPlate Y 0 0 @6
+part ConeTwo R 0 0 @7

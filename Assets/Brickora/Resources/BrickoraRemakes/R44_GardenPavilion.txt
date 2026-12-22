@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Garden Pavilion
+Columns|PlateSix,Green,300,0,100,18;RoundOne,White,50,32,50,0;RoundOne,White,550,32,50,0;RoundTwoPlate,Pink,300,32,200,0;RoundOne,White,50,128,50,0;RoundOne,White,550,128,50,0;PlateSix,Green,300,0,300,18;RoundOne,White,50,32,350,0;RoundOne,White,550,32,350,0;RoundOne,White,50,128,350,0;RoundOne,White,550,128,350,0
+Roof|PlateSix,Purple,300,224,100,18;PlateSix,Purple,300,224,300,18;RoundTwo,White,300,256,200,0;Cone,Yellow,50,256,50,0;Cone,Yellow,550,256,50,0;Dome,Purple,300,352,200,0

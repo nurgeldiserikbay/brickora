@@ -1,0 +1,18 @@
+name: Color Castle
+file: R05_ColorCastle
+remake: yes
+stage: Castle
+part RoundTwo B 0 0 @0
+part RoundTwo B 4 0 @0
+part RoundTwo W 0 0 @3
+part RoundTwo W 4 0 @3
+part Arch Y 1 0 @6 E
+part Four Y 1 1 @6 E
+part Two W 0 0 @6
+part Two W 5 0 @6
+part RoundTwoPlate B 0 0 @9
+part RoundTwoPlate B 4 0 @9
+part ConeTwo R 0 0 @10
+part ConeTwo R 4 0 @10
+part One Y 2 0 @9
+part One Y 3 0 @9

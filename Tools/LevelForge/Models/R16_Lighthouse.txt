@@ -1,0 +1,21 @@
+name: Lighthouse
+file: R16_Lighthouse
+remake: yes
+stage: Island
+part WideFour G 0 0 @0
+part WideFour G 2 0 @0
+part RoundTwo W 1 1 @3
+part RoundOne A 0 0 @3
+part RoundPlate A 3 0 @3
+part RoundOne A 3 3 @3
+stage: Tower
+part RoundTwo R 1 1 @6
+part RoundTwo W 1 1 @9
+part RoundTwo R 1 1 @12
+part RoundTwoPlate K 1 1 @15
+stage: Lantern
+part Lamp K 1 1 @16
+part Lamp K 2 1 @16 E
+part Lamp K 1 2 @16
+part Lamp K 2 2 @16
+part ConeTwo R 1 1 @19

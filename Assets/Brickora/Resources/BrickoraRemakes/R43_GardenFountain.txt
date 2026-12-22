@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Garden Fountain
+Pool|PlateLong,Green,100,0,200,0;Four,Tan,200,32,50,18;Four,Tan,200,32,350,18;Two,Tan,50,32,200,0;RoundTwo,Azure,200,32,200,0;PlateLong,Green,300,0,200,0;Two,Tan,350,32,200,0
+Fountain|RoundTwo,White,200,128,200,0;RoundPlate,Pink,50,128,50,0;RoundPlate,Pink,350,128,50,0;RoundPlate,Yellow,50,128,350,0;RoundPlate,Yellow,350,128,350,0;RoundTwoPlate,Azure,200,224,200,0;RoundOne,Azure,150,256,150,0;RoundOne,Azure,250,256,250,0;Cone,White,150,352,150,0

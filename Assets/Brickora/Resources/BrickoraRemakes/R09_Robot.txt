@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Robot
+Body|Two,Blue,150,0,100,0;Lamp,Blue,150,96,50,18;Two,Blue,200,96,150,18;PlateLong,White,200,192,100,18;Two,Blue,250,0,100,0;Lamp,Blue,250,96,50,18;RoundOne,Orange,50,96,50,0;RoundOne,Orange,350,96,50,0
+Head|RoundTwoPlate,Gray,200,224,100,0;Eye,White,150,256,50,18;Eye,White,250,256,50,18;Two,White,200,256,150,18;PlateSquare,Blue,200,352,100,0;Cone,Red,150,384,50,0;Cone,Red,250,384,50,0

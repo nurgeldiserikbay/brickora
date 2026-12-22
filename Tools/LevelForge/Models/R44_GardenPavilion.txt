@@ -1,0 +1,22 @@
+name: Garden Pavilion
+file: R44_GardenPavilion
+remake: yes
+stage: Columns
+part PlateSix G 0 0 @0 E
+part PlateSix G 0 2 @0 E
+part RoundOne W 0 0 @1
+part RoundOne W 5 0 @1
+part RoundOne W 0 3 @1
+part RoundOne W 5 3 @1
+part RoundOne W 0 0 @4
+part RoundOne W 5 0 @4
+part RoundOne W 0 3 @4
+part RoundOne W 5 3 @4
+part RoundTwoPlate I 2 1 @1
+stage: Roof
+part PlateSix P 0 0 @7 E
+part PlateSix P 0 2 @7 E
+part RoundTwo W 2 1 @8
+part Dome P 2 1 @11
+part Cone Y 0 0 @8
+part Cone Y 5 0 @8

@@ -108,7 +108,7 @@ internal static class SpatialGuideChecks
         Require(partial.Remove(wrong.Id) && fortressGuide.Evaluate(partial.Parts).Aligned, "removing it restores alignment");
 
         // Invalid V2 files are rejected with a reason.
-        string good = SpatialLevelFile.Encode(staged[0].Spatial);
+        string good = SpatialLevelFile.Encode(staged.First(p => p.Name == "Brick Robot").Spatial);
         var lines = good.Split('\n');
         foreach (var (bad, label) in new[]
         {

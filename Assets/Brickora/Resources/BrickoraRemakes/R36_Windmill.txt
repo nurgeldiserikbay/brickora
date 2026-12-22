@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Windmill
+Mill|PlateLong,Green,200,0,0,18;RoundTwo,White,200,32,100,0;RoundPlate,Red,50,32,-50,0;PlateLong,Green,200,0,200,18;RoundTwo,White,200,128,100,0;RoundPlate,Yellow,350,32,250,0;RoundTwo,White,200,224,100,0
+Sails|PlateThree,Brown,150,320,50,0;PlateThree,Brown,250,320,50,0;RoundTwo,White,200,352,100,0;Two,Blue,200,224,-50,18;Six,Blue,200,352,-50,18;ConeTwo,Red,200,448,100,0;Two,Blue,200,128,-50,18;Two,Blue,200,448,-50,18

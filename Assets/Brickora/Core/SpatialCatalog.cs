@@ -29,8 +29,11 @@ namespace Brickora.Core
         public string Key { get; }
         public IReadOnlyList<SpatialBounds> Bounds { get; }
         public IReadOnlyList<SpatialConnector> Connectors { get; }
+        // Visible features that never connect but tell two rotations apart.
+        public IReadOnlyList<SpatialConnector> Marks { get; }
 
-        public SpatialPartDefinition(string key, IEnumerable<SpatialBounds> bounds, IEnumerable<SpatialConnector> connectors)
+        public SpatialPartDefinition(string key, IEnumerable<SpatialBounds> bounds, IEnumerable<SpatialConnector> connectors,
+            IEnumerable<SpatialConnector> marks = null)
         {
             if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Missing part key", nameof(key));
             Key = key;
@@ -44,6 +47,7 @@ namespace Brickora.Core
                     throw new ArgumentException("Invalid or duplicate connector", nameof(connectors));
             Bounds = volumes.AsReadOnly();
             Connectors = ports.AsReadOnly();
+            Marks = new List<SpatialConnector>(marks ?? Array.Empty<SpatialConnector>()).AsReadOnly();
         }
 
         // Overflow is an invalid preview, not an exception escaping a drag.
@@ -114,12 +118,20 @@ namespace Brickora.Core
                     {
                         int px = x * UnitsPerStud + UnitsPerStud / 2 - halfX;
                         int pz = z * UnitsPerStud + UnitsPerStud / 2 - halfZ;
-                        ports.Add(new SpatialConnector(new SpatialPoint(px, 0, pz), ConnectorFace.NegativeY, ConnectorKind.Socket));
+                        if (p.SocketAt(x, z)) ports.Add(new SpatialConnector(new SpatialPoint(px, 0, pz), ConnectorFace.NegativeY, ConnectorKind.Socket));
                         // Tiles are smooth; slopes keep studs on their back row only.
                         if (p.StudAt(x, z))
                             ports.Add(new SpatialConnector(new SpatialPoint(px, height, pz), ConnectorFace.PositiveY, ConnectorKind.Stud));
                     }
-                all.Add(new SpatialPartDefinition(shape.ToString(), bounds, ports));
+                // A barrel carries one row of studs on its ridge, half a stud off the grid.
+                if (p.Style == PartStyle.Barrel)
+                    for (int z = 0; z < p.Depth; z++)
+                        ports.Add(new SpatialConnector(new SpatialPoint(0, height, z * UnitsPerStud + UnitsPerStud / 2 - halfZ), ConnectorFace.PositiveY, ConnectorKind.Stud));
+                // Lenses look the same from both X sides but not from Z.
+                var marks = p.Style != PartStyle.Face ? null : new[] {
+                    new SpatialConnector(new SpatialPoint(halfX, height / 2, 0), ConnectorFace.PositiveX, ConnectorKind.Stud),
+                    new SpatialConnector(new SpatialPoint(-halfX, height / 2, 0), ConnectorFace.NegativeX, ConnectorKind.Stud) };
+                all.Add(new SpatialPartDefinition(shape.ToString(), bounds, ports, marks));
             }
             return new SpatialCatalog(all);
         }

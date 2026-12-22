@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Toy Truck
+Wheels|Wheels,Yellow,100,0,50,0;PlateSix,Black,100,96,300,0;Wheels,Yellow,100,0,450,0
+Cab|Lamp,Red,50,128,50,18;Lamp,Red,150,128,50,18;Square,Red,100,128,200,0;TileTwo,Red,100,224,50,18;Window,Red,50,224,200,0;Window,Red,150,224,200,0;CurveSquare,Red,100,320,200,0
+Cargo|Wide,Yellow,100,128,450,0;RoundOne,Green,50,224,350,0;RoundOne,Orange,150,224,350,0;Square,Blue,100,224,500,0

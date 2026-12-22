@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Sailboat
+Hull|PlateSix,White,100,0,300,0;RoundTwo,Red,100,32,100,0;WideFour,Red,100,32,400,0;PlateSix,Brown,100,128,300,0
+Sail|BarrelSquare,Blue,100,160,200,0;BarrelSquare,Blue,100,160,400,0;SlopeTwo,White,100,256,200,0;Two,White,100,256,400,0;SlopeTwo,Red,100,352,300,0;One,Red,100,352,450,0;SlopeTwo,White,100,448,400,0;Cone,Yellow,100,544,450,0

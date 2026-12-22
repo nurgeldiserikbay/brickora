@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Pagoda
+Ground floor|PlateLong,Gray,100,0,200,0;Square,Red,200,32,200,0;PlateLong,Gray,300,0,200,0;PlateLong,Black,200,128,100,18;PlateLong,Black,200,128,300,18;RoundPlate,Yellow,50,160,50,0;RoundPlate,Yellow,350,160,50,0;RoundPlate,Yellow,50,160,350,0;RoundPlate,Yellow,350,160,350,0
+Top floor|Square,Red,200,160,200,0;PlateLong,Black,100,256,200,0;PlateLong,Black,300,256,200,0;RoundTwo,Red,200,288,200,0;ConeTwo,Yellow,200,384,200,0

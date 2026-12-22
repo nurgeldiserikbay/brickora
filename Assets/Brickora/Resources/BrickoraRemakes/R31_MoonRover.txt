@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Moon Rover
+Rover|Wheels,Orange,100,0,50,0;PlateSix,Gray,100,96,300,0;Wheels,Orange,100,0,250,0;Wheels,Orange,100,0,550,0;Lamp,White,50,128,50,18;Lamp,White,150,128,50,18;Square,White,100,128,200,0;Dome,Azure,100,224,200,0
+Lab|Square,White,100,128,400,0;RoundOne,Gray,50,128,550,0;RoundOne,Orange,150,128,550,0;TileSquare,Blue,100,224,400,0;RoundOne,Gray,50,224,550,0;RoundTwoPlate,White,100,320,600,0;Cone,Red,50,352,550,0

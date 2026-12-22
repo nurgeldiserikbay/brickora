@@ -1,0 +1,15 @@
+name: Construction Crane
+file: R46_ConstructionCrane
+remake: yes
+stage: Tower
+part WideFour K 0 0 @0 E
+part Square Y 1 0 @3
+part Lamp Y 3 0 @3 E
+part Square Y 1 0 @6
+part Square Y 1 0 @9
+stage: Arm
+part PlateSix Y 0 0 @12 E
+part Two K 0 0 @13
+part BarrelSquare R 1 0 @13
+part RoundOne A 5 0 @9
+part Square O 4 0 @6

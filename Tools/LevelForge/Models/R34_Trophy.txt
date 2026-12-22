@@ -1,0 +1,14 @@
+name: Trophy
+file: R34_Trophy
+remake: yes
+stage: Trophy
+part Square N 0 0 @0
+part RoundTwoPlate Y 0 0 @3
+part RoundTwo Y 0 0 @4
+part PlateFour Y -1 0 @7 E
+part PlateFour Y -1 1 @7 E
+part RoundTwo Y 0 0 @8
+part RoundOne Y -1 0 @8
+part RoundOne Y 2 0 @8
+part RoundTwoPlate O 0 0 @11
+part Dome Y 0 0 @12

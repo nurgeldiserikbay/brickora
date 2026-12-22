@@ -1,0 +1,19 @@
+name: Bridge
+file: R10_Bridge
+remake: yes
+stage: River
+part PlateSix C 0 0 @0 E
+part Arch A 1 0 @1 E
+part Arch A 1 1 @1 E
+part SlopeSquare A -1 0 @1 W
+part SlopeSquare A 5 0 @1 E
+stage: Deck
+part PlateSix N 0 0 @4 E
+part RoundOne R 0 0 @5
+part RoundOne R 5 0 @5
+part RoundOne R 0 1 @5
+part RoundOne R 5 1 @5
+part RoundPlate Y 0 0 @8
+part RoundPlate Y 5 0 @8
+part RoundPlate Y 0 1 @8
+part RoundPlate Y 5 1 @8

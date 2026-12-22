@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Color Mosaic
+Mosaic|PlateLong,White,100,0,200,0;RoundTwoPlate,Red,200,32,200,0;TileTwo,Yellow,200,32,50,18;TileTwo,Yellow,200,32,350,18;TileTwo,Orange,50,32,200,0;RoundPlate,Azure,50,32,50,0;RoundPlate,Lime,50,32,350,0;PlateLong,White,300,0,200,0;RoundPlate,Yellow,150,64,150,0;RoundPlate,Purple,250,64,250,0;TileTwo,Orange,350,32,200,0;RoundPlate,Lime,350,32,50,0;RoundPlate,Azure,350,32,350,0

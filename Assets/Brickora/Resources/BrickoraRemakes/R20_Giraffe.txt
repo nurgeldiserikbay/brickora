@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Giraffe
+Legs|One,Yellow,50,0,50,0;WideFour,Yellow,100,96,200,0;One,Yellow,150,0,50,0;One,Yellow,50,0,350,0;One,Yellow,150,0,350,0;CurveSquare,Orange,100,192,300,4
+Neck|Square,Yellow,100,192,100,0;Square,Orange,100,288,100,0;Square,Yellow,100,384,100,0
+Head|PlateLong,Yellow,100,480,0,0;RoundTwoPlate,Orange,100,512,-100,0;Eye,Yellow,50,512,50,0;Eye,Yellow,150,512,50,0;Two,Yellow,100,512,150,18;PlateSquare,Orange,100,608,100,0;RoundOne,Brown,50,640,150,0;RoundOne,Brown,150,640,150,0

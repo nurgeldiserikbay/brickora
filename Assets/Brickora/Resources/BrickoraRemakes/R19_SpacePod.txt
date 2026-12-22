@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Space Pod
+Lander|RoundOne,Gray,50,0,150,0;PlateLong,White,200,96,200,18;RoundOne,Gray,350,0,150,0;RoundOne,Gray,50,0,250,0;RoundOne,Gray,350,0,250,0;RoundTwo,Orange,200,0,200,0
+Cabin|RoundTwo,White,200,128,200,0;Lamp,Red,50,128,150,0;Lamp,Red,350,128,150,0;Lamp,Red,50,128,250,0;Lamp,Red,350,128,250,0;RoundTwoPlate,Blue,200,224,200,0;Dome,Azure,200,256,200,0

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Space Observatory
+Building|WideFour,White,100,0,200,0;PlateLong,Blue,200,96,100,18;PlateLong,Blue,200,96,300,18;WideFour,White,300,0,200,0;RoundTwo,White,200,128,200,0;Lamp,Gray,50,128,50,18;Lamp,Gray,350,128,50,18;RoundTwoPlate,Yellow,200,224,200,0;Dome,Azure,200,256,200,0
+Dish|RoundOne,Gray,50,128,350,0;RoundOne,Gray,350,128,350,0;Cone,Red,50,224,350,0;Cone,Red,350,224,350,0

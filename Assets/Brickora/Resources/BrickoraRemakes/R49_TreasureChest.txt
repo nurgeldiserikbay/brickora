@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Treasure Chest
+Chest|PlateSix,Tan,200,0,0,18;WideFour,Brown,200,32,100,18;One,Brown,50,128,50,0;Two,Yellow,200,128,50,18;One,Brown,350,128,50,0;Four,Brown,200,128,150,18;PlateLong,Yellow,200,224,100,18;BarrelSquare,Brown,100,256,100,18;BarrelSquare,Brown,300,256,100,18
+Gold|RoundPlate,Yellow,50,32,-50,0;RoundPlate,Yellow,250,32,-50,0;RoundPlate,Yellow,350,32,-50,0;RoundPlate,Red,450,32,-50,0;RoundPlate,Yellow,250,64,-50,0

@@ -24,9 +24,28 @@ In game: the step path under the header shows finished steps (check), the curren
 
 Authoring: draw a voxel sketch in `Tools/LevelForge/Models` (one brick-high slice per `bricks` block, rows are Z, columns are X, one letter per colour, see `Tools/LevelForge/Program.cs`), then run `dotnet run --project Tools/LevelForge -c Release`. The forge tiles every slice with catalog bricks so the courses interlock and every step attaches, and writes the level asset with a stable `.meta`. CI runs it with `--check` so assets cannot drift from their sketches. `Tools/LevelForge/make_sketches.py` regenerates the procedural sketches.
 
-## Build screen look
+## Look, screens and motion
 
-The build screen is styled as a toy for children: a sky backdrop, a white header with pause, the level number and name, and a star counter (three stars per finished model and per finished step of the model in progress; derived from progress, nothing extra is saved). The model window sits top left; hint and show-everything sit top right; Bricko's instruction is a navy pill bottom left; undo/redo bottom right. The tray is a white sheet with the step name, step progress dots, the brick count and soft part cards with red count badges; the picked card turns pale yellow. After each step a reward screen shows confetti (off with reduced motion), three stars, +3 and the parts of the next step, with NEW! on part shapes not used before. Icons come from Brickora Symbols, a 10 KB subset of Material Symbols Rounded (filled, Apache 2.0, `Assets/Brickora/Resources/Fonts`); other art is generated at runtime at 3x with mipmaps; the UI font is Fredoka SemiBold (SIL OFL).
+- **Design system** (`BrickoraGame.Kit.cs`): colours, moulded buttons, sheets, switches. Yellow is only for the main action, coral only for "careful", green only for progress. Headings use Fredoka, text uses Nunito (both OFL).
+- **Bricks**: the `Brickora/Toy` shader with studio key, sky, bounce and rim light. Vertex data carries the outline of each brick and the wheel spin; every brick mesh must write both UV sets.
+- **Worlds** (`BrickoraGame.World.cs`, `ToyScenery.cs`): levels form worlds of eight (`Core/LevelProgress.cs`), each with its own palette, light and scenery, drawn as one mesh behind the model. The model stands free on a soft contact shadow.
+- **Finished models come to life** (`BrickoraGame.Victory.cs`): to add a performance, write one method that moves the model as a function of time and name the levels in `NamePerformances`.
+- **Screens**: `Home`, `Levels`, `Menus` (settings, help, quality levels), `Progress` (result), `Bricko` (the mascot). Reduced motion skips every performance.
+- **Redrawn levels** live in `Resources/BrickoraRemakes` and replace the shipped level of the same name, so order, stars and saved progress stay. Sketches: `Tools/LevelForge/Models/R*.txt`.
+
+Sound: files in `Assets/Brickora/Resources/Audio` replace the synthesized sound of the same name (`Snap-0`, `Complete-0`...); anything without a file is still synthesized. All are CC0, no credit needed: the snaps are "Lego Bricks" by zq (https://opengameart.org/content/lego-bricks), `Complete-0` is "Cozy Puzzle Clear" by MintoDog (https://opengameart.org/content/cozy-puzzle-jingle-result). `Music-1` and `Music-2` in the same folder take turns in the background, with their own switch in Settings (`Brickora.Music`). They are "Cozy Puzzle In-Game 2" and "Cozy Puzzle In-Game 1", CC0, no credit needed: https://opengameart.org/content/cozy-puzzle-in-game-2 and https://opengameart.org/content/cozy-puzzle-in-game-1 (downloaded 2026-12-21).
+
+### Ads (not connected yet)
+
+`BrickoraGame.Ads` is empty, so the game shows no ads and has no SDK. The rules are in `Core/AdPolicy.cs` and are tested by CoreChecks:
+
+- a rewarded video, only when the player asks: one more star when a hint has cost one, once per result;
+- a full-screen ad only on the way to the next level: never in the first world, at most every third finished level and every four minutes, not soon after launch or after a rewarded video, five per session;
+- no banners.
+
+To connect AdMob, implement `IBrickoraAds` (consent form first) and assign it at startup.
+
+Screenshots of every screen: `powershell -ExecutionPolicy Bypass -File Tools/Build/Capture-Screens.ps1` with `-WorkDirectory` and `-OutputDirectory`. It makes a separate Windows build with its own save data and also checks dragging, hints, stars, ads and frame times.
 
 ## Part styles and colours
 

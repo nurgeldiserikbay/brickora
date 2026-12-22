@@ -11,9 +11,9 @@ using UiImage = UnityEngine.UIElements.Image;
 
 namespace Brickora
 {
-    // Playful build screen: sky, candy buttons, a step path, Bricko the robot
-    // and a reward screen after each step. All art is generated at runtime so
-    // the HUD needs no texture assets; the only imported asset is the font.
+    // The build screen: the toy world fills the whole display, and the controls
+    // float on it. All art is generated at runtime, so the HUD needs no texture
+    // assets; the only imported assets are the fonts.
     public sealed partial class BrickoraGame
     {
         static class Toy
@@ -36,31 +36,13 @@ namespace Brickora
         bool toyFontLoaded;
         readonly Dictionary<string,Texture2D> toyArt=new Dictionary<string,Texture2D>();
 
-        // Step path, rail, mascot and tray chrome on the build screen.
-        VisualElement hudSky, hudStepPath, hudRail, hudMascot, hudBubble, hudBoxStuds, hudStepRow, hudStarPill;
-        Label hudBubbleText, hudStars, hudStepTag, hudBuildLabel;
-        UiButton hudPeek, hudLook, hudTrash;
-        readonly List<(VisualElement badge,UiImage icon,Label count,Label name)> stepBadges=new List<(VisualElement,UiImage,Label,Label)>();
-        int stepPathLevel=-1;
-        int starCacheKey=int.MinValue, starCache;
-
-        // Step complete reward screen.
-        VisualElement stageOverlay, stageNextRow, stageConfettiLayer;
-        Label stageKicker, stageTitle, stageSpeech, stageNextTitle;
-        UiImage stageBurst;
-        readonly List<UiImage> stageStars=new List<UiImage>();
-        readonly List<(VisualElement piece,float x,float speed,float spin,float delay)> confetti=new List<(VisualElement,float,float,float,float)>();
-        int stageCelebration=-1;
-        float stageCelebrationStart;
-
-        // Stars: three for every finished figure and three for every finished
-        // step of the figure in progress. Derived, so nothing new is saved.
+        bool starsDirty=true;int starCache;
+        // The best stars of every level together; only ever grows.
         int Stars
         {
             get
             {
-                int key=level*4096+(completed?4095:CurrentStage);
-                if(key!=starCacheKey){starCacheKey=key;starCache=3*CompletedCount+(StagedLevel&&!completed&&!IsCollected(level)?3*CurrentStage:0);}
+                if(starsDirty){starsDirty=false;starCache=0;for(int i=0;i<levels.Length;i++)starCache+=StarsOf(i);}
                 return starCache;
             }
         }
@@ -90,35 +72,6 @@ namespace Brickora
             label.style.textOverflow=TextOverflow.Ellipsis;Margins(label,0);label.style.paddingLeft=0;label.style.paddingRight=0;label.style.paddingTop=0;label.style.paddingBottom=0;
             return label;
         }
-        static void Pressable(UiButton b,bool reduced)
-        {
-            b.RegisterCallback<PointerDownEvent>(_=>{if(!reduced)b.style.translate=new UnityEngine.UIElements.Translate(0,3,0);});
-            void Release()=>b.style.translate=new UnityEngine.UIElements.Translate(0,0,0);
-            b.RegisterCallback<PointerUpEvent>(_=>Release());b.RegisterCallback<PointerLeaveEvent>(_=>Release());
-            b.RegisterCallback<PointerCaptureOutEvent>(_=>Release());b.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>Release());
-        }
-        // Chunky "candy" button: flat fill, darker rim below, glossy top edge.
-        UiButton CandyButton(VisualElement parent,string label,Action action,Color fill,Color rim,float width,float height,string icon=null,float fontSize=18,Color? ink=null)
-        {
-            var b=new UiButton(action){text=icon==null?label:""};b.tooltip=label;
-            b.style.width=width;b.style.height=height;b.style.minHeight=height;b.style.flexShrink=0;Margins(b,0);
-            b.style.paddingLeft=0;b.style.paddingRight=0;b.style.paddingTop=0;b.style.paddingBottom=4;
-            b.style.backgroundColor=fill;b.style.backgroundImage=StyleKeyword.None;
-            Border(b,0,Color.clear);b.style.borderBottomWidth=4;b.style.borderBottomColor=rim;
-            RoundElement(b,Mathf.Min(height,width)*.5f);
-            b.style.color=ink??Color.white;b.style.fontSize=fontSize;b.style.unityFontStyleAndWeight=FontStyle.Bold;b.style.unityTextAlign=TextAnchor.MiddleCenter;
-            b.style.alignItems=Align.Center;b.style.justifyContent=Justify.Center;b.style.flexDirection=FlexDirection.Row;
-            if(icon!=null){
-                var glyph=SymbolLabel(icon,Mathf.Min(width,height)*.56f,ink??Color.white);
-                if(glyph!=null)b.Add(glyph);
-                else{
-                    var image=new UiImage{image=ControlIcon(icon),scaleMode=ScaleMode.ScaleToFit};image.pickingMode=PickingMode.Ignore;
-                    image.tintColor=ink??Color.white;float s=Mathf.Min(width,height)*.52f;image.style.width=s;image.style.height=s;image.style.flexShrink=0;b.Add(image);
-                }
-            }
-            Pressable(b,reducedMotion);parent?.Add(b);return b;
-        }
-        static void SetCandy(UiButton b,Color fill,Color rim){b.style.backgroundColor=fill;b.style.borderBottomColor=rim;}
 
         Texture2D ToyTexture(string name,int width,int height,Func<float,float,Color> shade)
         {
@@ -132,12 +85,6 @@ namespace Brickora
             for(int y=0;y<th;y++)for(int x=0;x<tw;x++)pixels[(th-1-y)*tw+x]=shade((x+.5f)/k,(y+.5f)/k);
             texture.SetPixels32(pixels);texture.Apply(true,true);toyArt[name]=texture;return texture;
         }
-        Texture2D SkyArt()=>ToyTexture("sky",4,128,(x,y)=>Color.Lerp(Toy.SkyTop,Toy.SkyBottom,y/128f));
-        Texture2D CloudArt()=>ToyTexture("cloud",128,64,(x,y)=>{
-            float d=Mathf.Min(Ellipse(x,y,40,40,30,18),Mathf.Min(Ellipse(x,y,70,30,30,24),Ellipse(x,y,96,42,26,16)));
-            d=Mathf.Min(d,Mathf.Max(Mathf.Abs(x-66)-52,Mathf.Abs(y-48)-8));
-            return new Color(1,1,1,Mathf.Clamp01(.5f-d)*.92f);
-        });
         static float Ellipse(float x,float y,float cx,float cy,float rx,float ry)
         {
             float u=(x-cx)/rx,v=(y-cy)/ry;return (Mathf.Sqrt(u*u+v*v)-1)*Mathf.Min(rx,ry);
@@ -157,362 +104,271 @@ namespace Brickora
             var fill=Color.Lerp(Toy.Hex(0xfff09a),Toy.Hex(0xffb800),y/96f);
             var c=d>-6?Toy.Hex(0xe07b00):fill;c.a=Mathf.Clamp01(.5f-d);return c;
         });
-        Texture2D EmptyStarArt()=>ToyTexture("star-empty",96,96,(x,y)=>{
-            float d=StarDistance(x,y,48,51,44,20,out _);
-            var c=d>-6?new Color(1,1,1,.9f):new Color(1,1,1,.25f);c.a*=Mathf.Clamp01(.5f-d);return c;
-        });
-        Texture2D BurstArt()=>ToyTexture("burst",256,256,(x,y)=>{
-            float dx=x-128,dy=y-118;float angle=Mathf.Atan2(dy,dx);float r=Mathf.Sqrt(dx*dx+dy*dy)/181f;
-            bool ray=Mathf.Repeat(angle*12/(2*Mathf.PI),1)<.5f;
-            var c=Color.Lerp(Toy.Hex(0xffd23f),Toy.Hex(0xff8a1c),Mathf.Clamp01(r*1.1f));
-            return ray?Color.Lerp(c,Color.white,.18f*(1-r)):c;
-        });
-        // Bricko, the brick robot mascot, drawn from rounded blocks.
-        Texture2D RobotArt()=>ToyTexture("robot",96,128,(x,y)=>{
-            Color c=Color.clear;float best=float.MaxValue;
-            void Block(float l,float t,float r,float b,float radius,Color fill){
-                float cx=(l+r)*.5f,cy=(t+b)*.5f,hx=(r-l)*.5f-radius,hy=(b-t)*.5f-radius;
-                float qx=Mathf.Abs(x-cx)-hx,qy=Mathf.Abs(y-cy)-hy;
-                float d=new Vector2(Mathf.Max(qx,0),Mathf.Max(qy,0)).magnitude+Mathf.Min(Mathf.Max(qx,qy),0)-radius;
-                if(d<.5f){float a=Mathf.Clamp01(.5f-d);var shaded=Color.Lerp(fill,fill*.78f,Mathf.Clamp01((y-t)/Mathf.Max(1,b-t))*.6f);shaded.a=1;
-                    // Outline: navy ring of 3px around every block.
-                    if(d>-3f)shaded=Color.Lerp(Toy.Navy,shaded,Mathf.Clamp01(-d-2f));
-                    c=Color.Lerp(c,shaded,a);if(c.a<a)c.a=a;best=Mathf.Min(best,d);}
-            }
-            var white=Toy.Hex(0xf4f6fb);var red=Toy.Hex(0xe23b3b);var blue=Toy.Hex(0x2f6fe0);var dark=Toy.Hex(0x2a2f45);var yellow=Toy.Hex(0xffc928);
-            Block(40,2,56,12,3,red);                 // antenna stud
-            Block(22,10,74,44,7,white);              // head
-            Block(30,20,44,32,4,dark);Block(52,20,66,32,4,dark); // eyes
-            Block(33,22,38,27,2,Color.white);Block(55,22,60,27,2,Color.white); // eye shine
-            Block(36,35,60,41,3,dark);               // smile
-            Block(25,33,32,38,2.5f,Toy.Hex(0xff9db0));Block(64,33,71,38,2.5f,Toy.Hex(0xff9db0)); // cheeks
-            Block(6,50,22,82,6,white);Block(74,50,90,82,6,white); // arms
-            Block(18,46,78,88,7,red);                // body
-            Block(36,56,60,70,4,yellow);             // chest light
-            Block(24,88,46,120,5,blue);Block(50,88,72,120,5,blue); // legs
-            return c;
-        });
 
         // ---------------------------------------------------------------
         // Build screen
         // ---------------------------------------------------------------
+        const float HudHeaderHeight=68, TrayHeight=158, ShowcaseFooterHeight=112;
+        UiButton hudPause,hudFit;VisualElement hudSteps,hudTip,hudToast,hudCarry;UiImage hudCarryArt;Label hudTipText,hudToastTitle,hudToastNext,hudTrayEmpty;
+        readonly List<VisualElement> stepFills=new List<VisualElement>();int stepsKey=-1;
+        bool viewTouched,lookedAround;float lastEditAt;
+
         void CreatePlayfulHud()
         {
             buildHud.Clear();
-            var soft=Toy.Hex(0x5a6688);
-            // Sky behind the header; the strip above the safe area gets the same colour.
-            hudSkyBleed=new VisualElement();hudSkyBleed.pickingMode=PickingMode.Ignore;hudSkyBleed.style.backgroundColor=Toy.SkyTop;buildHud.Add(hudSkyBleed);
-            hudSky=new UiImage{image=SkyArt(),scaleMode=ScaleMode.StretchToFill};hudSky.pickingMode=PickingMode.Ignore;buildHud.Add(hudSky);
+            hudScene=new VisualElement();buildHud.Add(hudScene);RegisterBuildSceneInput();
 
-            // The 3D scene sits under everything that follows.
-            hudScene=new VisualElement();buildHud.Add(hudScene);
-            RegisterBuildSceneInput();
+            // Header, straight on the sky: pause, name with the steps, hint.
+            hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=Kit.Edge;hudHeader.style.paddingRight=Kit.Edge;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
+            hudPause=Press(hudHeader,null,"Pause",OpenPause,Kit.Cream,50,50);hudPause.tooltip="Pause";
+            var words=new VisualElement{pickingMode=PickingMode.Ignore};words.style.flexGrow=1;words.style.flexBasis=0;words.style.minWidth=0;words.style.marginLeft=12;words.style.marginRight=12;words.style.alignItems=Align.Center;hudHeader.Add(words);
+            hudName=OnSky(ToyLabel("",21,Color.white));hudName.style.height=28;hudName.style.maxWidth=Length.Percent(100);words.Add(hudName);
+            hudSteps=HudRow();hudSteps.pickingMode=PickingMode.Ignore;hudSteps.style.height=8;hudSteps.style.marginTop=3;hudSteps.style.width=Length.Percent(100);hudSteps.style.maxWidth=210;words.Add(hudSteps);
+            hudHint=Press(hudHeader,null,"Hint",ShowHint,Kit.Sun,50,50);hudHint.tooltip="Hint";
 
-            // Header: pause, level name, stars. White pills on the sky.
-            hudHeader=HudRow();hudHeader.style.alignItems=Align.Center;hudHeader.style.paddingLeft=12;hudHeader.style.paddingRight=12;hudHeader.pickingMode=PickingMode.Ignore;buildHud.Add(hudHeader);
-            var pause=CandyButton(hudHeader,"Home",OpenPause,Color.white,new Color(.11f,.17f,.36f,.16f),48,48,"Pause",18,Toy.Ink);pause.style.borderBottomWidth=3;
-            var banner=HudRow();banner.style.flexGrow=1;banner.style.flexBasis=0;banner.style.minWidth=0;banner.style.height=48;banner.style.marginLeft=8;banner.style.marginRight=8;
-            SoftSurface(banner,24);banner.style.alignItems=Align.Center;banner.style.justifyContent=Justify.Center;banner.style.paddingLeft=10;banner.style.paddingRight=12;banner.pickingMode=PickingMode.Ignore;hudHeader.Add(banner);
-            hudLevel=ToyLabel("",12,Color.white);hudLevel.style.backgroundColor=Toy.Hex(0xef4a57);hudLevel.style.height=22;hudLevel.style.minWidth=22;hudLevel.style.paddingLeft=7;hudLevel.style.paddingRight=7;RoundElement(hudLevel,11);hudLevel.style.marginRight=8;hudLevel.style.flexShrink=0;banner.Add(hudLevel);
-            hudName=ToyLabel("",18,Toy.Ink);hudName.style.flexShrink=1;banner.Add(hudName);
-            var stars=HudRow();stars.style.height=48;stars.style.flexShrink=0;stars.style.alignItems=Align.Center;stars.style.paddingLeft=12;stars.style.paddingRight=14;
-            SoftSurface(stars,24);stars.pickingMode=PickingMode.Ignore;hudHeader.Add(stars);
-            var star=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};star.style.width=22;star.style.height=22;star.pickingMode=PickingMode.Ignore;stars.Add(star);
-            hudStars=ToyLabel("0",18,Toy.Ink);hudStars.style.marginLeft=6;stars.Add(hudStars);hudStarPill=stars;
-            hudProgressFill=new VisualElement();
+            // A step was finished: a short note slides over the name.
+            hudToast=HudRow();hudToast.pickingMode=PickingMode.Ignore;hudToast.style.position=Position.Absolute;hudToast.style.alignItems=Align.Center;hudToast.style.paddingLeft=12;hudToast.style.paddingRight=18;hudToast.style.display=DisplayStyle.None;buildHud.Add(hudToast);Sheet(hudToast,24);
+            var tick=new VisualElement{pickingMode=PickingMode.Ignore};tick.style.width=32;tick.style.height=32;tick.style.flexShrink=0;tick.style.alignItems=Align.Center;tick.style.justifyContent=Justify.Center;tick.style.backgroundColor=Kit.Leaf;RoundElement(tick,16);hudToast.Add(tick);
+            var check=SymbolLabel("Check",20,Color.white);if(check!=null)tick.Add(check);
+            var note=new VisualElement{pickingMode=PickingMode.Ignore};note.style.marginLeft=10;note.style.flexShrink=1;note.style.minWidth=0;hudToast.Add(note);
+            hudToastTitle=ToyLabel("",17,Kit.Ink);hudToastTitle.style.height=22;hudToastTitle.style.unityTextAlign=TextAnchor.MiddleLeft;note.Add(hudToastTitle);
+            hudToastNext=Text("",13,Kit.Soft);hudToastNext.style.height=17;hudToastNext.style.unityTextAlign=TextAnchor.MiddleLeft;note.Add(hudToastNext);
 
-            // Old step path (kept for the legacy layout) and tools column: hidden.
-            hudStepPath=HudRow();hudStepPath.style.display=DisplayStyle.None;buildHud.Add(hudStepPath);
-            hudTools=new VisualElement();hudTools.pickingMode=PickingMode.Ignore;hudTools.style.display=DisplayStyle.None;buildHud.Add(hudTools);
+            // Undo, redo and "whole model" on the right, above the tray.
+            hudActions=HudRow();hudActions.pickingMode=PickingMode.Ignore;hudActions.style.position=Position.Absolute;buildHud.Add(hudActions);
+            hudFit=Press(hudActions,null,"Reset view",ResetView,Kit.Cream,46,46);hudFit.tooltip="Whole model";hudFit.style.marginRight=8;
+            hudUndo=Press(hudActions,null,"Undo",Undo,Kit.Cream,46,46);hudUndo.tooltip="Undo";hudUndo.style.marginRight=8;
+            hudRedo=Press(hudActions,null,"Redo",Redo,Kit.Cream,46,46);hudRedo.tooltip="Redo";
 
-            // Right: hint and "show everything".
-            hudRail=new VisualElement();hudRail.pickingMode=PickingMode.Ignore;hudRail.style.alignItems=Align.Center;buildHud.Add(hudRail);
-            hudHint=CandyButton(hudRail,"Hint",ShowHint,Toy.Yellow,Toy.YellowRim,52,52,"Hint",18,Toy.Ink);hudHint.style.marginBottom=12;
-            var fit=CandyButton(hudRail,"Show everything",ResetView,Color.white,new Color(.11f,.17f,.36f,.16f),52,52,"Reset view",18,Toy.Ink);fit.style.borderBottomWidth=3;
-            // Legacy-only buttons, hidden in spatial levels.
-            hudRotate=CandyButton(hudRail,"Turn",Rotate,Toy.Blue,Toy.BlueRim,52,52,"Turn");hudRotate.style.marginTop=12;
-            var tiltHolder=new VisualElement();tiltHolder.style.display=DisplayStyle.None;hudRail.Add(tiltHolder);
-            hudTilt=CandyButton(tiltHolder,"Tilt",()=>RotateSpatial(true),Toy.Purple,Toy.PurpleRim,52,52,"Tilt");
-            hudPeek=CandyButton(null,"Model",OpenModelCard,Color.white,Color.white,40,40,"Peek");
+            // Bricko speaks up only when there is something new to say.
+            hudTip=HudRow();hudTip.pickingMode=PickingMode.Ignore;hudTip.style.position=Position.Absolute;hudTip.style.alignItems=Align.Center;hudTip.style.paddingLeft=4;hudTip.style.paddingRight=16;hudTip.style.paddingTop=5;hudTip.style.paddingBottom=5;buildHud.Add(hudTip);Sheet(hudTip,22);
+            var face=BrickoView(44,44,true);face.style.marginRight=6;hudTip.Add(face);
+            hudTipText=Text("",14,Kit.Ink);hudTipText.style.whiteSpace=WhiteSpace.Normal;hudTipText.style.overflow=Overflow.Visible;hudTipText.style.unityTextAlign=TextAnchor.MiddleLeft;hudTipText.style.flexShrink=1;hudTip.Add(hudTipText);hudInstruction=hudTipText;
 
-            // Bottom left: Bricko's instruction in a navy pill.
-            hudMascot=HudRow();hudMascot.pickingMode=PickingMode.Ignore;hudMascot.style.alignItems=Align.Center;buildHud.Add(hudMascot);
-            hudBubble=hudMascot;hudMascot.style.backgroundColor=Toy.Navy;RoundElement(hudMascot,20);hudMascot.style.paddingLeft=6;hudMascot.style.paddingRight=14;hudMascot.style.paddingTop=6;hudMascot.style.paddingBottom=6;
-            var face=new VisualElement();face.style.width=30;face.style.height=30;face.style.flexShrink=0;face.style.backgroundColor=Toy.Hex(0xef4a57);RoundElement(face,15);face.style.alignItems=Align.Center;face.style.justifyContent=Justify.Center;face.pickingMode=PickingMode.Ignore;hudMascot.Add(face);
-            var robot=new UiImage{image=RobotArt(),scaleMode=ScaleMode.ScaleToFit};robot.style.width=20;robot.style.height=26;robot.pickingMode=PickingMode.Ignore;face.Add(robot);
-            hudBubbleText=HomeLabel("",13,Color.white,true);hudBubbleText.style.unityTextAlign=TextAnchor.MiddleLeft;Margins(hudBubbleText,0);hudBubbleText.style.marginLeft=8;hudBubbleText.style.paddingLeft=0;hudBubbleText.style.paddingRight=0;hudBubbleText.style.flexShrink=1;hudMascot.Add(hudBubbleText);
-            hudInstruction=hudBubbleText;
+            // Tray: a sheet of cream paper with the parts lying on it.
+            hudFooter=new VisualElement();buildHud.Add(hudFooter);var sheet=Sheet(hudFooter,30,Toy.Hex(0xf8f0e1));sheet.style.bottom=-320;
+            hudTray=new ScrollView(ScrollViewMode.Horizontal);Fill(hudTray,0,10,0,0);ClipScroll(hudTray);hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;
+            var row=hudTray.contentContainer;row.style.flexDirection=FlexDirection.Row;row.style.justifyContent=Justify.Center;row.style.minWidth=Length.Percent(100);row.style.paddingLeft=10;row.style.paddingRight=10;hudFooter.Add(hudTray);
+            hudTrayEmpty=Text("All bricks are in. Something still differs from the model.",15,Kit.Soft);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;Fill(hudTrayEmpty,40,0,40,0);hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
 
-            // Bottom right: undo and redo in one pill.
-            hudActions=HudRow();hudActions.pickingMode=PickingMode.Ignore;SoftSurface(hudActions,22);hudActions.style.overflow=Overflow.Hidden;buildHud.Add(hudActions);
-            UiButton Segment(string label,Action action,string icon){
-                var b=new UiButton(action){text=""};b.tooltip=label;b.style.width=50;b.style.height=44;Margins(b,0);b.style.paddingLeft=0;b.style.paddingRight=0;b.style.paddingTop=0;b.style.paddingBottom=0;
-                b.style.backgroundColor=Color.white;b.style.backgroundImage=StyleKeyword.None;Border(b,0,Color.clear);RoundElement(b,0);b.style.alignItems=Align.Center;b.style.justifyContent=Justify.Center;
-                var glyph=SymbolLabel(icon,26,Toy.Ink);if(glyph!=null)b.Add(glyph);hudActions.Add(b);return b;
-            }
-            hudUndo=Segment("Undo",Undo,"Undo");
-            hudRedo=Segment("Redo",Redo,"Redo");hudRedo.style.borderLeftWidth=1;hudRedo.style.borderLeftColor=Toy.Hex(0xe3e9f4);
-            hudRestart=CandyButton(null,"Restart",CancelOrRestart,Color.white,Color.white,40,40,"Restart");hudRestartIcon=null;
-
-            // Tray: a white sheet with the step, its progress and the parts.
-            hudFooter=new VisualElement();SoftSurface(hudFooter,0);hudFooter.style.borderBottomWidth=0;hudFooter.style.borderTopWidth=1;hudFooter.style.borderTopColor=new Color(.11f,.17f,.36f,.08f);
-            hudFooter.style.borderTopLeftRadius=28;hudFooter.style.borderTopRightRadius=28;hudFooter.style.paddingLeft=14;hudFooter.style.paddingRight=14;hudFooter.style.paddingTop=12;hudFooter.style.paddingBottom=6;buildHud.Add(hudFooter);
-            var footerBleed=new VisualElement();footerBleed.pickingMode=PickingMode.Ignore;footerBleed.style.position=Position.Absolute;footerBleed.style.left=0;footerBleed.style.right=0;footerBleed.style.bottom=-300;footerBleed.style.height=300;footerBleed.style.backgroundColor=Color.white;hudFooter.Add(footerBleed);
-            hudBoxStuds=new VisualElement();
-            hudStepRow=HudRow();hudStepRow.style.height=24;hudStepRow.style.flexShrink=0;hudStepRow.style.alignItems=Align.Center;hudFooter.Add(hudStepRow);
-            hudStepTag=ToyLabel("",14,Toy.Ink);hudStepTag.style.flexShrink=1;hudStepTag.style.unityTextAlign=TextAnchor.MiddleLeft;hudStepRow.Add(hudStepTag);
-            hudStepDots=HudRow();hudStepDots.style.marginLeft=10;hudStepDots.style.alignItems=Align.Center;hudStepDots.pickingMode=PickingMode.Ignore;hudStepRow.Add(hudStepDots);
-            var spacer=new VisualElement();spacer.style.flexGrow=1;spacer.pickingMode=PickingMode.Ignore;hudStepRow.Add(spacer);
-            hudCount=ToyLabel("",14,soft);hudCount.style.flexShrink=0;hudStepRow.Add(hudCount);
-            hudTray=new ScrollView(ScrollViewMode.Horizontal);hudTray.style.height=98;hudTray.style.flexShrink=0;hudTray.style.marginTop=4;hudTray.contentContainer.style.flexDirection=FlexDirection.Row;hudTray.contentContainer.style.paddingTop=10;
-            ClipScroll(hudTray);hudTray.horizontalScrollerVisibility=ScrollerVisibility.Hidden;hudTray.verticalScrollerVisibility=ScrollerVisibility.Hidden;hudFooter.Add(hudTray);
-            hudTrayEmpty=ToyLabel("All bricks are in! Compare with the model.",14,Toy.Ink);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;
-            hudTrayEmpty.style.height=98;hudTrayEmpty.style.marginTop=4;hudTrayEmpty.style.flexShrink=0;hudTrayEmpty.style.unityTextAlign=TextAnchor.MiddleCenter;hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
-            hudConfirmRow=HudRow();hudConfirmRow.style.height=56;hudConfirmRow.style.flexShrink=0;hudConfirmRow.style.alignItems=Align.Center;hudFooter.Add(hudConfirmRow);
-            hudTrash=CandyButton(hudConfirmRow,"Remove",()=>{if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();}else Remove();},Toy.Orange,Toy.OrangeRim,52,52,"Remove");hudRemove=hudTrash;
-            hudCancel=CandyButton(hudConfirmRow,"Restart",CancelOrRestart,Toy.Hex(0x6d86d9),Toy.BoxRim,78,52,null,14);hudCancel.style.marginLeft=8;
-            hudConnect=CandyButton(hudConfirmRow,"BUILD!",()=>{if(SpatialMode)ConfirmSpatialAction();else if(removeIndex>=0)Remove();else Place();},Toy.Green,Toy.GreenRim,10,52,null,22);
-            hudConnect.style.width=StyleKeyword.Auto;hudConnect.style.flexGrow=1;hudConnect.style.flexBasis=0;hudConnect.style.marginLeft=8;hudConnect.style.borderBottomWidth=5;
-            hudBuildLabel=null;
-
-            // Level complete: stars and the next level, kept in the tray.
-            hudCompletion=new VisualElement();hudCompletion.style.flexShrink=0;hudCompletion.style.alignSelf=Align.Center;hudCompletion.style.paddingLeft=4;hudCompletion.style.paddingRight=4;hudFooter.Add(hudCompletion);
-            victoryHeading=HudRow();victoryHeading.style.height=50;victoryHeading.style.flexShrink=0;victoryHeading.style.alignItems=Align.Center;victoryHeading.style.justifyContent=Justify.Center;hudCompletion.Add(victoryHeading);
-            for(int i=0;i<3;i++){var s=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};s.style.width=i==1?40:32;s.style.height=i==1?40:32;s.style.marginRight=2;s.pickingMode=PickingMode.Ignore;victoryHeading.Add(s);}
-            var victoryWords=new VisualElement();victoryWords.style.flexGrow=1;victoryWords.style.minWidth=0;victoryWords.style.marginLeft=8;victoryHeading.Add(victoryWords);
-            hudCompleteTitle=ToyLabel("You did it!",24,Toy.Ink);hudCompleteTitle.style.height=30;hudCompleteTitle.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(hudCompleteTitle);
-            victoryCaption=ToyLabel("",13,soft);victoryCaption.style.height=18;victoryCaption.style.unityTextAlign=TextAnchor.MiddleLeft;victoryWords.Add(victoryCaption);
-            hudNext=CandyButton(hudCompletion,"Next level",()=>{if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(false);},Toy.Green,Toy.GreenRim,10,50,null,21);
-            hudNext.style.width=StyleKeyword.Auto;hudNext.style.marginTop=4;
-            hudAdmire=CandyButton(hudCompletion,"Look at my model",EnterShowcase,Toy.Hex(0xeef3fb),Toy.Hex(0xd5deee),10,42,null,15,Toy.Ink);hudAdmire.style.width=StyleKeyword.Auto;hudAdmire.style.marginTop=8;
-
-            CreateBrickBar();
-            CreateModelWindow();
-            CreateStageOverlay();
-            CreateMenuCards();
+            CreateBrickBar();CreatePraise();
+            hudCarry=new VisualElement{pickingMode=PickingMode.Ignore};hudCarry.style.position=Position.Absolute;hudCarry.style.width=112;hudCarry.style.height=112;hudCarry.style.display=DisplayStyle.None;buildHud.Add(hudCarry);
+            hudCarryArt=new UiImage{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};Fill(hudCarryArt,0,0,0,0);hudCarry.Add(hudCarryArt);
+            CreateHand();CreateModelWindow();CreateMenuCards();
         }
 
         void RegisterBuildSceneInput()
         {
             hudScene.RegisterCallback<PointerDownEvent>(e=>{
-                if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0||spatialPointer>=0||stageCelebration>=0)return;
+                if(!RetainedHudActive||pinching||e.button!=0||hudPointer>=0||spatialPointer>=0)return;
                 hudPointer=e.pointerId;PointerCaptureHelper.CapturePointer(hudScene,e.pointerId);
-                if(SpatialMode&&BeginSpatialScene(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y))){e.StopPropagation();return;}
+                if(SpatialMode&&BeginSpatialScene(e.pointerId,new Vector2(e.localPosition.x,e.localPosition.y))){e.StopPropagation();return;}
                 dragging=true;moved=false;restartConfirm=false;startPointer=lastPointer=new Vector2(e.localPosition.x,e.localPosition.y);
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerMoveEvent>(e=>{
                 if(hudPointer!=e.pointerId||pinching)return;
-                if(SpatialMode&&spatialPointer==e.pointerId){UpdateSpatialPointer(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y));e.StopPropagation();return;}
+                if(SpatialMode&&spatialPointer==e.pointerId){UpdateSpatialPointer(e.pointerId,new Vector2(e.localPosition.x,e.localPosition.y));e.StopPropagation();return;}
                 if(!dragging)return;
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);var d=p-lastPointer;lastPointer=p;
                 if(Vector2.Distance(p,startPointer)>9)moved=true;
-                if(moved){yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}
+                if(moved){viewTouched=lookedAround=true;yaw=Mathf.Repeat(yaw+d.x*.65f,360);pitch=Mathf.Clamp(pitch+d.y*.45f,15,78);}
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<PointerUpEvent>(e=>{
                 if(hudPointer!=e.pointerId)return;
-                if(SpatialMode&&spatialPointer==e.pointerId){EndSpatialPointer(e.pointerId,buildRect.position+new Vector2(e.localPosition.x,e.localPosition.y));CancelHudPointer();e.StopPropagation();return;}
+                if(SpatialMode&&spatialPointer==e.pointerId){EndSpatialPointer(e.pointerId,new Vector2(e.localPosition.x,e.localPosition.y));CancelHudPointer();e.StopPropagation();return;}
                 var p=new Vector2(e.localPosition.x,e.localPosition.y);
                 bool tap=dragging&&!pinching&&!moved&&Vector2.Distance(p,startPointer)<=9;
                 CancelHudPointer();
-                p+=buildRect.position;
                 if(tap&&buildRect.Contains(p)&&!BuildControls().Contains(p))PickBuildPosition(p);
                 e.StopPropagation();
             });
             hudScene.RegisterCallback<PointerCaptureOutEvent>(_=>{if(spatialPointer==hudPointer)CancelSpatialPointer();hudPointer=-1;dragging=false;});
             hudScene.RegisterCallback<UnityEngine.UIElements.PointerCancelEvent>(_=>CancelHudPointer());
-            hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{if(spatialPointer>=0){e.StopPropagation();return;}zoom=Mathf.Clamp(zoom+e.delta.y*.36f*ZoomStep,2.5f,MaxZoom);e.StopPropagation();});
+            hudScene.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>{if(spatialPointer>=0){e.StopPropagation();return;}zoomTouched=viewTouched=true;zoom=Mathf.Clamp(zoom+e.delta.y*.36f*ZoomStep,MinZoom,MaxZoom);e.StopPropagation();});
         }
 
-        // Rectangles (UI units, build screen) for the overlays on the scene.
-        const float HudHeaderHeight=64, StepPathHeight=60, RailWidth=58;
-        // Footer heights include room for every row plus a few units of slack:
-        // content that overflowed the old 178 was cut off at the screen's bottom edge.
-        const float GoalFooterHeight=136, ShowcaseFooterHeight=162;
-        float PlayfulFooterHeight=>completed?(retainedHudFailed?178:0):SpatialMode?156:210;
-        VisualElement hudSkyBleed;Label hudTrayEmpty;UiButton hudRestart;UiImage hudRestartIcon;
         // Runtime panels have no theme stylesheet, so a ScrollView's viewport
         // does not clip by itself and its cards draw over neighbouring UI.
         static void ClipScroll(ScrollView scroll){scroll.style.overflow=Overflow.Hidden;scroll.contentViewport.style.overflow=Overflow.Hidden;}
-        float StepPathSpace=>0;
-        Rect PlayfulToolsRect=>new Rect(buildRect.x+12,buildRect.y+8,112,ModelWindowActive&&!modelOverlayOpen?124:0);
+        // A finished model gets the whole screen, then shares it with the result sheet.
+        float PlayfulFooterHeight
+        {
+            get
+            {
+                if(!completed)return TrayHeight;
+                if(Celebrating)return Mathf.Lerp(TrayHeight,24,Mathf.SmoothStep(0,1,(Time.unscaledTime-celebrationStart)/.45f));
+                float t=reducedMotion||finishOpened<0?reducedMotion?1:0:Mathf.SmoothStep(0,1,(Time.unscaledTime-finishOpened)/.5f);return Mathf.Lerp(24,safeArea.width>safeArea.height?24:FinishSheetHeight+30,t);
+            }
+        }
+        Rect PlayfulToolsRect=>new Rect(Kit.Edge,buildRect.y+2,PipSize,ModelWindowActive&&!modelOverlayOpen?PipSize:0);
 
         void LayoutPlayfulHud(float w,float h,float footerHeight)
         {
-            HudPosition(hudSkyBleed,0,-300,w,302);
-            HudPosition(hudSky,0,0,w,HudHeaderHeight+2);
-            HudPosition(hudHeader,0,8,w,48);
-            HudPosition(hudScene,buildRect.x,buildRect.y,buildRect.width,buildRect.height);
-            HudPosition(hudRail,w-RailWidth-6,buildRect.y+8,RailWidth,buildRect.height-16);
-            float bottom=footerHeight+12;
-            hudActions.style.position=Position.Absolute;hudActions.style.right=12;hudActions.style.bottom=bottom;hudActions.style.left=StyleKeyword.Auto;hudActions.style.top=StyleKeyword.Auto;
-            hudMascot.style.position=Position.Absolute;hudMascot.style.left=12;hudMascot.style.top=StyleKeyword.Auto;hudMascot.style.bottom=bottom;
-            hudMascot.style.width=StyleKeyword.Auto;hudMascot.style.height=StyleKeyword.Auto;hudMascot.style.maxWidth=w-24-(SpatialMode&&!completed?112:0);
-            HudPosition(hudFooter,0,h-footerHeight,w,footerHeight);
-            LayoutModelWindow(w,h,footerHeight);
+            float away=completed?reducedMotion?1:Mathf.SmoothStep(0,1,(Time.unscaledTime-celebrationStart)/.35f):0;
+            bool busy=modelOverlayOpen;
+            hudHeader.style.display=busy||away>=1?DisplayStyle.None:DisplayStyle.Flex;hudHeader.style.opacity=1-away;HudPosition(hudHeader,0,6,w,56);
+            HudPosition(hudScene,0,0,w,h-footerHeight);
+            hudActions.style.display=busy||away>=1?DisplayStyle.None:DisplayStyle.Flex;hudActions.style.opacity=1-away;hudActions.style.right=Kit.Edge;hudActions.style.top=h-TrayHeight-12-46;
+            hudFooter.style.display=busy||away>=1?DisplayStyle.None:DisplayStyle.Flex;HudPosition(hudFooter,0,h-TrayHeight+(TrayHeight+40)*away,w,TrayHeight);
+            LayoutModelWindow(w,h);
             LayoutMenuCards(w,h);
         }
 
-        void RebuildStepPath()
+        // One bar: a segment per step, filled as its bricks go in.
+        void UpdateSteps()
         {
-            hudStepPath.Clear();stepBadges.Clear();stepPathLevel=level;
-            if(!StagedLevel)return;
-            int count=spatialPuzzle.Stages.Count;
-            for(int i=0;i<count;i++){
-                if(i>0){var link=new VisualElement();link.style.flexGrow=1;link.style.height=4;link.style.marginBottom=14;link.style.minWidth=4;link.style.backgroundColor=Toy.Hex(0xd5dcea);RoundElement(link,2);link.pickingMode=PickingMode.Ignore;hudStepPath.Add(link);}
-                var cell=new VisualElement();cell.style.alignItems=Align.Center;cell.style.width=count>6?40:56;cell.style.flexShrink=0;cell.pickingMode=PickingMode.Ignore;hudStepPath.Add(cell);
-                var badge=new VisualElement();badge.style.width=34;badge.style.height=34;badge.style.alignItems=Align.Center;badge.style.justifyContent=Justify.Center;RoundElement(badge,17);
-                Border(badge,0,Color.clear);badge.style.borderBottomWidth=4;badge.pickingMode=PickingMode.Ignore;cell.Add(badge);
-                var icon=new UiImage{scaleMode=ScaleMode.ScaleToFit};icon.style.width=18;icon.style.height=18;icon.pickingMode=PickingMode.Ignore;badge.Add(icon);
-                var number=ToyLabel("",11,Color.white);number.style.position=Position.Absolute;number.style.left=0;number.style.right=0;number.style.top=0;number.style.bottom=2;badge.Add(number);
-                var name=ToyLabel(spatialPuzzle.Stages[i].Name,10,Toy.Ink);name.style.height=14;name.style.marginTop=1;name.style.maxWidth=count>6?40:58;cell.Add(name);
-                stepBadges.Add((badge,icon,number,name));
-            }
-        }
-
-        void UpdateStepPath()
-        {
-            if(stepPathLevel!=level||stepBadges.Count!=(StagedLevel?spatialPuzzle.Stages.Count:0))RebuildStepPath();
-            if(!StagedLevel)return;
-            int current=CurrentStage;
-            float glow=reducedMotion?0:.5f+.5f*Mathf.Sin(Time.unscaledTime*5f);
-            for(int i=0;i<stepBadges.Count;i++){
-                var (badge,icon,number,name)=stepBadges[i];
-                bool done=completed||i<current,now=!done&&i==current;
-                float size=now?44:34;badge.style.width=size;badge.style.height=size;RoundElement(badge,size*.5f);
-                badge.style.backgroundColor=done?Toy.Done:now?Toy.Current:Toy.Locked;
-                badge.style.borderBottomColor=done?Toy.Hex(0x1c8a36):now?Toy.Hex(0x9c4600):Toy.Hex(0x8e9ab4);
-                badge.style.marginTop=now?-6:0;
-                Border(badge,0,Color.clear);badge.style.borderBottomWidth=4;badge.style.borderBottomColor=now?Toy.Hex(0x9c4600):done?Toy.Hex(0x1c8a36):Toy.Hex(0x8e9ab4);
-                if(now)badge.style.scale=new UnityEngine.UIElements.Scale(Vector3.one*(1f+.05f*glow));else badge.style.scale=new UnityEngine.UIElements.Scale(Vector3.one);
-                icon.style.display=now?DisplayStyle.None:DisplayStyle.Flex;icon.image=ControlIcon(done?"Check":"Lock");
-                number.style.display=now?DisplayStyle.Flex:DisplayStyle.None;
-                number.text=now&&spatialGuideState!=null?$"{spatialGuideState.StageMatched}/{spatialGuideState.StageCount}":"";
-                name.style.color=done?Toy.Hex(0x167a2e):now?Toy.Hex(0x9c4600):Toy.Hex(0x6b7690);
-            }
-        }
-
-        void UpdatePlayfulHud()
-        {
-            hudLevel.text=(level+1).ToString();hudName.text=game.Puzzle.Name;hudStars.text=Stars.ToString();
-            hudCount.text=$"{BuildCount} / {TargetCount}";
-            hudStepTag.text=StagedLevel?$"Step {CurrentStage+1} · {spatialPuzzle.Stages[CurrentStage].Name}":"Build the model";
-            UpdateStepDots();
-            hudRail.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-            hudMascot.style.display=completed||string.IsNullOrEmpty(hudBubbleText.text)?DisplayStyle.None:DisplayStyle.Flex;
-            hudActions.style.display=completed?DisplayStyle.None:DisplayStyle.Flex;
-            hudMascot.style.backgroundColor=restartConfirm?Toy.Hex(0xec4653):Toy.Navy;
-        }
-
-        VisualElement hudStepDots;int stepDotsKey=-1;
-        void UpdateStepDots()
-        {
-            int count=StagedLevel?spatialPuzzle.Stages.Count:0,key=level*4096+count*64+(StagedLevel?CurrentStage:0);
-            if(key==stepDotsKey)return;stepDotsKey=key;hudStepDots.Clear();
-            for(int i=0;i<count&&count>1;i++)
+            int count=StagedLevel?spatialPuzzle.Stages.Count:1,key=level*64+count;
+            if(key!=stepsKey)
             {
-                var dot=new VisualElement();dot.pickingMode=PickingMode.Ignore;dot.style.width=count>8?14:24;dot.style.height=8;dot.style.marginRight=4;RoundElement(dot,4);
-                dot.style.backgroundColor=i<CurrentStage?Toy.Hex(0x34c26a):i==CurrentStage?Toy.Yellow:Toy.Hex(0xd9e2f2);hudStepDots.Add(dot);
+                stepsKey=key;hudSteps.Clear();stepFills.Clear();
+                for(int i=0;i<count;i++)
+                {
+                    var track=new VisualElement{pickingMode=PickingMode.Ignore};track.style.flexGrow=1;track.style.flexBasis=0;track.style.height=7;track.style.backgroundColor=new Color(.12f,.18f,.36f,.22f);RoundElement(track,3.5f);track.style.overflow=Overflow.Hidden;if(i>0)track.style.marginLeft=4;hudSteps.Add(track);
+                    var fill=new VisualElement{pickingMode=PickingMode.Ignore};fill.style.height=7;RoundElement(fill,3.5f);Ease(fill,.35f,EasingMode.EaseOutCubic,"width");track.Add(fill);stepFills.Add(fill);
+                }
+            }
+            int now=CurrentStage;
+            for(int i=0;i<stepFills.Count;i++)
+            {
+                float part=completed||StagedLevel&&i<now?1f:StagedLevel?i>now||spatialGuideState==null?0:spatialGuideState.StageMatched/(float)Mathf.Max(1,spatialGuideState.StageCount):BuildCount/(float)Mathf.Max(1,TargetCount);
+                stepFills[i].style.width=Length.Percent(100f*Mathf.Clamp01(part));stepFills[i].style.backgroundColor=part>=1f?Color.white:Kit.Sun;
             }
         }
 
         // ---------------------------------------------------------------
-        // Step complete reward
+        // Tips and the "step done" note
         // ---------------------------------------------------------------
-        void CreateStageOverlay()
+        // Said while a player learns; later only news is worth a bubble.
+        static readonly HashSet<string> routine=new HashSet<string>
         {
-            stageOverlay=new VisualElement();Fill(stageOverlay,0,0,0,0);stageOverlay.style.display=DisplayStyle.None;stageOverlay.style.alignItems=Align.Center;stageOverlay.style.overflow=Overflow.Hidden;buildHud.Add(stageOverlay);
-            stageBurst=new UiImage{image=BurstArt(),scaleMode=ScaleMode.ScaleAndCrop};stageBurst.pickingMode=PickingMode.Ignore;Fill(stageBurst,0,0,0,0);stageOverlay.Add(stageBurst);
-            stageConfettiLayer=new VisualElement();stageConfettiLayer.pickingMode=PickingMode.Ignore;Fill(stageConfettiLayer,0,0,0,0);stageOverlay.Add(stageConfettiLayer);
-            var colors=new[]{Toy.Red,Toy.Blue,Toy.Done,Toy.Purple,Color.white,Toy.Hex(0x5cc8f0)};var random=new System.Random(7);
-            for(int i=0;i<28;i++){
-                var piece=new VisualElement();piece.pickingMode=PickingMode.Ignore;piece.style.position=Position.Absolute;piece.style.width=8+random.Next(5);piece.style.height=12+random.Next(6);
-                piece.style.backgroundColor=colors[i%colors.Length];RoundElement(piece,2);stageConfettiLayer.Add(piece);
-                confetti.Add((piece,(float)random.NextDouble(),60+(float)random.NextDouble()*90,(float)random.NextDouble()*360-180,(float)random.NextDouble()*1.2f));
-            }
-            var column=new VisualElement();column.style.flexGrow=1;column.style.width=Length.Percent(100);column.style.maxWidth=440;column.style.alignItems=Align.Center;column.style.paddingLeft=16;column.style.paddingRight=16;column.style.paddingTop=24;column.style.paddingBottom=18;column.pickingMode=PickingMode.Ignore;stageOverlay.Add(column);
-            var banner=new VisualElement();banner.style.backgroundColor=Toy.Red;Border(banner,0,Color.clear);banner.style.borderBottomWidth=8;banner.style.borderBottomColor=Toy.RedRim;RoundElement(banner,20);
-            banner.style.paddingLeft=26;banner.style.paddingRight=26;banner.style.paddingTop=6;banner.style.paddingBottom=8;banner.pickingMode=PickingMode.Ignore;column.Add(banner);
-            stageKicker=ToyLabel("",13,Toy.Hex(0xffe0e3));stageKicker.style.height=18;banner.Add(stageKicker);
-            stageTitle=ToyLabel("",30,Color.white);stageTitle.style.height=38;banner.Add(stageTitle);
-            var starRow=HudRow();starRow.style.marginTop=18;starRow.style.alignItems=Align.FlexEnd;starRow.pickingMode=PickingMode.Ignore;column.Add(starRow);
-            for(int i=0;i<3;i++){var s=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};float size=i==1?76:60;s.style.width=size;s.style.height=size;s.style.marginLeft=6;s.style.marginRight=6;s.pickingMode=PickingMode.Ignore;starRow.Add(s);stageStars.Add(s);}
-            var talk=HudRow();talk.style.marginTop=18;talk.style.alignItems=Align.Center;talk.style.alignSelf=Align.Stretch;talk.pickingMode=PickingMode.Ignore;column.Add(talk);
-            var robot=new UiImage{image=RobotArt(),scaleMode=ScaleMode.ScaleToFit};robot.style.width=66;robot.style.height=88;robot.style.flexShrink=0;robot.pickingMode=PickingMode.Ignore;talk.Add(robot);
-            var bubble=new VisualElement();bubble.style.flexGrow=1;bubble.style.flexShrink=1;bubble.style.minWidth=0;bubble.style.marginLeft=8;bubble.style.backgroundColor=Color.white;Border(bubble,3,Toy.Navy);RoundElement(bubble,16);
-            bubble.style.paddingLeft=12;bubble.style.paddingRight=12;bubble.style.paddingTop=8;bubble.style.paddingBottom=9;bubble.pickingMode=PickingMode.Ignore;talk.Add(bubble);
-            stageSpeech=HomeLabel("",15,Toy.Ink,true);stageSpeech.style.unityTextAlign=TextAnchor.MiddleLeft;Margins(stageSpeech,0);bubble.Add(stageSpeech);
-            var reward=HudRow();reward.style.alignSelf=Align.FlexEnd;reward.style.marginTop=10;reward.style.alignItems=Align.Center;reward.style.backgroundColor=Toy.Navy;Border(reward,0,Color.clear);reward.style.borderBottomWidth=5;reward.style.borderBottomColor=Toy.Hex(0x0d1533);RoundElement(reward,16);
-            reward.style.paddingLeft=10;reward.style.paddingRight=12;reward.style.height=42;reward.pickingMode=PickingMode.Ignore;column.Add(reward);
-            var rewardStar=new UiImage{image=StarArt(),scaleMode=ScaleMode.ScaleToFit};rewardStar.style.width=24;rewardStar.style.height=24;rewardStar.pickingMode=PickingMode.Ignore;reward.Add(rewardStar);
-            var plus=ToyLabel("+3",20,Color.white);plus.style.marginLeft=4;reward.Add(plus);
-            var grow=new VisualElement();grow.style.flexGrow=1;grow.pickingMode=PickingMode.Ignore;column.Add(grow);
-            var next=new VisualElement();next.style.alignSelf=Align.Stretch;next.style.backgroundColor=Toy.Box;Border(next,0,Color.clear);next.style.borderBottomWidth=8;next.style.borderBottomColor=Toy.BoxRim;RoundElement(next,22);
-            next.style.paddingLeft=14;next.style.paddingRight=14;next.style.paddingTop=10;next.style.paddingBottom=14;column.Add(next);
-            stageNextTitle=ToyLabel("",17,Color.white);stageNextTitle.style.unityTextAlign=TextAnchor.MiddleLeft;stageNextTitle.style.height=24;next.Add(stageNextTitle);
-            stageNextRow=HudRow();stageNextRow.style.marginTop=10;stageNextRow.style.height=92;stageNextRow.pickingMode=PickingMode.Ignore;next.Add(stageNextRow);
-            var go=CandyButton(next,"LET'S GO!",CloseStageCelebration,Toy.Green,Toy.GreenRim,10,54,null,24);go.style.width=StyleKeyword.Auto;go.style.marginTop=12;Border(go,0,Color.clear);go.style.borderBottomWidth=6;go.style.borderBottomColor=Toy.GreenRim;
+            "Drag a brick from the tray.","Drag a brick from the box.","Drag the next brick into place.","It fits! Drag the next brick.","Great! Drag the next brick.",
+            "Release to connect.","Move closer to an open connection.","Drag the selected brick into the scene.","Drag a brick to continue.","Action undone.","Action restored.","Turned! Tap again to keep turning.","Tipped! Tap again to keep turning.",
+            "Turned! Now drag it in.","Tilted! Now drag it in.","Back in the tray.","Turn it, flip it, or drag it somewhere else.","Drag a brick into the scene.",
+        };
+        string tipShown="";float tipAt=-10;
+        void UpdateTip(float w,float h)
+        {
+            string text=restartConfirm?"":message??"";
+            if(text!=tipShown){tipShown=text;tipAt=Time.unscaledTime;}
+            bool learning=level==0&&!IsCollected(0),muted=!learning&&routine.Contains(text);
+            float age=Time.unscaledTime-tipAt,stay=learning?8f:4.2f,show=Mathf.Clamp01(age/.18f)*Mathf.Clamp01((stay-age)/.35f);
+            bool on=!muted&&text.Length>0&&show>0&&!completed&&!modelOverlayOpen&&!pauseOpen&&brickBarShown<=0&&spatialPointer<0;
+            hudTip.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
+            if(hudTipText.text!=text)hudTipText.text=text;
+            hudTip.style.left=Kit.Edge;hudTip.style.bottom=TrayHeight+12;hudTip.style.maxWidth=w-Kit.Edge*2-112-(hudFit.resolvedStyle.display==DisplayStyle.Flex?54:0);hudTip.style.opacity=show;
+            hudTip.style.translate=new Translate(0,reducedMotion?0:(1-Mathf.Clamp01(age/.18f))*10,0);
         }
 
-        // Parts the given step uses, with counts, in the order it uses them.
-        List<(Part part,int count,bool isNew)> StageParts(int stage)
+        float toastAt=-10;
+        void ShowStageDone(int stage)
         {
-            var result=new List<(Part,int,bool)>();
-            if(!StagedLevel||stage<0||stage>=spatialPuzzle.Stages.Count)return result;
-            var earlier=new HashSet<Part>();
-            for(int s=0;s<stage;s++){var r=spatialPuzzle.Stages[s];for(int i=r.Start;i<r.Start+r.Count;i++)earlier.Add(VisualPart(spatialPuzzle.Target[i]));}
-            var range=spatialPuzzle.Stages[stage];var order=new List<Part>();var counts=new Dictionary<Part,int>();
-            for(int i=range.Start;i<range.Start+range.Count;i++){var p=VisualPart(spatialPuzzle.Target[i]);if(!counts.ContainsKey(p)){counts[p]=0;order.Add(p);}counts[p]++;}
-            foreach(var p in order)result.Add((p,counts[p],!earlier.Any(e=>e.Shape==p.Shape)));
-            return result;
-        }
-
-        void ShowStageCelebration(int stage)
-        {
-            if(stageOverlay==null||!StagedLevel||stage<=0||stage>=spatialPuzzle.Stages.Count)return;
-            CancelAllPointers();stageCelebration=stage;stageCelebrationStart=Time.unscaledTime;
-            var finished=spatialPuzzle.Stages[stage-1].Name;var upcoming=spatialPuzzle.Stages[stage].Name;
-            stageKicker.text=$"STEP {stage} OF {spatialPuzzle.Stages.Count}";
-            stageTitle.text=$"{finished} done!";
-            string[] cheers={"Super build!","Awesome!","Great job!","Wow, look at that!"};
-            stageSpeech.text=$"{cheers[(level+stage)%cheers.Length]} Now let's build the {upcoming}!";
-            stageNextTitle.text=$"Next up: the {upcoming}";
-            stageNextRow.Clear();
-            foreach(var (part,count,isNew) in StageParts(stage).Take(3)){
-                var card=new VisualElement();card.style.flexGrow=1;card.style.flexBasis=0;card.style.minWidth=0;card.style.marginRight=8;card.style.backgroundColor=Color.white;RoundElement(card,16);
-                Border(card,0,Color.clear);card.style.borderBottomWidth=5;card.style.borderBottomColor=Toy.CardRim;card.style.alignItems=Align.Center;card.style.paddingTop=6;card.pickingMode=PickingMode.Ignore;stageNextRow.Add(card);
-                var art=new UiImage{image=Thumbnail(part),scaleMode=ScaleMode.ScaleToFit};art.style.width=58;art.style.height=52;art.pickingMode=PickingMode.Ignore;card.Add(art);
-                var caption=ToyLabel(part.TrayLabel,12,Toy.Ink);caption.style.maxWidth=Length.Percent(95);card.Add(caption);
-                var badge=ToyLabel(count.ToString(),13,Color.white);badge.style.position=Position.Absolute;badge.style.top=-8;badge.style.right=-6;badge.style.minWidth=26;badge.style.height=26;badge.style.backgroundColor=Toy.Red;Border(badge,2,Color.white);RoundElement(badge,13);badge.style.paddingLeft=4;badge.style.paddingRight=4;card.Add(badge);
-                if(isNew){var tag=ToyLabel("NEW!",11,Toy.Navy);tag.style.position=Position.Absolute;tag.style.top=-9;tag.style.left=-4;tag.style.height=20;tag.style.paddingLeft=7;tag.style.paddingRight=7;tag.style.backgroundColor=Toy.Yellow;Border(tag,2,Color.white);RoundElement(tag,10);card.Add(tag);}
-            }
-        }
-
-        void CloseStageCelebration()
-        {
-            stageCelebration=-1;if(stageOverlay!=null)stageOverlay.style.display=DisplayStyle.None;
-        }
-
-        void UpdateStageCelebration(float w,float h)
-        {
-            if(stageOverlay==null)return;
-            bool open=stageCelebration>=0&&!completed;
-            stageOverlay.style.display=open?DisplayStyle.Flex:DisplayStyle.None;
-            if(!open){stageCelebration=-1;return;}
-            float t=Time.unscaledTime-stageCelebrationStart;
-            for(int i=0;i<stageStars.Count;i++){
-                float local=reducedMotion?1f:Mathf.Clamp01((t-.15f-i*.18f)/.35f);
-                float pop=local<1f?Mathf.Sin(local*Mathf.PI*.5f)*(1f+.25f*Mathf.Sin(local*Mathf.PI)):1f;
-                stageStars[i].style.scale=new UnityEngine.UIElements.Scale(Vector3.one*Mathf.Max(.01f,pop));stageStars[i].style.opacity=local>0?1f:0f;
-            }
-            stageConfettiLayer.style.display=reducedMotion?DisplayStyle.None:DisplayStyle.Flex;
+            if(!StagedLevel||stage<=0||stage>=spatialPuzzle.Stages.Count||hudToast==null)return;
+            toastAt=Time.unscaledTime;hudToastTitle.text=spatialPuzzle.Stages[stage-1].Name+" done!";hudToastNext.text="Next: "+spatialPuzzle.Stages[stage].Name;
+            StartCoroutine(StageTune());if(haptics)HapticFeedback.Snap();
             if(reducedMotion)return;
-            foreach(var (piece,x,speed,spin,delay) in confetti){
-                float life=Mathf.Max(0,t-delay);float y=-20+Mathf.Repeat(life*speed,h+40);
-                piece.style.left=x*w+Mathf.Sin(life*2f+x*9f)*14f;piece.style.top=y;
-                piece.style.rotate=new UnityEngine.UIElements.Rotate(new UnityEngine.UIElements.Angle(spin*life));
+            // The finished step hops once.
+            var range=spatialPuzzle.Stages[stage-1];var box=spatialBuildBounds;
+            var kinds=new HashSet<Part>();for(int i=range.Start;i<range.Start+range.Count;i++)kinds.Add(VisualPart(spatialPuzzle.Target[i]));
+            foreach(var part in spatialBuild.Parts)
+            {
+                var view=spatialViews.View(part.Id);if(view==null||!kinds.Contains(VisualPart(part))||pops.Exists(p=>p.view==view.transform))continue;
+                pops.Add(new Pop{view=view.transform,rest=SpatialDragProjection.LocalPosition(part.Pose),start=Time.unscaledTime+.2f+(PointVector(part.Bounds[0].Min).y-box.min.y)*.06f,seconds=.42f,height=.32f,squash=.05f});
             }
+        }
+        System.Collections.IEnumerator StageTune()
+        {
+            foreach(int note in new[]{2,4,7}){yield return new WaitForSecondsRealtime(.11f);Chime(note,.4f);}
+        }
+        void UpdateToast(float w)
+        {
+            float t=Time.unscaledTime-toastAt;const float stay=2.6f;bool on=t<stay&&!completed&&!modelOverlayOpen&&!pauseOpen;
+            hudToast.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
+            float width=Mathf.Min(250,w-150),k=reducedMotion?1:EaseOutBack(t/.35f)*Mathf.Clamp01((stay-t)/.25f);
+            HudPosition(hudToast,(w-width)*.5f,4,width,58);hudToast.style.translate=new Translate(0,-76*(1-k),0);
+            hudName.parent.style.opacity=1-Mathf.Clamp01(k);
+        }
+
+        // ---------------------------------------------------------------
+        // Tray
+        // ---------------------------------------------------------------
+        sealed class TrayItem{public UiButton button;public VisualElement glow;public UiImage image;public Label count;public int shown=-1;public float leaving=-1;}
+        const float TrayCell=98;
+        Texture2D SoftDot()=>ToyTexture("soft-dot",64,64,(x,y)=>{float d=1f-new Vector2(x-32,y-32).magnitude/32f;return new Color(.24f,.18f,.10f,Mathf.SmoothStep(0,1,Mathf.Clamp01(d))*.42f);});
+        void RebuildHudTray()
+        {
+            hudTray.Clear();hudParts.Clear();hudLevelIndex=level;
+            foreach(var part in trayParts)
+            {
+                var p=part;var b=new UiButton(()=>Select(p)){text=""};b.tooltip=p.TrayLabel;b.style.width=TrayCell;b.style.height=TrayHeight-16;b.style.flexShrink=0;Margins(b,0);Pad(b,0);Border(b,0,Color.clear);b.style.backgroundColor=Color.clear;b.style.backgroundImage=StyleKeyword.None;b.style.overflow=Overflow.Visible;
+                Ease(b,.24f,EasingMode.EaseInOut,"width","opacity");
+                var item=new TrayItem{button=b};
+                item.glow=new VisualElement{pickingMode=PickingMode.Ignore};HudPosition(item.glow,4,4,TrayCell-8,TrayHeight-28);item.glow.style.backgroundColor=Toy.Hex(0xffe7a6);RoundElement(item.glow,24);Ease(item.glow,.2f,EasingMode.EaseOutBack,"scale","opacity");b.Add(item.glow);
+                var shade=new UiImage{image=SoftDot(),scaleMode=ScaleMode.StretchToFill,pickingMode=PickingMode.Ignore};HudPosition(shade,15,74,TrayCell-30,24);b.Add(shade);
+                item.image=new UiImage{image=Thumbnail(p),scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};HudPosition(item.image,5,6,TrayCell-10,TrayCell-10);Ease(item.image,.22f,EasingMode.EaseOutBack,"scale","translate");b.Add(item.image);
+                var size=Text(p.TrayLabel,p.TrayLabel.Length>9?11:13,Kit.Soft);HudPosition(size,0,100,TrayCell,18);b.Add(size);
+                item.count=ToyLabel("",15,Kit.Ink);item.count.style.position=Position.Absolute;item.count.style.top=6;item.count.style.right=6;item.count.style.height=24;item.count.style.minWidth=30;item.count.style.paddingLeft=7;item.count.style.paddingRight=7;item.count.style.backgroundColor=Color.white;RoundElement(item.count,12);b.Add(item.count);
+                hudTray.Add(b);hudParts[p]=item;RegisterSpatialTray(b,p);
+            }
+            hudTray.scrollOffset=Vector2.zero;
+        }
+        void UpdateTray()
+        {
+            if(hudLevelIndex!=level)RebuildHudTray();
+            bool any=false;
+            foreach(var pair in hudParts)
+            {
+                var p=pair.Key;var item=pair.Value;int count=RemainingPart(p);any|=count>0;
+                bool held=spatialPointer>=0&&spatialMoved&&spatialFromTray&&spatialHeld.Equals(p);
+                if(count!=item.shown)
+                {
+                    bool first=item.shown<0;item.shown=count;item.count.text="×"+count;item.count.style.display=count>1?DisplayStyle.Flex:DisplayStyle.None;item.button.SetEnabled(count>0);
+                    if(count>0){item.leaving=-1;item.button.style.display=DisplayStyle.Flex;item.button.style.width=TrayCell;item.button.style.opacity=1;if(!first)Kick(item.count);}
+                    else if(first||reducedMotion){item.button.style.display=DisplayStyle.None;}
+                    else{item.leaving=Time.unscaledTime;item.button.style.width=0;item.button.style.opacity=0;}
+                }
+                if(item.leaving>=0&&Time.unscaledTime-item.leaving>.27f){item.leaving=-1;item.button.style.display=DisplayStyle.None;}
+                bool chosen=p.Equals(selected)&&trayPicked&&count>0;
+                item.image.image=SpatialThumbnail(p);
+                item.glow.style.opacity=chosen?1:0;SetScale(item.glow,chosen?1f:.8f);
+                SetScale(item.image,held?.82f:chosen&&!reducedMotion?1.1f:1f);item.image.style.opacity=held&&count==1?.25f:1f;
+                item.image.style.translate=new Translate(0,chosen&&!held&&!reducedMotion?-5:0,0);
+            }
+            hudTray.style.display=any?DisplayStyle.Flex:DisplayStyle.None;hudTrayEmpty.style.display=!any&&!completed&&hudParts.Count>0?DisplayStyle.Flex:DisplayStyle.None;
+            if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var item2)&&item2.button.layout.width>0){hudTray.ScrollTo(item2.button);trayReveal=false;}
+        }
+
+        // The part between tray and scene: drawn flat under the finger, and
+        // flying home when it was let go where it cannot stay.
+        Vector2 carryFrom,carryAt;float carryBack=-10;Part carryPart;
+        void UpdateCarry()
+        {
+            float t=(Time.unscaledTime-carryBack)/.26f;bool holding=spatialPointer>=0&&spatialMoved&&spatialFromTray&&ghost==null,back=!reducedMotion&&t<1f;
+            if(!holding&&!back){hudCarry.style.display=DisplayStyle.None;return;}
+            float scale=1.15f;
+            if(holding){carryAt=Lifted(spatialLastPoint);carryPart=spatialHeld;}
+            else
+            {
+                if(!hudParts.TryGetValue(carryPart,out var item)||!(item.button.worldBound.width>0)){hudCarry.style.display=DisplayStyle.None;return;}
+                float k=1f-Mathf.Pow(1f-t,3f);var home=buildHud.WorldToLocal(item.button.worldBound.center)-new Vector2(0,18);carryAt=Vector2.Lerp(carryFrom,home,k)-new Vector2(0,Mathf.Sin(k*Mathf.PI)*34f);scale=Mathf.Lerp(1.15f,.8f,k);
+            }
+            hudCarryArt.image=SpatialThumbnail(carryPart);hudCarry.style.display=DisplayStyle.Flex;hudCarry.style.left=carryAt.x-56;hudCarry.style.top=carryAt.y-56;SetScale(hudCarry,scale);
+        }
+        void SendBack(Part part,Vector2 from){carryPart=part;carryFrom=from;carryBack=Time.unscaledTime;}
+
+        void UpdatePlayfulHud(float w,float h)
+        {
+            LayoutPlayfulHud(w,h,PlayfulFooterHeight);
+            if(hudName.text!=game.Puzzle.Name)hudName.text=game.Puzzle.Name;hudName.parent.style.opacity=1;
+            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();
+            if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
+            UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();
+            Usable(hudUndo,BuildCanUndo);Usable(hudRedo,BuildCanRedo);
+            hudFit.style.display=zoomTouched||viewTouched?DisplayStyle.Flex:DisplayStyle.None;
+            // Stuck for a while: the bulb waves, nothing pops up.
+            float idle=Time.unscaledTime-lastEditAt-25f;bool nudge=idle>0&&!reducedMotion&&!modelOverlayOpen&&!HintShown;
+            float wave=nudge?Mathf.Repeat(idle,6f):6f;hudHint.style.rotate=new Rotate(wave<.9f?Mathf.Sin(wave*21f)*11f*(1f-wave/.9f):0);
         }
     }
 }

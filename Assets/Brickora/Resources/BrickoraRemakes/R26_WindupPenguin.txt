@@ -1,0 +1,3 @@
+BRICKORA-LEVEL-2
+Wind-up Penguin
+Penguin|PlateThree,Orange,50,0,50,0;Two,White,100,32,50,18;Two,Black,100,32,150,18;PlateThree,Orange,150,0,50,0;Two,White,100,128,50,18;Two,Black,100,128,150,18;RoundTwoPlate,Orange,100,224,0,0;PlateFour,Black,100,224,150,18;Eye,Black,50,256,50,18;Eye,Black,150,256,50,18;One,Black,-50,128,150,0;One,Black,250,128,150,0;Two,Black,100,256,150,18;Dome,Black,100,352,100,0

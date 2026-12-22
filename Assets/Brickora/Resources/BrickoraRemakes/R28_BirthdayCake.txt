@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Birthday Cake
+Cake|WideFour,Brown,100,0,200,0;PlateLong,Pink,200,96,100,18;PlateLong,Pink,200,96,300,18;WideFour,Brown,300,0,200,0;RoundTwo,Brown,200,128,200,0;RoundPlate,Red,50,128,50,0;RoundPlate,Red,350,128,50,0;RoundPlate,Red,50,128,350,0;RoundPlate,Red,350,128,350,0;RoundTwoPlate,Pink,200,224,200,0
+Candles|RoundOne,White,150,256,150,0;RoundOne,Azure,250,256,150,0;RoundOne,Yellow,150,256,250,0;Cone,Orange,150,352,150,0;Cone,Orange,250,352,150,0;Cone,Orange,150,352,250,0

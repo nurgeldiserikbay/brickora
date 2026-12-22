@@ -96,6 +96,7 @@ internal static class LevelAssetChecks
         HistoryChecks.Run(boardCatalog);
         SaveRobustnessChecks.Run(boardCatalog);
         SpatialGuideChecks.Run(catalog);
+        AdPolicyChecks.Remakes(root.FullName,catalog);
         // Structural proxies only: actual difficulty depends on camera, controls,
         // visibility and playtesting. Preserve the existing unlock order.
         Console.WriteLine("Catalog difficulty proxy: "+catalog.Count(p=>p.PartCount<=6)+" short (1–6 parts), "+

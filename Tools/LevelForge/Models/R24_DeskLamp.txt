@@ -1,0 +1,14 @@
+name: Desk Lamp
+file: R24_DeskLamp
+remake: yes
+stage: Lamp
+part RoundTwo B 0 0 @0
+part RoundPlate R 1 0 @3
+part RoundOne A 0 0 @3
+part RoundOne A 0 0 @6
+part RoundOne A 0 0 @9
+part RoundOne A 0 0 @12
+part PlateFour B 0 0 @15 E
+part RoundTwo Y 2 0 @12
+part RoundTwoPlate W 2 0 @11
+part ConeTwo Y 2 0 @16

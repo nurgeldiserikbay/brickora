@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Mountain Cabin
+Cabin|PlateSix,White,100,0,100,18;WideFour,Brown,200,32,200,18;PlateSix,White,100,0,300,18;Square,Brown,100,128,200,0;Window,Brown,250,128,200,0;Window,Brown,350,128,200,0
+Roof|SlopeSquare,Red,100,224,100,0;SlopeSquare,Red,300,224,100,0;SlopeSquare,Red,100,224,300,4;SlopeSquare,Red,300,224,300,4;PlateLong,White,200,320,200,18;RoundOne,Gray,350,352,250,0
+Tree|RoundOne,Brown,-150,32,150,0;Cone,Green,-150,128,150,0;Cone,Green,-150,224,150,0

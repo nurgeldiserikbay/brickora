@@ -30,7 +30,6 @@ namespace Brickora
         Vector2 spatialStart;
         bool spatialMoved, spatialFromTray, spatialOrbitMode;
         GameObject spatialMovingView;
-        UnityEngine.UIElements.Button hudTilt;
         RenderTexture spatialOrientationThumbnail;
         Part spatialThumbnailPart;
         int spatialThumbnailOrientation=-1;
@@ -61,7 +60,7 @@ namespace Brickora
             return bounds;
         }
         float SpatialExtent(SpatialPuzzle model)=>SpatialModelBounds(model).size.magnitude;
-        bool ReferenceStageVisible(int index)=>referenceStages==null||levelIntro||collectionPreview||index>=referenceStages.Length||referenceStages[index]<=CurrentStage;
+        bool ReferenceStageVisible(int index)=>referenceStages==null||homeOpen||levelIntro||modelIntro||peekWhole||collectionPreview||index>=referenceStages.Length||referenceStages[index]<=CurrentStage;
         int BuildCount=>SpatialMode?spatialBuild.Parts.Count:game.Bricks.Count;
         int TargetCount=>SpatialMode?spatialPuzzle.Target.Count:game.Puzzle.Target.Count;
         bool BuildComplete
@@ -149,8 +148,10 @@ namespace Brickora
             referenceLayers=referenceViews.Select(x=>x.brick.Y).Distinct().OrderBy(y=>y).ToArray();
             maxReferenceLayer=referenceLayers.Last();referenceLayer=maxReferenceLayer;
             spatialTargetBounds=SpatialModelBounds(spatialPuzzle);modelCenterHeight=spatialTargetBounds.center.y;spatialModelExtent=spatialTargetBounds.size.magnitude;
-            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;CloseStageCelebration();
+            showcase=false;autoOrbit=false;showcaseYaw=0;helpOpen=false;celebrationStart=-10;
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
+            // The first levels hand out bricks in the order the model needs them.
+            if(level<3&&!StagedLevel){var order=spatialPuzzle.Target.Select(VisualPart).Distinct().ToList();trayParts=trayParts.OrderBy(p=>order.IndexOf(p)).ToArray();}
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialActiveId=0;spatialTapPoint=null;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
             bool restored=true,recoveredBackup=false;
@@ -203,7 +204,7 @@ namespace Brickora
         }
         void FitSpatialView(IEnumerable<SpatialPart> parts)
         {
-            zoom=Mathf.Clamp(SpatialBoundsOf(parts).size.magnitude*.62f,2.5f,MaxZoom);
+            zoom=Mathf.Clamp(SpatialBoundsOf(parts).size.magnitude*.62f,MinZoom,MaxZoom);
         }
         // Peek shows the model up to the current step, like a booklet page;
         // the level intro and the collection show the finished figure.
@@ -233,44 +234,36 @@ namespace Brickora
             if(needed.Count>0&&spatialPointer<0&&!needed.Contains(selected)&&RemainingPart(needed[0])>0){selected=needed[0];spatialOrientation=0;}
             trayReveal=true;
         }
-        string StageCaption()
-        {
-            if(!StagedLevel)return "";
-            int stage=CurrentStage;
-            return $"Step {stage+1} of {spatialPuzzle.Stages.Count}: {spatialPuzzle.Stages[stage].Name}";
-        }
-        string StageProgress()
-        {
-            if(!StagedLevel||spatialGuideState==null||completed)return "";
-            return $"{spatialGuideState.StageMatched} / {spatialGuideState.StageCount} in this step";
-        }
         // Hint: place a ghost of the next part of the current step. When the
         // build has drifted from the model, highlight the bricks that differ.
         void ShowSpatialHint()
         {
             if(completed||spatialPointer>=0)return;
-            RefreshSpatialSnapshot();
+            if(HintShown){PlaceSpatial();return;}
+            RefreshSpatialSnapshot();spatialActiveId=0;trayPicked=false;lastEditAt=Time.unscaledTime;
             ClearPreview();removeMode=false;removeIndex=-1;spatialOrbitMode=false;RestoreSpatialMaterials();
             var state=spatialGuideState??spatialGuide.Evaluate(spatialBuild.Parts);
             if(!state.Aligned&&state.Misplaced.Count>0)
             {
                 foreach(int id in state.Misplaced)spatialViews.SetMaterial(id,removalMaterial);
-                message=state.Misplaced.Count==1?"The highlighted brick does not match the model. Move or remove it.":$"{state.Misplaced.Count} highlighted bricks do not match the model. Move or remove them.";
+                message=state.Misplaced.Count==1?"The red brick looks different in the model. Turn it or move it.":$"{state.Misplaced.Count} red bricks look different in the model. Move them.";
                 Cue(FeedbackEnvelope.Cue.Invalid);return;
             }
             if(!spatialGuide.TryHint(spatialBuild,state,out var hint))
             {
-                message="Compare your build with Peek. Undo or remove a brick that does not match.";return;
+                message="Compare your build with the picture. One brick is not in its place.";return;
             }
             var part=VisualPart(hint);
             if(!part.Equals(selected)){selected=part;spatialOrientation=0;trayReveal=true;}
             spatialPending=hint;DisplaySpatialGhost(hint);
-            message="Hint: the green brick fits here. Tap BUILD!";Play(false);
+            CountHint();message="The glowing brick fits here. Tap it to build!";Play(false);
         }
         Vector3 SpatialCenter(bool reference)
         {
-            if(reference||BuildCount==0)return spatialTargetBounds.center;
-            RefreshSpatialSnapshot();return spatialBuildBounds.center;
+            if(reference||BuildCount==0)return reference?spatialTargetBounds.center:FocusBounds().center;
+            // Height comes from the figure, so the view does not climb brick by brick.
+            RefreshSpatialSnapshot();var build=spatialBuildBounds;var focus=FocusBounds();
+            return new Vector3(build.center.x,build.min.y+Mathf.Max(build.size.y,focus.size.y)*.5f,build.center.z);
         }
         Vector3 SpatialBuildCameraCenter()
         {
@@ -287,7 +280,7 @@ namespace Brickora
         }
         void RebuildSpatial()
         {
-            CancelSpatialPointer();RefreshSpatialSnapshot();
+            CancelSpatialPointer();RefreshSpatialSnapshot();ClearPops();
             displayedBricks.Clear();
             spatialViews.Sync(spatialBuild.Parts,part=>MakeSpatialBrick(part,buildRoot),ink=>materials[ink],
                 view=>Destroy(view),placed);
@@ -302,9 +295,12 @@ namespace Brickora
         {
             if(RemainingPart(p)<=0)return;
             ClearPreview();removeMode=false;removeIndex=-1;RestoreSpatialMaterials();
-            if(!p.Equals(selected))spatialOrientation=0;
-            selected=p;spatialOrbitMode=false;spatialActiveId=0;message="Drag the selected brick into the scene.";Play(false);
+            if(!p.Equals(selected))orientationChosen=false;
+            // While a player learns, a brick comes to hand turned the right way.
+            if(!orientationChosen){int needed=level<EasyLevels&&spatialGuide!=null?spatialGuide.NeededOrientation(spatialGuideState,p.Shape.ToString(),p.Ink):-1;spatialOrientation=needed>=0?needed:0;}
+            selected=p;spatialOrbitMode=false;spatialActiveId=0;trayPicked=false;message="Drag the selected brick into the scene.";Play(false);
         }
+        const int EasyLevels=16;bool orientationChosen;
         UnityEngine.Texture SpatialThumbnail(Part p)
         {
             if(!p.Equals(selected)||spatialOrientation==0)return Thumbnail(p);
@@ -315,9 +311,7 @@ namespace Brickora
             {
                 MakeSpatialBrick(piece,stage.transform);
                 if(spatialOrientationThumbnail==null){spatialOrientationThumbnail=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32){antiAliasing=4,name="Selected brick orientation"};spatialOrientationThumbnail.Create();}
-                var bounds=SpatialBoundsOf(new[]{piece});var center=stage.transform.TransformPoint(bounds.center);
-                thumbnailCamera.transform.position=center+Quaternion.Euler(30,35,0)*new Vector3(0,0,-9);
-                thumbnailCamera.transform.LookAt(center);thumbnailCamera.orthographicSize=Mathf.Max(1f,bounds.size.magnitude*.68f);
+                var bounds=SpatialBoundsOf(new[]{piece});bounds.center+=stage.transform.position;FrameThumbnail(bounds,1.13f,.98f);
                 thumbnailCamera.targetTexture=spatialOrientationThumbnail;thumbnailCamera.Render();
                 spatialThumbnailPart=p;spatialThumbnailOrientation=spatialOrientation;
                 return spatialOrientationThumbnail;
@@ -337,7 +331,7 @@ namespace Brickora
             else if(!removeMode)ToggleSpatialOrbit();
         }
         Vector2 SpatialScreen(Vector2 p)=>new Vector2(uiOrigin.x+p.x*uiScale,Screen.height-uiOrigin.y-p.y*uiScale);
-        Vector2 SpatialPanelPoint(Vector3 p)=>buildRect.position+hudScene.WorldToLocal(new Vector2(p.x,p.y));
+        Vector2 SpatialPanelPoint(Vector3 p)=>hudScene.WorldToLocal(new Vector2(p.x,p.y));
         int PickSpatial(Vector2 p,out Vector3 pivot,int excludeId=0)
         {
             var ray=buildCamera.ScreenPointToRay(SpatialScreen(p));float nearest=float.PositiveInfinity;int result=-1;pivot=SpatialCenter(false);
@@ -359,19 +353,20 @@ namespace Brickora
             if(completed||pinching||spatialPointer>=0||RemainingPart(p)<=0)return false;
             SelectSpatial(p);
             if(!spatialDrag.BeginPlace(pointer,p.Shape.ToString(),p.Ink))return false;
-            spatialPointer=pointer;spatialStart=spatialLastPoint=point;spatialHeld=p;spatialFromTray=true;spatialMoved=false;spatialCapture=capture;
+            spatialPointer=pointer;BeginLift(pointer);spatialStart=spatialLastPoint=point;spatialHeld=p;spatialFromTray=true;spatialMoved=false;spatialCapture=capture;
             return true;
         }
         bool BeginSpatialScene(int pointer,Vector2 point)
         {
             if(completed||pinching||spatialPointer>=0||removeMode||spatialOrbitMode)return false;
+            if(HintHit(point))return false; // A tap builds the glowing brick, see PickBuildPosition.
             int index=PickSpatial(point,out var pivot);
             if(index<0)return false;
             ClearPreview();
             var p=spatialBuild.Parts[index];
             if(!spatialDrag.BeginMove(pointer,p.Id))return false;
             if(!SpatialDragProjection.TryBegin(buildCamera,buildRoot,SpatialScreen(point),pivot,true,out spatialProjection)){spatialDrag.Cancel();return false;}
-            spatialPointer=pointer;spatialStart=spatialLastPoint=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;spatialMovingView=placed[index];spatialMoveOrientation=p.Pose.OrientationIndex;
+            spatialPointer=pointer;BeginLift(pointer);spatialStart=spatialLastPoint=point;spatialHeld=VisualPart(p);spatialFromTray=false;spatialMoved=false;spatialMovingView=placed[index];spatialMoveOrientation=p.Pose.OrientationIndex;
             return true;
         }
         void DisplaySpatialGhost(SpatialPart p,bool valid=true)
@@ -380,13 +375,33 @@ namespace Brickora
             if(ghost==null||spatialGhostPart==null||spatialGhostPart.Definition!=p.Definition||spatialGhostPart.Ink!=p.Ink)
             {
                 DestroySpatialGhost();ghost=MakeSpatialBrick(p,buildRoot,true);
-                spatialGhostValid=true;spatialGhostInk=p.Ink;
+                spatialGhostValid=true;spatialGhostInk=p.Ink;ghostSnapped=false;ghostLift=0;
             }
-            ghost.transform.localPosition=SpatialDragProjection.LocalPosition(p.Pose);
-            ghost.transform.localRotation=SpatialDragProjection.LocalRotation(p.Pose);
+            // In the hand a brick is plain plastic; where it fits it glows and
+            // jumps onto the studs. UpdateDrag moves the view there smoothly.
+            bool fresh=ghostLift==0;ghostLift=1;ghostGoal=SpatialDragProjection.LocalPosition(p.Pose);ghostTurn=SpatialDragProjection.LocalRotation(p.Pose);
+            if(spatialPointer<0||reducedMotion||fresh){ghost.transform.localPosition=ghostGoal;ghost.transform.localRotation=ghostTurn;}
             if(spatialGhostValid!=valid)foreach(var renderer in ghost.GetComponentsInChildren<Renderer>())
-                renderer.sharedMaterial=valid?GhostMaterial(spatialGhostInk):removalMaterial;
-            spatialGhostValid=valid;spatialGhostPart=p;
+                renderer.sharedMaterial=valid?GhostMaterial(spatialGhostInk):materials[spatialGhostInk];
+            if(spatialPointer>=0&&valid&&!ghostSnapped&&Time.unscaledTime-ghostTickAt>.12f){ghostTickAt=Time.unscaledTime;if(haptics)HapticFeedback.Select();feedback?.Play(audioSource,FeedbackEnvelope.Cue.Select,sound,volume*.4f);}
+            ghostSnapped=valid;spatialGhostValid=valid;spatialGhostPart=p;
+        }
+        Vector3 ghostGoal;Quaternion ghostTurn=Quaternion.identity;bool ghostSnapped;float ghostTickAt,ghostLift; // ghostLift: 0 until the view has been put in place once
+        // The brick rides a little above the finger, so the finger never hides
+        // it. A mouse pointer hides nothing and needs no lift.
+        const float FingerLift=58f;float dragLift,dragLiftGoal;
+        Vector2 Lifted(Vector2 p)=>p-new Vector2(0,dragLift);
+        void BeginLift(int pointer){dragLift=0;dragLiftGoal=pointer==PointerId.mousePointerId?0:FingerLift;}
+        void UpdateDrag()
+        {
+            if(spatialPointer<0||!spatialMoved)return;lastEditAt=Time.unscaledTime;
+            if(dragLift<dragLiftGoal)
+            {
+                dragLift=reducedMotion?dragLiftGoal:Mathf.MoveTowards(dragLift,dragLiftGoal,FingerLift*7f*Time.unscaledDeltaTime);UpdateSpatialPointer(spatialPointer,spatialLastPoint);
+            }
+            if(ghost==null||reducedMotion)return;
+            float k=1f-Mathf.Exp(-(ghostSnapped?26f:38f)*Time.unscaledDeltaTime);var t=ghost.transform;
+            t.localPosition=Vector3.Lerp(t.localPosition,ghostGoal,k);t.localRotation=Quaternion.Slerp(t.localRotation,ghostTurn,1f-Mathf.Exp(-22f*Time.unscaledDeltaTime));
         }
         void DestroySpatialGhost()
         {
@@ -408,6 +423,7 @@ namespace Brickora
             spatialLastPoint=point;
             if(Vector2.Distance(point,spatialStart)>6)spatialMoved=true;
             if(!spatialMoved)return;
+            point=Lifted(point);
             if(!SpatialDropArea(point)){spatialDrag.ClearPreview(pointer);DestroySpatialGhost();if(spatialMovingView!=null)spatialMovingView.SetActive(true);return;}
             if(spatialMovingView!=null)spatialMovingView.SetActive(false);
             int orientation=spatialOrientation;
@@ -419,6 +435,7 @@ namespace Brickora
             }
             if(spatialProjection==null||!spatialProjection.TryPose(SpatialScreen(point),orientation,out var desired))
             {spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
+            if(BuildCount==(spatialDrag.IsMoving?1:0)&&TryIslandPose(point,orientation,out var onIsland))desired=onIsland;
             bool valid=spatialDrag.Update(pointer,desired,155);
             if(!valid&&PickSpatial(point,out var anchor,spatialDrag.MovingId)>=0&&
                 spatialProjection.TryPoseAtDepth(SpatialScreen(point),orientation,anchor,out var alternate))
@@ -432,7 +449,7 @@ namespace Brickora
             }
             else
             {
-                // Red free-space preview never enters the core transaction.
+                // The free-space preview never enters the core transaction.
                 int id=spatialDrag.IsMoving?spatialDrag.MovingId:spatialBuild.NextId;
                 if(id>0&&spatialPuzzle.Catalog.TryCreate(spatialHeld.Shape.ToString(),id,spatialHeld.Ink,desired,out var floating))
                     DisplaySpatialGhost(floating,false);
@@ -444,15 +461,32 @@ namespace Brickora
         {
             if(pointer!=spatialPointer)return;
             UpdateSpatialPointer(pointer,point);
-            bool moved=spatialMoved;
-            int droppedId=spatialDrag.Preview!=null?spatialDrag.Preview.Id:0;
-            int tappedId=!moved&&!spatialFromTray&&spatialDrag.IsMoving?spatialDrag.MovingId:0;
-            var result=moved&&SpatialDropArea(point)?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
+            bool moved=spatialMoved,fromTray=spatialFromTray;var at=Lifted(point);
+            int droppedId=spatialDrag.Preview!=null?spatialDrag.Preview.Id:0,heldId=spatialDrag.IsMoving?spatialDrag.MovingId:0;
+            int tappedId=!moved&&!fromTray?heldId:0;bool overTray=point.y>buildRect.yMax,inside=SpatialDropArea(at);
+            bool shown=ghost!=null;var ghostAt=shown?ghost.transform.localPosition:Vector3.zero;var ghostRot=shown?ghost.transform.localRotation:Quaternion.identity;
+            var result=moved&&inside?spatialDrag.Release(pointer):SpatialDropResult.Rejected;
             var part=spatialHeld;CancelSpatialPointer();
-            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved){AfterSpatialEdit(part);spatialActiveId=droppedId;if(!completed&&stageCelebration<0)message="Nice! Tap a coloured button to turn it.";}
+            if(result==SpatialDropResult.Placed||result==SpatialDropResult.Moved)
+            {
+                AfterSpatialEdit(part);spatialActiveId=fromTray?0:droppedId;orientationChosen=false;
+                // Pressed home: the last bit straight down onto the studs.
+                var view=spatialViews.View(droppedId);if(view!=null&&!completed)BeginTurnTween(droppedId,view.transform.localPosition+Vector3.up*.2f,ghostRot,.08f,0);
+                ReactToBrick(droppedId);
+            }
             // Tap picks a brick; tapping the picked brick again turns it.
             else if(tappedId>0){if(tappedId==spatialActiveId)TurnPicked(false);else SelectSpatialPart(tappedId);}
-            else if(moved&&result==SpatialDropResult.Rejected){message="Drop cancelled. Try another connection.";Cue(FeedbackEnvelope.Cue.Invalid);}
+            else if(!moved&&fromTray){trayPicked=true;message="Drag the selected brick into the scene.";}
+            else if(moved&&fromTray)
+            {
+                SendBack(part,at);if(inside){message="It did not reach a connection. Try closer.";Cue(FeedbackEnvelope.Cue.Invalid);}else{message="";Cue(FeedbackEnvelope.Cue.Remove);}
+            }
+            else if(moved)
+            {
+                // Dragged down to the tray: put it away. Otherwise it flies home.
+                if(overTray&&spatialBuild.CanRemove(heldId)){spatialActiveId=heldId;RemovePickedPart();return;}
+                if(shown)BeginTurnTween(heldId,ghostAt,ghostRot,.24f,.12f);message="It did not reach a connection. Try closer.";Cue(FeedbackEnvelope.Cue.Invalid);
+            }
         }
         void CancelSpatialPointer()
         {
@@ -465,12 +499,12 @@ namespace Brickora
         }
         void AfterSpatialEdit(Part part)
         {
-            CancelEffects();completed=BuildComplete;Rebuild();Persist();
+            CancelEffects();completed=BuildComplete;Rebuild();Persist();lastEditAt=Time.unscaledTime;trayPicked=false;
             tutorialStep=-1;PlayerPrefs.SetInt("Brickora.TutorialSeen",1);PlayerPrefs.Save();
             Play(true,part);
             message=completed?"Beautiful work! Model complete.":spatialStageAdvanced?$"Step complete! Next: {spatialPuzzle.Stages[CurrentStage].Name}.":BuildCount==TargetCount?"Compare your model. Move or remove a brick.":"Drag the next brick into place.";
-            if(spatialStageAdvanced&&!completed){Cue(FeedbackEnvelope.Cue.Complete);spatialStageAdvanced=false;ShowStageCelebration(CurrentStage);}
-            if(completed){celebrationStart=Time.unscaledTime;StartCoroutine(CompletionSound());}
+            if(spatialStageAdvanced&&!completed){spatialStageAdvanced=false;ShowStageDone(CurrentStage);}
+            if(completed){BeginCelebration();StartCoroutine(CompletionSound());}
         }
         void TapSpatial(Vector2 p)
         {
@@ -487,7 +521,7 @@ namespace Brickora
         void PlaceSpatial()
         {
             var p=spatialPending;if(p==null)return;
-            if(spatialBuild.Place(p)){AfterSpatialEdit(VisualPart(p));spatialActiveId=p.Id;spatialTapPoint=null;}else{ClearPreview();message="Connection no longer available.";}
+            if(spatialBuild.Place(p)){AfterSpatialEdit(VisualPart(p));spatialActiveId=p.Id;spatialTapPoint=null;ReactToBrick(p.Id);}else{ClearPreview();message="Connection no longer available.";}
         }
         void RestoreSpatialMaterials()
         {
@@ -604,7 +638,7 @@ namespace Brickora
             Rebuild();completed=BuildComplete;Persist();
             LoadLevel(0);
             Require(BuildCount==0&&placed.Count==0&&RemainingPart(key)==initialStock,"restart reload stays empty");
-            EnterBuild();if(viewingGoal)CloseGoal();
+            EnterBuild();if(viewingGoal)CloseGoal();CloseModelCard();
             Debug.Log("BRICKORA_SPATIAL_PLAYMODE_SMOKE_PASSED (board-free placement, movement, undo, redo, scene reuse, save and restart)");
         }
         public void ValidateSpatialHudSmoke()
@@ -649,7 +683,7 @@ namespace Brickora
             var c=BuildControls();
             if(Btn(new Rect(c.x,c.y,64,44),"View")){ResetView();FitSpatialView(BuildCount==0?spatialPuzzle.Target:spatialBuild.Parts);}
             if(Btn(new Rect(c.x+68,c.y,44,44),"−"))zoom=Mathf.Min(MaxZoom,zoom+ZoomStep);
-            if(Btn(new Rect(c.x+116,c.y,44,44),"+"))zoom=Mathf.Max(2.5f,zoom-ZoomStep);
+            if(Btn(new Rect(c.x+116,c.y,44,44),"+"))zoom=Mathf.Max(MinZoom,zoom-ZoomStep);
             if(Btn(new Rect(c.x+164,c.y,68,44),"Menu")){CancelAllPointers();settingsOpen=true;}
             GUI.Box(new Rect(0,y,w,210),"",panel);
             GUI.Label(new Rect(12,y+3,w-24,28),restartConfirm?"Confirm restart?":message,instructionStyle);

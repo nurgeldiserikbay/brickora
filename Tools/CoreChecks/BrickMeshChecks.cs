@@ -51,8 +51,12 @@ internal static class BrickMeshChecks
                             bool raised = v.Any(p => p.Y > top - .014f + .1f && Vector2.Distance(new Vector2(p.X, p.Z), centre) < .31f);
                             if (raised != part.StudAt(x, z)) studsMatch = false;
                         }
+                    // Barrel studs sit on the ridge, between two columns of cells.
+                    if (part.Style == PartStyle.Barrel)
+                        studsMatch = Enumerable.Range(0, part.Depth).All(z => v.Any(p => p.Y > top + .1f && Vector2.Distance(new Vector2(p.X, p.Z), new Vector2(0, z + .5f - part.Depth * .5f)) < .31f));
+                    Check(mesh.Paint.Count == v.Count && mesh.Spin.Count == v.Count && mesh.Info.X > 0, "paint, spin and layout data " + id);
                     Check(studsMatch, "visible studs match connectors " + id);
-                    if (part.Style == PartStyle.Slope && turn == 0)
+                    if ((part.Style == PartStyle.Slope || part.Style == PartStyle.Curve) && turn == 0)
                     {
                         // Front edge is low; the sloped face never reaches full height in front of the back row.
                         float frontTop = v.Where(p => p.Z < min.Z + .01f).Max(p => p.Y);

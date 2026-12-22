@@ -1,0 +1,25 @@
+name: Grand Castle
+file: R39_GrandCastle
+remake: yes
+stage: Keep
+part PlateSix G 0 0 @0 E
+part PlateSix G 0 2 @0 E
+part Square A 2 1 @1
+part Two N 2 0 @1 E
+part Square A 2 1 @4
+part Square W 2 1 @7
+part PlateSquare Y 2 1 @10
+part One W 2 1 @11
+part One W 3 2 @11
+part Cone R 2 1 @14
+stage: Towers
+part RoundTwo A 0 0 @1
+part RoundTwo W 0 0 @4
+part ConeTwo B 0 0 @7
+part RoundTwo A 4 0 @1
+part RoundTwo W 4 0 @4
+part ConeTwo B 4 0 @7
+part RoundTwo A 0 2 @1
+part ConeTwo B 0 2 @4
+part RoundTwo A 4 2 @1
+part ConeTwo B 4 2 @4

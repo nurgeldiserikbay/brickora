@@ -1,0 +1,14 @@
+name: Arcade Cabinet
+file: R48_ArcadeCabinet
+remake: yes
+stage: Cabinet
+part Wide P 0 0 @0
+part Wide P 0 0 @3
+part PlateTwo K 0 0 @6 E
+part RoundPlate R 0 0 @7
+part RoundPlate Y 1 0 @7
+part Two C 0 1 @6 E
+part Two P 0 2 @6 E
+part Two C 0 1 @9 E
+part Two P 0 2 @9 E
+part CurveSquare Y 0 1 @12 N
