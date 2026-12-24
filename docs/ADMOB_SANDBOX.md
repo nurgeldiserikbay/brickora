@@ -1,6 +1,6 @@
 # Isolated AdMob engineering test (not a release)
 
-The main game is ad-free. Do not import Google Mobile Ads into the shared working checkout, commit the plugin/settings or publish the test APK. No account, real ad unit or paid service is needed for sample ads. Use an adult-owned engineering device; this is not a child-directed production implementation.
+Superseded: the game now includes Google Mobile Ads itself; see [ADS.md](ADS.md). What follows describes the older stand-alone probe. Do not publish its test APK. No account, real ad unit or paid service is needed for sample ads. Use an adult-owned engineering device; this is not a child-directed production implementation.
 
 1. Create a disposable local checkout of main. Open it in the pinned Unity 6000.6.8f1 editor with Android Build Support.
 2. Import the official Google Mobile Ads Unity plugin from its GitHub releases. Use the official .unitypackage distribution and record its exact version in the test report. Resolve Android dependencies using the plugin instructions.

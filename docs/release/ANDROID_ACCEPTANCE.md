@@ -6,7 +6,8 @@ Status: preparation only. A checked box requires evidence from the actual releas
 - [ ] Record exact main SHA and clean checkout; confirm Unity 6000.6.8f1 and SDK platform 36.
 - [ ] Run project verification, geometry audit and isolated Unity startup smoke.
 - [ ] Apply launcher branding; review adaptive icons under round and other launcher masks on Android.
-- [ ] Build the ad-free development APK; run physical-device smoke and manual game flow.
+- [ ] Build the development APK (Google test ads); run physical-device smoke and manual game flow, including the consent form, a rewarded video and a break between levels.
+- [ ] Put the real AdMob app ID and ad unit IDs in `Assets/Brickora/Monetization/AdMobIds.cs` (see docs/ADS.md); the release build refuses sample IDs.
 - [ ] Build signed AAB using locally managed upload key; verify pinned upload certificate, package, version, API target, native 16 KiB ELF and bundle alignment.
 - [ ] Generate and inspect device-specific APKs; verify ZIP alignment and actual 16 KiB device behavior.
 - [ ] Record SHA-256 of the approved AAB; retain logs without credentials.
@@ -17,7 +18,8 @@ Status: preparation only. A checked box requires evidence from the actual releas
 - [ ] Publish verified privacy notice and link it within app and Play listing.
 - [ ] Verify dependencies, merged manifest, network behavior and backup settings; complete Data safety, ads, app access, target audience and content rating forms based on actual build.
 - [ ] Confirm any account-specific testing requirements in Play Console. If applicable, complete required closed testing before production.
-- [ ] Upload only the approved ad-free AAB to internal testing; run Play pre-launch report and device testing.
+- [ ] Declare "Contains ads"; publish app-ads.txt and the AdMob consent message.
+- [ ] Upload only the approved AAB to internal testing; run Play pre-launch report and device testing.
 - [ ] Check upgrade from a previous signed test release with the same signing identity; retain saved progress and settings.
 - [ ] Resolve release-blocking crashes, UI issues, performance problems and inaccurate disclosures before production submission.
 

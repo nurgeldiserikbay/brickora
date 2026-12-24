@@ -50,10 +50,14 @@ class ArtifactChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_archive(path)
 
-    def manifest(self, target="36", app_id="com.thelightcome.brickora", attrs="", extra=""):
+    ADMOB = '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{}"/>'
+
+    def manifest(self, target="36", app_id="com.thelightcome.brickora", attrs="", extra="",
+                 admob="ca-app-pub-1234567890123456~1234567890"):
+        ads = self.ADMOB.format(admob) if admob else ""
         return (f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{app_id}" '
                 f'android:versionName="1.0.0" android:versionCode="1"><uses-sdk android:targetSdkVersion="{target}"/>'
-                f'<application {attrs}>{extra}</application></manifest>')
+                f'<application {attrs}>{ads}{extra}</application></manifest>')
 
     def test_policy(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -71,6 +75,7 @@ class ArtifactChecks(unittest.TestCase):
         self.assertEqual(check_release_manifest(self.manifest(), "1.0.0", "1"), "36")
         for manifest in (self.manifest(app_id="wrong.app"), self.manifest(attrs='android:debuggable="true"'),
                          self.manifest(attrs='android:testOnly="true"'),
+                         self.manifest(admob=None), self.manifest(admob="ca-app-pub-3940256099942544~3347511713"),
                          self.manifest(extra='<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"/>'),
                          self.manifest().replace('versionCode="1"', 'versionCode="2"'), "invalid XML"):
             with self.assertRaises(ValueError):

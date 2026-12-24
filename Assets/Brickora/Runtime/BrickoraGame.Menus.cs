@@ -66,6 +66,8 @@ namespace Brickora
             var row=HudRow();row.style.height=48;row.style.marginTop=6;row.style.backgroundColor=Kit.Sand;RoundElement(row,24);row.style.paddingLeft=4;row.style.paddingRight=4;row.style.paddingTop=4;list.Add(row);
             for(int i=0;i<3;i++){int n=i;var b=Press(row,qualityNames[i],null,()=>SetQuality(n),Kit.Sand,0,40,20,15);b.style.flexGrow=1;b.style.flexBasis=0;b.style.minWidth=0;b.style.paddingLeft=4;b.style.paddingRight=4;qualityButtons[i]=b;}
             qualityNote=Text("",13,Kit.Soft);qualityNote.style.height=22;qualityNote.style.marginTop=5;list.Add(qualityNote);
+            // Only where ad consent has to stay changeable (EEA, UK, ...).
+            privacyButton=Press(list,"Privacy options","Lock",ShowAdPrivacy,Kit.Sand,0,48,24,16);privacyButton.style.marginTop=12;privacyButton.style.marginBottom=8;privacyButton.style.display=DisplayStyle.None;
         }
         void UpdateRetainedSettings(float w,float h)
         {
@@ -74,7 +76,8 @@ namespace Brickora
             {
                 if(!settingsOpen){settingsShownAt=-1;if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;return;}
                 if(homeDocument==null)CreateRetainedHome();if(settingsHud==null)CreateSettingsScreen();if(settingsShownAt<0)settingsHud.BringToFront();
-                settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);PlaceCard(settingsCard,ref settingsShownAt,w,h,400,HasMusic?560:498);
+                bool privacy=PrivacyChoices;privacyButton.style.display=privacy?DisplayStyle.Flex:DisplayStyle.None;
+                settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);PlaceCard(settingsCard,ref settingsShownAt,w,h,400,(HasMusic?560:498)+(privacy?84:0));
                 for(int i=0;i<3;i++)Paint(qualityButtons[i],i==quality?Color.white:Kit.Sand);if(qualityNote.text!=qualityNotes[quality])qualityNote.text=qualityNotes[quality];
             }
             catch(Exception error){retainedSettingsFailed=true;if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained settings unavailable; using legacy settings. "+error);}

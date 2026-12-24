@@ -1,4 +1,4 @@
-# Google Play listing (English — draft for the first ad-free release)
+# Google Play listing (English — draft for the first release)
 
 Package: `com.thelightcome.brickora`  
 Category proposal: Game / Puzzle  
@@ -29,7 +29,7 @@ Explore 50 construction puzzles, from small towers and colorful objects to vehic
 
 Build at your own pace. There is no timer to beat.
 
-The initial ad-free edition is designed for offline play.
+Play offline. The game contains ads: an optional video for an extra star, and an occasional short break between levels, never while you build.
 
 ## What's new (first release)
 

@@ -1,6 +1,6 @@
 # Brickora — privacy notice (draft; not approved for publication)
 
-**Release scope:** the first offline, ad-free Android edition of Brickora. This draft does not cover a future advertising, analytics, account or cloud-save edition.
+**Release scope:** the first Android edition of Brickora, which shows ads through Google AdMob. This draft does not cover a future analytics, account or cloud-save edition.
 
 **Publisher:** The Light Come (confirm legal or registered publisher identity).
 **Privacy contact:** [OWNER MUST SUPPLY A WORKING PRIVACY CONTACT]
@@ -8,7 +8,9 @@
 
 Brickora is intended to let you solve construction puzzles without creating an account. The planned release stores game progress, unfinished models, collected models and settings locally on your device to let you resume play.
 
-The planned ad-free edition does not include an advertising SDK, in-app analytics SDK, online account or cloud synchronization. These statements must be confirmed against the final AAB, its dependencies, permissions and observed network activity before publishing this notice. Do not publish a blanket claim of no collection based only on source code.
+The planned edition includes one advertising SDK, Google Mobile Ads (AdMob), with Google's User Messaging Platform for consent. It does not include an in-app analytics SDK, online account or cloud synchronization. These statements must be confirmed against the final AAB, its dependencies, permissions and observed network activity before publishing this notice. Do not publish a blanket claim of no collection based only on source code.
+
+**Advertising.** Brickora offers an optional video that gives back a star, and shows an occasional full-screen ad between levels. Both come from Google AdMob. To show, measure and limit ads and to prevent fraud, Google may collect information from your device, such as the advertising ID, IP address, device and app information, and how you interact with ads. Where the law requires it, for example in the EEA and the UK, the game asks for your consent first, and you can change your choice at any time in Settings > Privacy options. You can reset or delete the advertising ID in your Android settings. How Google uses this information: https://policies.google.com/technologies/partner-sites
 
 Local game data remains on the device until the user clears the app's data or uninstalls it, subject to Android system backup and restore behavior. Confirm the actual backup configuration before finalizing this statement. Android and Google Play may process information independently under their own policies, including platform diagnostics and installation services.
 
@@ -20,6 +22,7 @@ If you have a privacy question, contact the publisher using the contact address 
 
 - Supply the real publisher name, contact method, date and public policy URL.
 - Audit actual app SDKs, Android backup settings, manifest permissions, outgoing traffic and platform behavior.
+- Check the AdMob data types against Google's disclosure for Data safety: https://developers.google.com/admob/android/privacy/play-data-disclosure
 - Decide the actual target age groups and verify applicable children's privacy and Families requirements. Do not infer an age rating or declare the app child-directed without a review.
 - Complete Data safety and App content in Play Console accurately for every active distribution track; do not include the local AdMob engineering APK in Play tracks.
 - Publish a stable, publicly accessible privacy policy page and add the appropriate link in the app and Play listing. S1 owns in-app placement.

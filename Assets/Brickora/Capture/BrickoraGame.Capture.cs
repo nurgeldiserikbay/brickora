@@ -231,6 +231,7 @@ namespace Brickora
                 public int Rewards,Breaks;public bool RewardReady=>true;public bool BreakReady=>true;
                 public void ShowReward(Action<bool> earned){Rewards++;earned(true);}
                 public void ShowBreak(Action closed){Breaks++;closed();}
+                public int Privacy;public bool PrivacyOptionsRequired=>true;public void ShowPrivacyOptions(){Privacy++;}
             }
             IEnumerator CheckAds()
             {
@@ -370,7 +371,11 @@ namespace Brickora
                 g.homeOpen=true;yield return Shot("home-in-progress",1.5f);
                 Expect(!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Snap,3).name.StartsWith("Brickora-")&&!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Complete).name.StartsWith("Brickora-"),"recorded sounds are in the build");
                 yield return CheckMusic();
-                g.settingsOpen=true;yield return Shot("settings");g.CloseSettings();
+                g.settingsOpen=true;yield return Shot("settings");
+                Expect(g.privacyButton!=null&&g.privacyButton.style.display.value==UnityEngine.UIElements.DisplayStyle.None,"no privacy button without ads");
+                var consent=new TestAds();Ads=consent;yield return Shot("settings-privacy",.8f);
+                Expect(g.privacyButton.style.display.value==UnityEngine.UIElements.DisplayStyle.Flex,"privacy options show where consent asks for them");
+                g.ShowAdPrivacy();Expect(consent.Privacy==1,"privacy options open the consent form");Ads=null;g.CloseSettings();
                 g.helpOpen=true;yield return Shot("how-to-play");g.CloseHelp();
                 // The biggest figure must stay smooth, also while it celebrates.
                 int big=Enumerable.Range(0,g.levels.Length).OrderByDescending(i=>g.levels[i].PartCount).First();

@@ -106,12 +106,15 @@ def check_release_manifest(xml, version_name, version_code, min_api=36):
     app = root.find("application")
     if app is None or any(app.get(ANDROID + key, "false") != "false" for key in ("debuggable", "testOnly")):
         raise ValueError("release manifest is debuggable, test-only or invalid")
-    # First release is deliberately ad-free. Detect known Google Ads markers;
-    # this is not a general tracker/privacy audit.
-    for child in root.iter():
-        name = child.get(ANDROID + "name", "")
-        if name in ("com.google.android.gms.permission.AD_ID", "com.google.android.gms.ads.APPLICATION_ID") or name.startswith("com.google.android.gms.ads."):
-            raise ValueError("unexpected Google Ads marker in ad-free release manifest")
+    # Ads come from AdMob. A release must carry exactly one real AdMob app ID,
+    # never Google's sample one, which only serves test ads.
+    # This is not a general tracker/privacy audit.
+    app_ids = [child.get(ANDROID + "value", "") for child in root.iter("meta-data")
+               if child.get(ANDROID + "name", "") == "com.google.android.gms.ads.APPLICATION_ID"]
+    if len(app_ids) != 1 or not re.fullmatch(r"ca-app-pub-[0-9]{10,20}~[0-9]{6,12}", app_ids[0]):
+        raise ValueError("release manifest needs exactly one AdMob app ID")
+    if app_ids[0].startswith("ca-app-pub-3940256099942544"):
+        raise ValueError("release uses Google's sample AdMob app ID")
     return target
 
 
