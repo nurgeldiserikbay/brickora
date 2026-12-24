@@ -211,6 +211,10 @@ namespace Brickora
             if(!islandPlaced||!spatialProjection.TryPoseOnFloor(SpatialScreen(point),orientation,islandPosition.y,out var raw))return false;
             if(!spatialPuzzle.Catalog.TryCreate(spatialHeld.Shape.ToString(),1,spatialHeld.Ink,raw,out var part))return false;
             long floor=(long)System.Math.Round(islandPosition.y*SpatialCatalog.UnitsPerStud);var p=raw.Position;
+            // The first brick stays on the island: near the horizon the floor
+            // point runs far off, so hold it at the island's edge.
+            var off=new Vector2(p.X*.01f-islandPosition.x,p.Z*.01f-islandPosition.z);float reach=Mathf.Max(.5f,islandRadius-1f);
+            if(off.magnitude>reach){off=off.normalized*reach;p=new SpatialPoint((long)Mathf.Round((islandPosition.x+off.x)*100f),p.Y,(long)Mathf.Round((islandPosition.z+off.y)*100f));}
             pose=new SpatialPose(new SpatialPoint(p.X,p.Y+floor-Bottom(part),p.Z),orientation);return true;
         }
 

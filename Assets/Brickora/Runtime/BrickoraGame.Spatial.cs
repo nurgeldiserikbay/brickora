@@ -346,9 +346,11 @@ namespace Brickora
         }
         Vector2 SpatialScreen(Vector2 p)=>new Vector2(uiOrigin.x+p.x*uiScale,Screen.height-uiOrigin.y-p.y*uiScale);
         Vector2 SpatialPanelPoint(Vector3 p)=>hudScene.WorldToLocal(new Vector2(p.x,p.y));
-        int PickSpatial(Vector2 p,out Vector3 pivot,int excludeId=0)
+        int PickSpatial(Vector2 p,out Vector3 pivot,int excludeId=0)=>PickSpatial(p,out pivot,out _,excludeId);
+        // pivot: the picked brick's origin; surface: where the finger's ray first touches it.
+        int PickSpatial(Vector2 p,out Vector3 pivot,out Vector3 surface,int excludeId)
         {
-            var ray=buildCamera.ScreenPointToRay(SpatialScreen(p));float nearest=float.PositiveInfinity;int result=-1;pivot=SpatialCenter(false);
+            var ray=buildCamera.ScreenPointToRay(SpatialScreen(p));float nearest=float.PositiveInfinity;int result=-1;pivot=SpatialCenter(false);surface=pivot;
             for(int i=0;i<spatialBuild.Parts.Count;i++)
             {
                 var part=spatialBuild.Parts[i];if(part.Id==excludeId)continue;
@@ -359,7 +361,46 @@ namespace Brickora
                     if(bounds.IntersectRay(ray,out float distance)&&distance<nearest){nearest=distance;result=i;pivot=SpatialDragProjection.LocalPosition(part.Pose);}
                 }
             }
+            if(result>=0)surface=buildRoot.InverseTransformPoint(ray.GetPoint(nearest));
             return result;
+        }
+        // Depth is the hard part of dragging on a flat screen. Try the drag
+        // plane, the surface under the finger and the brick under it, and keep
+        // the snap that lands closest to where the finger aims on screen. The
+        // current snap stays unless another is clearly closer, so the ghost
+        // does not flicker between two places.
+        const float SnapStick=14f;
+        bool SnapNearFinger(int pointer,Vector2 point,int orientation,SpatialPose desired,SpatialPart previous)
+        {
+            var screen=SpatialScreen(point);var aim=ScreenOf(desired);
+            bool found=false;SpatialPose bestAsk=default,bestPose=default;double bestRadius=0;float bestGap=float.PositiveInfinity;
+            void Consider(SpatialPose ask,double radius,float bonus,bool mustStay)
+            {
+                if(!spatialDrag.Update(pointer,ask,radius))return;
+                var pose=spatialDrag.Preview.Pose;if(mustStay&&!pose.Equals(ask))return;
+                float gap=Vector2.Distance(ScreenOf(pose),aim)/Mathf.Max(.01f,uiScale)-bonus;
+                if(gap<bestGap){bestGap=gap;bestAsk=ask;bestRadius=radius;bestPose=pose;found=true;}
+            }
+            Consider(desired,155,0,false);
+            if(PickSpatial(point,out var anchor,out var surface,spatialDrag.MovingId)>=0)
+            {
+                if(spatialProjection.TryPoseAtDepth(screen,orientation,surface,out var onSurface))Consider(onSurface,155,0,false);
+                if(spatialProjection.TryPoseAtDepth(screen,orientation,anchor,out var alternate))Consider(alternate,155,0,false);
+            }
+            if(previous!=null&&found&&previous.Pose.OrientationIndex==orientation&&!previous.Pose.Equals(bestPose))Consider(previous.Pose,40,SnapStick,true);
+            if(!found){spatialDrag.ClearPreview(pointer);return false;}
+            // The search is deterministic: asking again sets the chosen preview.
+            return spatialDrag.Update(pointer,bestAsk,bestRadius)&&spatialDrag.Preview.Pose.Equals(bestPose);
+        }
+        Vector2 ScreenOf(SpatialPose pose)
+        {
+            var at=buildCamera.WorldToScreenPoint(buildRoot.TransformPoint(SpatialDragProjection.LocalPosition(pose)));
+            return at.z>0?new Vector2(at.x,at.y):new Vector2(float.MaxValue/4,float.MaxValue/4);
+        }
+        bool NearFigure(SpatialPose pose)
+        {
+            RefreshSpatialSnapshot();var b=spatialBuildBounds;b.Expand(new Vector3(5f,1000f,5f));
+            return b.Contains(SpatialDragProjection.LocalPosition(pose));
         }
         bool SpatialDropArea(Vector2 p)=>buildRect.Contains(p)&&!BuildControls().Contains(p);
         bool BeginSpatialTray(int pointer,Part p,Vector2 point,VisualElement capture)
@@ -449,13 +490,13 @@ namespace Brickora
             }
             if(spatialProjection==null||!spatialProjection.TryPose(SpatialScreen(point),orientation,out var desired))
             {spatialDrag.ClearPreview(pointer);DestroySpatialGhost();return;}
-            if(BuildCount==(spatialDrag.IsMoving?1:0)&&TryIslandPose(point,orientation,out var onIsland))desired=onIsland;
-            bool valid=spatialDrag.Update(pointer,desired,155);
-            if(!valid&&PickSpatial(point,out var anchor,spatialDrag.MovingId)>=0&&
-                spatialProjection.TryPoseAtDepth(SpatialScreen(point),orientation,anchor,out var alternate))
-                valid=spatialDrag.Update(pointer,alternate,155);
+            var previous=spatialDrag.Preview;bool valid;
+            if(BuildCount==(spatialDrag.IsMoving?1:0)&&TryIslandPose(point,orientation,out var onIsland)){desired=onIsland;valid=spatialDrag.Update(pointer,desired,155);}
+            else valid=SnapNearFinger(pointer,point,orientation,desired,previous);
+            // The floor is the last resort, and only close to the figure: near
+            // the horizon a floor point lies far away, and the brick flew off.
             if(!valid&&TrySpatialFloor(spatialDrag.MovingId,out float floorY)&&
-                spatialProjection.TryPoseOnFloor(SpatialScreen(point),orientation,floorY,out var floorPose))
+                spatialProjection.TryPoseOnFloor(SpatialScreen(point),orientation,floorY,out var floorPose)&&NearFigure(floorPose))
                 valid=spatialDrag.Update(pointer,floorPose,155);
             if(valid)
             {

@@ -4,6 +4,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using Brickora.Core;
 
 namespace Brickora
 {
@@ -86,6 +87,93 @@ namespace Brickora
                 Touch(first,at,TouchPhase.Began);for(int i=1;i<=4;i++){at.y-=30;Touch(first,at,TouchPhase.Moved);yield return null;}
                 Expect(g.spatialPointer>=0,"a swipe up still lifts the brick");
                 Touch(first,new Vector2(at.x,first.worldBound.center.y),TouchPhase.Ended);yield return null;
+            }
+            // Aiming: the last brick of a figure, dragged to where it belongs on
+            // screen, must snap there; a drag toward the horizon must not fly off.
+            Vector2 PanelOf(Vector3 local){var s=g.buildCamera.WorldToScreenPoint(g.buildRoot.TransformPoint(local));return new Vector2((s.x-g.uiOrigin.x)/g.uiScale,(Screen.height-g.uiOrigin.y-s.y)/g.uiScale);}
+            bool BuildAllBut(int keep)
+            {
+                var t=g.spatialPuzzle.Target;
+                for(int i=0;i<t.Count;i++){if(i==keep)continue;var p=t[i];if(!g.spatialBuild.TryPreviewPlace(p.Definition.Key,p.Ink,p.Pose,0,out var copy)||!g.spatialBuild.Place(copy))return false;}
+                g.AfterSpatialEdit(VisualPart(t[0]));return true;
+            }
+            SpatialPose? DragTo(SpatialPart target,Vector2 at,out double ms)=>DragTo(target,at,out ms,out _);
+            // old: what the earlier snapping (drag plane, brick under the finger, open floor) gave, for comparison.
+            SpatialPose? DragTo(SpatialPart target,Vector2 at,out double ms,out SpatialPose? old)
+            {
+                int o=target.Pose.OrientationIndex;g.spatialOrientation=o;var drop=g.buildRect.center;ms=0;old=null;
+                if(!g.BeginSpatialTray(7,VisualPart(target),new Vector2(drop.x,g.buildRect.yMax+90),null)){Debug.Log($"AIM no lift: completed {g.completed} pointer {g.spatialPointer} left {g.RemainingPart(VisualPart(target))} built {g.BuildCount}");return null;}
+                g.spatialOrientation=o;
+                var clock=System.Diagnostics.Stopwatch.StartNew();g.UpdateSpatialPointer(7,at);ms=clock.Elapsed.TotalMilliseconds;
+                var pose=g.spatialDrag.Preview?.Pose;
+                var screen=g.SpatialScreen(at);var proj=g.spatialProjection;
+                if(proj!=null&&proj.TryPose(screen,o,out var desired))
+                {
+                    if(g.spatialDrag.Update(7,desired,155))old=g.spatialDrag.Preview.Pose;
+                    else if(g.PickSpatial(at,out var anchor,0)>=0&&proj.TryPoseAtDepth(screen,o,anchor,out var alt)&&g.spatialDrag.Update(7,alt,155))old=g.spatialDrag.Preview.Pose;
+                    else if(g.TrySpatialFloor(0,out float fy)&&proj.TryPoseOnFloor(screen,o,fy,out var fp)&&g.spatialDrag.Update(7,fp,155))old=g.spatialDrag.Preview.Pose;
+                }
+                g.CancelSpatialPointer();return pose;
+            }
+            // How much farther from the camera than the figure a snap lands, in studs.
+            float Deeper(SpatialPose pose)
+            {
+                var cam=g.buildCamera.transform.position;var box=g.spatialBuildBounds;
+                float figure=Vector3.Distance(cam,g.buildRoot.TransformPoint(box.center))+box.extents.magnitude;
+                return Vector3.Distance(cam,g.buildRoot.TransformPoint(SpatialDragProjection.LocalPosition(pose)))-figure;
+            }
+            IEnumerator CheckAim()
+            {
+                int tried=0,exact=0,near=0,nearTried=0,oldExact=0,oldNear=0;var missed=new System.Collections.Generic.List<string>();
+                var picks=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount>=4&&g.levels[i].PartCount<=60).ToArray();
+                foreach(int i in picks)
+                {
+                    g.LoadLevel(i);g.EnterBuild();g.CloseModelCard();var t=g.spatialPuzzle.Target;int last=t.Count-1;
+                    if(!BuildAllBut(last))continue;
+                    for(int f=0;f<4;f++)yield return null;
+                    var goal=t[last];var at=PanelOf(SpatialDragProjection.LocalPosition(goal.Pose));
+                    if(!g.SpatialDropArea(at))continue;
+                    tried++;var got=DragTo(goal,at,out _,out var was);if(was?.Equals(goal.Pose)==true)oldExact++;
+                    if(got?.Equals(goal.Pose)==true)exact++;
+                    else{var gp=got?.Position;missed.Add(g.levels[i].Name+(gp==null?" none":$" off {(gp.Value.X-goal.Pose.Position.X)/100f:0.#},{(gp.Value.Y-goal.Pose.Position.Y)/32f:0.#},{(gp.Value.Z-goal.Pose.Position.Z)/100f:0.#}")+(was?.Equals(goal.Pose)==true?" (old hit)":""));}
+                    foreach(var d in new[]{new Vector2(8,0),new Vector2(-8,0),new Vector2(0,8),new Vector2(0,-8)})
+                    {nearTried++;if(DragTo(goal,at+d,out _,out var w)?.Equals(goal.Pose)==true)near++;if(w?.Equals(goal.Pose)==true)oldNear++;}
+                    g.RestartLevel();
+                }
+                Debug.Log($"AIM old snapping: exact {oldExact} of {tried}, 8 points off {oldNear} of {nearTried}");
+                Debug.Log("AIM missed: "+string.Join("; ",missed));
+                Expect(tried>=20&&exact>=tried*9/10,$"the last brick, dropped where it belongs, snaps there: {exact} of {tried} figures"+(missed.Count>0?" (missed: "+string.Join(", ",missed.Take(8))+")":""));
+                Expect(nearTried>0&&near>=nearTried*3/4,$"8 points off still snaps there: {near} of {nearTried}");
+                // Toward the horizon the brick must stay by the figure.
+                g.LoadLevel(picks[picks.Length/2]);g.EnterBuild();g.CloseModelCard();var tt=g.spatialPuzzle.Target;BuildAllBut(tt.Count-1);
+                for(int f=0;f<4;f++)yield return null;
+                float deepest=float.NegativeInfinity,oldDeepest=float.NegativeInfinity;int shown=0;
+                for(float y=g.buildRect.yMin+20;y<g.buildRect.yMax-20;y+=12)foreach(float x in new[]{g.buildRect.xMin+30,g.buildRect.center.x,g.buildRect.xMax-30})
+                {
+                    var pose=DragTo(tt[tt.Count-1],new Vector2(x,y),out _,out var was);
+                    if(was!=null)oldDeepest=Mathf.Max(oldDeepest,Deeper(was.Value));
+                    if(pose==null)continue;shown++;deepest=Mathf.Max(deepest,Deeper(pose.Value));
+                }
+                g.RestartLevel();
+                Expect(deepest<3f,$"{g.levels[picks[picks.Length/2]].Name}: no snap lands far behind the figure ({shown} snaps, deepest {deepest:0.0} studs behind it; before: {oldDeepest:0.0})");
+                // The first brick stays on the island, even dragged to the horizon.
+                g.LoadLevel(picks[picks.Length-1]);g.EnterBuild();g.RestartLevel();g.CloseModelCard();for(int f=0;f<30;f++)yield return null;
+                bool onIsland=true;int firsts=0;
+                for(float y=g.buildRect.yMin+20;y<g.buildRect.yMax-20;y+=24)
+                {
+                    var pose=DragTo(g.spatialPuzzle.Target[0],new Vector2(g.buildRect.center.x,y),out _);if(pose==null)continue;firsts++;
+                    var p=SpatialDragProjection.LocalPosition(pose.Value);if(new Vector2(p.x-g.islandPosition.x,p.z-g.islandPosition.z).magnitude>g.islandRadius+.01f)onIsland=false;
+                }
+                g.RestartLevel();
+                Expect(firsts>0&&onIsland,$"the first brick stays on the island ({firsts} drags checked)");
+                // A drag over the biggest figure stays quick.
+                int big=Enumerable.Range(0,g.levels.Length).OrderByDescending(i=>g.levels[i].PartCount).First();
+                g.LoadLevel(big);g.EnterBuild();g.CloseModelCard();var bt=g.spatialPuzzle.Target;BuildAllBut(bt.Count-1);for(int f=0;f<4;f++)yield return null;
+                var times=new System.Collections.Generic.List<double>();
+                for(float y=g.buildRect.yMin+40;y<g.buildRect.yMax-40;y+=30){DragTo(bt[bt.Count-1],new Vector2(g.buildRect.center.x,y),out double ms);times.Add(ms);}
+                times.Sort();double slow=times.Count>0?times[times.Count-1]:0,mid=times.Count>0?times[times.Count/2]:0;
+                g.RestartLevel();
+                Expect(times.Count>0&&mid<8,$"{g.levels[big].Name}: a finger move costs {mid:0.0} ms (slowest {slow:0.0} ms)");
             }
             void CheckLevels()
             {
@@ -276,6 +364,7 @@ namespace Brickora
                 while(Time.unscaledTime-g.toastAt>.5f&&!g.completed)Build(1);
                 yield return Shot("step-complete",.6f);Build(3);yield return Shot("big-level-build",1.2f);
                 yield return CheckTray();
+                yield return CheckAim();
                 g.OpenLibrary(false);yield return Shot("levels",1.5f);CheckLevels();
                 g.libraryScrollView.scrollOffset=new Vector2(0,900);yield return Shot("levels-scrolled",1.5f);g.libraryScrollView.scrollOffset=new Vector2(0,99999);yield return Shot("levels-end",1.5f);g.libraryOpen=false;
                 g.homeOpen=true;yield return Shot("home-in-progress",1.5f);
