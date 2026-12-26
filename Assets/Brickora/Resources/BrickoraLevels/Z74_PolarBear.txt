@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Polar Bear
+Body|WideThreeFour,White,250,128,500,0;WideFive,White,200,224,450,0;WideFive,White,400,224,450,0;Square,White,200,32,700,0;Square,White,400,32,700,0;Four,White,300,128,250,22;RoundPlate,White,250,320,650,0;Four,White,450,128,500,0;PlateSix,White,100,0,500,0;PlateSix,White,300,0,500,0;PlateSix,White,500,0,500,0;One,White,150,32,250,0;One,White,450,32,250,0;RoundPlate,Azure,50,32,750,0;PlateOne,Orange,550,32,450,0
+Head|Two,White,150,320,200,0;Two,White,450,320,200,0;Two,White,300,320,250,22;PlateTwo,White,150,416,200,0;PlateTwo,White,450,416,200,0;PlateWide,White,300,416,150,0;RoundPlate,White,150,448,250,0;RoundPlate,White,450,448,250,0;Two,White,300,320,50,22;Eye,White,250,320,150,18;Eye,White,350,320,150,18;RoundPlate,Black,250,448,50,0;RoundPlate,Black,350,448,50,0

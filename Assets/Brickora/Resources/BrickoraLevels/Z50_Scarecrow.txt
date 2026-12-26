@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Scarecrow
+Post|PlateWide,Green,200,0,150,0;Two,Blue,300,32,150,18;PlateWide,Green,400,0,150,0;Two,Blue,300,128,150,18;Two,Red,300,224,150,18;Six,Red,300,320,150,18;RoundOne,Tan,50,224,150,0;RoundOne,Tan,550,224,150,0
+Head|Two,Tan,300,416,150,18;Eye,Black,550,416,150,18;PlateLong,Yellow,200,512,100,0;PlateLong,Yellow,400,512,100,0;TileOne,Black,550,512,150,0;Eye,Tan,250,416,50,18;Square,Yellow,300,544,100,0;Eye,Tan,350,416,50,18
+Pumpkins|RoundOne,Orange,150,32,50,0;RoundOne,Orange,450,32,250,0;RoundPlate,Green,150,128,50,0;RoundPlate,Green,450,128,250,0

@@ -1,0 +1,37 @@
+name: Hay Wagon
+file: Z52_HayWagon
+stage: Chassis
+part Wheels K 1 1 @0
+part Wheels K 1 4 @0
+part PlateSix A 1 0 @3
+part PlateSquare A 1 -1 @2
+plates @4
+NNNN
+NNNN
+NNNN
+NNNN
+NNNN
+NNNN
+stage: Rails
+bricks @5
+NNNN
+N..N
+N..N
+N..N
+N..N
+NNNN
+part Lamp Y 0 0 @8 E
+part Lamp Y 3 0 @8 E
+stage: Hay
+part WideFour Y 1 1 @5
+bricks @8
+....
+.YY.
+YYYY
+YYYY
+.YY.
+part RoundOne O 0 4 @8
+part RoundPlate G 0 4 @11
+part RoundOne O 3 1 @8
+part RoundPlate G 3 1 @11
+part Square Y 1 2 @11

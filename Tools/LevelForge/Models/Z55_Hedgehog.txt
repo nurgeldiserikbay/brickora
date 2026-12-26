@@ -1,0 +1,34 @@
+name: Hedgehog
+file: Z55_Hedgehog
+stage: Body
+bricks @0
+.TT.
+TTTT
+TTTT
+TTTT
+TTTT
+plates @3
+....
+NNNN
+NNNN
+NNNN
+NNNN
+part PlateSquare T 1 -1 @3
+part TileTwo K 1 -1 @4 E
+part Eye T 1 0 @4 E
+part Eye T 2 0 @4 E
+bricks @4
+....
+NNNN
+NNNN
+NNNN
+NNNN
+stage: Spikes
+part Cone N 0 1 @7
+part Cone K 2 1 @7
+part Cone N 1 2 @7
+part Cone K 3 2 @7
+part Cone K 0 3 @7
+part Cone N 2 3 @7
+part Cone N 1 4 @7
+part Cone K 3 4 @7

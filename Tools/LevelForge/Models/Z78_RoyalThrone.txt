@@ -1,0 +1,48 @@
+name: Royal Throne
+file: Z78_RoyalThrone
+stage: Dais
+plates @0
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+plates @1
+..PP..
+..PP..
+.PPPP.
+.PPPP.
+.PPPP.
+.PPPP.
+part RoundOne N 0 5 @1
+part RoundOne N 0 5 @4
+part Cone O 0 5 @7
+part RoundOne N 5 5 @1
+part RoundOne N 5 5 @4
+part Cone O 5 5 @7
+stage: Seat
+bricks @2
+......
+......
+.YYYY.
+.YYYY.
+.YYYY.
+......
+part Two Y 1 2 @5
+part Two Y 4 2 @5
+part PlateSquare R 2 2 @5
+part Four Y 1 4 @5 E
+part RoundPlate Y 1 2 @8
+part RoundPlate Y 4 2 @8
+stage: Back
+part One Y 1 4 @8
+part Lamp R 2 4 @8 E
+part Lamp R 3 4 @8 E
+part One Y 4 4 @8
+part Four Y 1 4 @11 E
+part Cone Y 1 4 @14
+part Cone Y 4 4 @14
+part Two Y 2 4 @14 E
+part Cone R 2 4 @17
+part Cone R 3 4 @17

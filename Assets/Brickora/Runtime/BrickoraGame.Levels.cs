@@ -17,6 +17,8 @@ namespace Brickora
     {
         sealed class LevelTile{public int index;public VisualElement view;public UiImage art;}
         readonly List<LevelTile> levelTiles=new List<LevelTile>();
+        sealed class SceneCard{public int world;public VisualElement view;public UiImage art;}
+        readonly List<SceneCard> sceneCards=new List<SceneCard>();
         ScrollView libraryScrollView;VisualElement libraryHeader,libraryList,libraryCurrent;Label libraryStars;
         string libraryKey="";int libraryScrollTries;
         static readonly Color shadowTint=new Color(.20f,.25f,.42f,.42f);
@@ -40,13 +42,19 @@ namespace Brickora
             if(retainedHomeFailed||retainedLibraryFailed)return;
             try
             {
-                if(!libraryOpen){if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;return;}
+                if(!libraryOpen||sceneOpen){if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;return;}
                 if(homeDocument==null)CreateRetainedHome();if(libraryHud==null)CreateLibraryScreen();
                 libraryHud.style.display=DisplayStyle.Flex;HudPosition(libraryHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 string key=$"{Mathf.RoundToInt(w)} {unlocked} {CompletedCount} {Stars} {level}";
                 if(libraryDirty||key!=libraryKey){libraryDirty=false;libraryKey=key;libraryStars.text=Stars.ToString();BuildLevelList(Mathf.Min(w-20,900));libraryScrollTries=4;}
                 ScrollToCurrent();
                 var view=libraryScrollView.contentViewport.worldBound;
+                foreach(var card in sceneCards)
+                {
+                    if(card.art.image!=null)continue;var picture=ScenePicture(card.world);
+                    if(picture!=null){card.art.image=picture;if(!reducedMotion){card.art.style.opacity=0;card.art.schedule.Execute(()=>{Ease(card.art,.3f,EasingMode.EaseOut,"opacity");card.art.style.opacity=1;}).StartingIn(20);}}
+                    else if(pendingScenePicture<0&&card.view.worldBound.Overlaps(view))pendingScenePicture=card.world;
+                }
                 foreach(var tile in levelTiles)
                 {
                     if(tile.art.image!=null)continue;
@@ -59,7 +67,7 @@ namespace Brickora
 
         void BuildLevelList(float width)
         {
-            libraryList.Clear();levelTiles.Clear();libraryCurrent=null;int worlds=Worlds.Count(levels.Length);
+            libraryList.Clear();levelTiles.Clear();sceneCards.Clear();libraryCurrent=null;int worlds=Worlds.Count(catalogCount);
             for(int world=0;world<worlds;world++)
             {
                 // Closed worlds show every level as a shadow: the player sees
@@ -70,7 +78,7 @@ namespace Brickora
 
         void AddWorldPanel(int world,float width,bool open)
         {
-            var p=PaletteOf(world);int start=Worlds.Start(world),count=Worlds.Length(world,levels.Length),built=BuiltInWorld(world);
+            var p=PaletteOf(world);int start=Worlds.Start(world),count=Worlds.Length(world,catalogCount),built=BuiltInWorld(world);
             var panel=new VisualElement{pickingMode=PickingMode.Ignore};panel.style.width=width;panel.style.marginBottom=14;panel.style.paddingTop=14;panel.style.paddingBottom=8;panel.style.paddingLeft=10;panel.style.paddingRight=10;panel.style.flexShrink=0;libraryList.Add(panel);
             var paper=Color.Lerp(Color.Lerp(p.Horizon,p.Ground,.55f),Kit.Cream,.35f);Sheet(panel,30,paper);
             var head=HudRow();head.pickingMode=PickingMode.Ignore;head.style.alignItems=Align.Center;head.style.paddingLeft=8;head.style.paddingRight=6;head.style.marginBottom=10;panel.Add(head);
@@ -93,10 +101,26 @@ namespace Brickora
             // A few points to spare: cells that fill the row exactly wrapped
             // to one column once a phone scaled them to its pixels.
             float inner=width-20-4;int columns=Mathf.Max(2,Mathf.FloorToInt((inner+10)/160f));float cell=Mathf.Floor(inner/columns)-10;
+            AddSceneCard(grid,world,inner-10,built,count,open,paper);
             for(int i=start;i<start+count;i++)
             {
                 bool done=IsCollected(i),can=open&&(i<=unlocked||done),big=levels[i].PartCount>LargeModelParts;AddLevelTile(grid,i,big?inner-10:cell,big?158:164,big,done,can,paper);
             }
+        }
+        // The world's scene at the top of its panel: what is built stands in
+        // colour, the rest as shadows. A tap opens it.
+        void AddSceneCard(VisualElement grid,int world,float width,int built,int count,bool open,Color paper)
+        {
+            float height=Mathf.Round(Mathf.Clamp(width*.46f,150,250));
+            var card=new UiButton(()=>{Play(false);OpenScene(world);}){text=""};card.tooltip="Scene: "+Worlds.Name(world);
+            card.style.width=width;card.style.height=height;Margins(card,5);card.style.marginTop=0;card.style.marginBottom=10;Pad(card,0);card.style.flexShrink=0;
+            Mould(card,Color.Lerp(paper,Color.white,.55f),22);Springy(card);grid.Add(card);
+            var art=new UiImage{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};HudPosition(art,10,6,width-20,height-40);card.Add(art);
+            var line=HudRow();line.pickingMode=PickingMode.Ignore;line.style.position=Position.Absolute;line.style.left=14;line.style.right=12;line.style.bottom=8;line.style.height=24;line.style.alignItems=Align.Center;card.Add(line);
+            var name=ToyLabel(built==count?"Scene complete!":"The scene",16,Kit.Ink);name.style.flexGrow=1;name.style.unityTextAlign=TextAnchor.MiddleLeft;line.Add(name);
+            line.Add(Text($"{built} of {count} in place",14,Color.Lerp(Kit.Ink,paper,.25f)));
+            var go=SymbolLabel("Next",20,Kit.Ink);if(go!=null){go.style.marginLeft=4;line.Add(go);}
+            sceneCards.Add(new SceneCard{world=world,view=card,art=art});
         }
         UiImage Art(VisualElement parent,int index,bool colour)
         {

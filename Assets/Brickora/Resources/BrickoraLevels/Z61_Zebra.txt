@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Zebra
+Body|PlateTwo,Black,150,0,100,0;Two,White,150,32,100,0;Two,White,150,128,100,0;PlateFour,White,300,224,50,18;PlateOne,White,150,224,150,0;Two,Black,250,128,100,0;Two,White,350,128,100,0;Two,Black,450,128,100,0;Two,White,150,256,100,0;Two,Black,250,256,100,0;Two,White,350,256,100,0;Two,Black,450,256,100,0;PlateFour,White,400,224,150,18;Two,White,550,128,100,0;Two,White,550,256,100,0;Two,White,550,32,100,0;PlateOne,White,550,224,50,0;SlopeTwo,Black,600,352,50,18;PlateTwo,Black,550,0,100,0
+Head|Two,White,150,352,100,0;Two,Black,250,352,100,0;Eye,White,150,448,50,18;Eye,White,150,448,150,18;TileTwo,Black,250,448,100,0;PlateSquare,White,100,544,100,0;Two,Black,50,448,100,0;Cone,White,150,576,50,0;Cone,White,150,576,150,0

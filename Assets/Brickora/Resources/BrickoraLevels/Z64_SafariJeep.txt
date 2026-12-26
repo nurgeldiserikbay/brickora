@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Safari Jeep
+Chassis|Wheels,Black,100,0,150,0;PlateSix,Gray,100,96,300,0;Wheels,Black,100,0,450,0;Lamp,Yellow,50,128,50,18;Lamp,Yellow,150,128,50,18;Square,Tan,100,128,200,0;Wide,Tan,100,128,450,0;TileTwo,Green,100,224,150,18;PlateWide,Green,100,224,450,0
+Cabin|Window,Gray,100,224,250,18;One,Green,50,256,350,0;One,Gray,50,256,450,0;One,Gray,150,256,450,0;Two,Orange,100,256,550,18;RoundOne,Tan,50,352,350,0;PlateTwo,Gray,100,352,450,18;RoundOne,Gray,150,352,550,0;RoundPlate,Brown,50,448,350,0;Lamp,Yellow,50,384,450,18;Lamp,Yellow,150,384,450,18

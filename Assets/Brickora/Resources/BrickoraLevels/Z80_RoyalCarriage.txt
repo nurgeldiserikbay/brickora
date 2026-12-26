@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Royal Carriage
+Coach|Wheels,Yellow,100,0,150,0;PlateSix,Yellow,100,96,300,0;Wheels,Yellow,100,0,550,0;Lamp,Yellow,50,128,50,18;Lamp,Yellow,150,128,50,18;Two,Brown,100,128,150,18;Window,White,50,128,300,0;Window,White,150,128,300,0;Two,White,100,128,450,18;Two,Yellow,100,128,550,18;One,Blue,50,224,150,0;Wide,Purple,100,224,350,0;RoundOne,Tan,50,320,150,0;PlateWide,Yellow,100,320,350,0;RoundPlate,Black,50,416,150,0;RoundTwoPlate,Yellow,100,352,300,0;Cone,Yellow,50,384,250,0;Cone,Yellow,150,384,250,0;Cone,Yellow,50,384,350,0;Cone,Yellow,150,384,350,0
+Horse|PlateLong,Gray,100,64,-100,0;WideFour,White,100,96,-400,0;One,White,50,0,-550,0;One,White,150,0,-550,0;One,White,50,0,-350,0;One,White,150,0,-350,0;PlateSquare,Purple,100,192,-300,0;Square,White,100,192,-500,0;Two,White,100,288,-550,18;PlateSquare,White,100,384,-600,0;Eye,White,50,288,-650,18;Eye,White,150,288,-650,18;Cone,White,50,416,-550,0;Cone,White,150,416,-550,0

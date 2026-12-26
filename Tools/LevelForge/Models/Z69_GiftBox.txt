@@ -1,0 +1,27 @@
+name: Gift Box
+file: Z69_GiftBox
+stage: Box
+plates @0
+RRRR
+RRRR
+RRRR
+RRRR
+bricks @1
+RGGR
+RGGR
+RGGR
+RGGR
+bricks @4
+RGGR
+RGGR
+RGGR
+RGGR
+stage: Bow
+plates @7
+RGGR
+GGGG
+GGGG
+RGGR
+part CurveSquare G 0 1 @8 W
+part CurveSquare G 2 1 @8 E
+part PlateTwo G 1 1 @11 E

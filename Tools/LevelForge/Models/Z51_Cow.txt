@@ -1,0 +1,51 @@
+name: Cow
+file: Z51_Cow
+seed: 5
+stage: Body
+part PlateOne K 0 1 @0
+part PlateOne K 3 1 @0
+part PlateOne K 0 6 @0
+part PlateOne K 3 6 @0
+part One W 0 1 @1
+part One W 3 1 @1
+part One W 0 6 @1
+part One W 3 6 @1
+part PlateTwo I 1 4 @3 E
+bricks @4
+....
+WWWW
+WKKW
+WWWW
+KKWW
+WWWK
+WWWW
+bricks @7
+....
+WWWW
+WWWW
+WWKW
+WKKW
+WWWW
+KWWW
+plates @10
+....
+....
+....
+WWWW
+WKWW
+WWWW
+WWWW
+part RoundPlate K 2 6 @11
+stage: Head
+bricks @10
+.WW.
+WWWW
+WWWW
+part Eye W 0 0 @10 E
+part Eye W 3 0 @10 E
+part Two I 1 -1 @10 E
+part PlateLong W 0 -1 @13
+part PlateLong W 2 -1 @13
+part Cone T 0 1 @14
+part Cone T 3 1 @14
+part RoundPlate K 2 2 @14

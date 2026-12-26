@@ -24,10 +24,17 @@ namespace Brickora
             new ToyScenery.Palette{Top=Rgb(0x6fae9f),Horizon=Rgb(0xe3f0df),Ground=Rgb(0x9cc794),Near=Rgb(0xb7d6a6),Leaf=Rgb(0x4f9274),Leaf2=Rgb(0x6fa876),Trunk=Rgb(0x8a6a50),Wall=Rgb(0xd9b98c),Roof=Rgb(0x7d5a48),Rock=Rgb(0x93aaa4),Cloud=Rgb(0xf7fff4),Accent=Rgb(0xd9695a),Accent2=Rgb(0xf0c469)},
             new ToyScenery.Palette{Top=Rgb(0x86acd8),Horizon=Rgb(0xf0f7fc),Ground=Rgb(0xd9e8f3),Near=Rgb(0xe6f0f7),Leaf=Rgb(0x6b9d98),Leaf2=Rgb(0x86b3a6),Trunk=Rgb(0x8f7768),Wall=Rgb(0xe3c9a3),Roof=Rgb(0xc76a62),Rock=Rgb(0xa9bfd6),Cloud=Rgb(0xffffff),Accent=Rgb(0xe0705f),Accent2=Rgb(0xf5cf72)},
             new ToyScenery.Palette{Top=Rgb(0x2c2f6b),Horizon=Rgb(0x9a86cf),Ground=Rgb(0x7f78bd),Near=Rgb(0x958fcb),Leaf=Rgb(0x6f8fd6),Leaf2=Rgb(0x8f7ad6),Trunk=Rgb(0x6a5fa0),Wall=Rgb(0xb9b3e6),Roof=Rgb(0x7b63c4),Rock=Rgb(0x6d66ab),Cloud=Rgb(0xfff1c9),Accent=Rgb(0xf29bc0),Accent2=Rgb(0x8fe0e0)},
+            // Farm: golden fields under a clear sky, red barn roofs.
+            new ToyScenery.Palette{Top=Rgb(0x74bbe6),Horizon=Rgb(0xf4f6de),Ground=Rgb(0xd6d38c),Near=Rgb(0xe7dea6),Leaf=Rgb(0x78b55c),Leaf2=Rgb(0xb3c75a),Trunk=Rgb(0x9c7552),Wall=Rgb(0xfbefd8),Roof=Rgb(0xcf5a4b),Rock=Rgb(0xb4c49b),Cloud=Rgb(0xffffff),Accent=Rgb(0xe8664f),Accent2=Rgb(0xf6d25e)},
+            // Safari: warm savanna, acacias and round huts.
+            new ToyScenery.Palette{Top=Rgb(0x5aa9d6),Horizon=Rgb(0xfbe4b4),Ground=Rgb(0xe0c081),Near=Rgb(0xecd39e),Leaf=Rgb(0x96ad57),Leaf2=Rgb(0xc4b65c),Trunk=Rgb(0x8a6446),Wall=Rgb(0xf1dcb6),Roof=Rgb(0xc9875a),Rock=Rgb(0xc99b6c),Cloud=Rgb(0xfff6e8),Accent=Rgb(0xe9784f),Accent2=Rgb(0xf5c85a)},
+            // Castle Kingdom: stone towers with purple roofs on green hills.
+            new ToyScenery.Palette{Top=Rgb(0x8a9fe0),Horizon=Rgb(0xf0ebfa),Ground=Rgb(0xb7d1a5),Near=Rgb(0xd1e2c0),Leaf=Rgb(0x68a673),Leaf2=Rgb(0x92be74),Trunk=Rgb(0x8f6f5a),Wall=Rgb(0xe6dfd2),Roof=Rgb(0x7d6cc9),Rock=Rgb(0xa8aec6),Cloud=Rgb(0xffffff),Accent=Rgb(0xe06a7a),Accent2=Rgb(0xf3cd63)},
         };
         static int StyleIndex(int world)=>Worlds.Style(world)%palettes.Length;
         static ToyScenery.Palette PaletteOf(int world)=>palettes[StyleIndex(world)];
-        int CurrentWorld=>Worlds.Of(level);
+        // The daily figure shows its own world; free build the player's.
+        int CurrentWorld=>Worlds.Of(DailyLevel&&dailySource>=0?dailySource:Special?Mathf.Clamp(campaignLevel,0,catalogCount-1):level);
 
         Camera backdropCamera;
         Transform backdropRoot;
@@ -81,7 +88,7 @@ namespace Brickora
             // The world tints the bounce light a little, never the bricks' identity.
             Shader.SetGlobalColor("_ToySky",Color.Lerp(new Color(.44f,.48f,.55f),p.Top,.10f));
             Shader.SetGlobalColor("_ToyBounce",Color.Lerp(new Color(.25f,.235f,.23f),p.Ground*.45f,.35f));
-            bool night=kind==ToyScenery.Kind.Night,warm=kind==ToyScenery.Kind.Sunset;InkSky(night);
+            bool night=kind==ToyScenery.Kind.Night,warm=kind==ToyScenery.Kind.Sunset||kind==ToyScenery.Kind.Safari;InkSky(night);
             Shader.SetGlobalColor("_ToyKey",night?new Color(.74f,.72f,.78f):warm?new Color(.84f,.72f,.58f):new Color(.80f,.755f,.69f));
             var tint=p.Ground*.32f;tint.a=1;buildFloor.material.color=modelFloor.material.color=Color.Lerp(tint,new Color(.08f,.10f,.18f,1),.45f);
 
@@ -115,8 +122,8 @@ namespace Brickora
             // The world stands behind every screen; sheets and lists float on it.
             bool stage=homeOpen||libraryOpen||ModelOnStage;buildCamera.clearFlags=CameraClearFlags.Depth;
             referenceCamera.clearFlags=referenceCamera.targetTexture!=null?CameraClearFlags.SolidColor:CameraClearFlags.Depth;
-            if(worldPainted!=CurrentWorld)PaintWorld(CurrentWorld);
-            float time=reducedMotion?0:Time.unscaledTime,view=stage?modelYaw:yaw+(showcase?showcaseYaw:0),tilt=stage?modelPitch:pitch,down=homeOpen||libraryOpen?5f:Mathf.Clamp(9f+(tilt-34f)*.35f,2f,24f);
+            if(worldPainted!=ShownWorld)PaintWorld(ShownWorld);
+            float time=reducedMotion?0:Time.unscaledTime,view=sceneOpen?sceneYaw:stage?modelYaw:yaw+(showcase?showcaseYaw:0),tilt=sceneOpen?scenePitch:stage?modelPitch:pitch,down=sceneOpen?Mathf.Clamp(6f+(tilt-30f)*.3f,2f,18f):homeOpen||libraryOpen?5f:Mathf.Clamp(9f+(tilt-34f)*.35f,2f,24f);
             backdropCamera.fieldOfView=Screen.width>Screen.height?34:46;
             backdropCamera.transform.localRotation=Quaternion.Euler(down,view/3f,0);
             foreach(var d in drifters)

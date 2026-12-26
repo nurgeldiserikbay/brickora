@@ -1,0 +1,33 @@
+name: Alien
+file: Z65_Alien
+stage: Body
+part PlateSix A 0 0 @0 E
+part PlateSix A 0 2 @0 E
+part RoundPlate W 0 0 @1
+part RoundPlate A 5 3 @1
+part RoundPlate W 5 0 @1
+part Two L 1 1 @1
+part Two L 3 1 @1
+part Wide L 1 1 @4 E
+plates @7
+.....
+LLLLL
+.LLL.
+part RoundOne L 0 1 @4
+part RoundOne L 4 1 @4
+stage: Head
+part Eye L 1 0 @8 E
+part Eye L 2 0 @8 E
+part Eye L 3 0 @8 E
+bricks @8
+.....
+.LLL.
+.LLL.
+plates @11
+.LLL.
+.LLL.
+.LLL.
+part RoundOne L 1 1 @12
+part RoundOne L 3 1 @12
+part RoundPlate Y 1 1 @15
+part RoundPlate Y 3 1 @15

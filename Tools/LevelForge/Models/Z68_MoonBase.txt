@@ -1,0 +1,46 @@
+name: Moon Base
+file: Z68_MoonBase
+stage: Base
+part PlateSix A 0 0 @0
+part PlateSix A 2 0 @0
+part PlateSix A 4 0 @0
+part PlateSix A 6 0 @0
+part PlateSix A 8 0 @0
+part TileTwo W 1 0 @1 E
+part TileTwo W 3 0 @1 E
+part TileTwo W 5 0 @1 E
+part TileTwo W 7 0 @1 E
+bricks @1
+..........
+W..W......
+WWWW......
+WWWW......
+WWWW......
+part Window W 1 1 @1 E
+part Barrel W 4 2 @1 E
+part Square W 7 2 @1
+stage: Domes
+plates @4
+..........
+WWWW......
+WWWW......
+WWWW......
+WWWW......
+part Dome C 1 2 @5
+part TileTwo B 0 1 @5
+part TileTwo B 3 3 @5
+part Square A 7 2 @4
+part RoundTwoPlate A 7 2 @7
+part RoundOne A 8 3 @8
+part Lamp R 8 3 @11 E
+stage: Outside
+part RoundOne A 0 0 @1
+part RoundOne A 0 0 @4
+part PlateTwo R 0 0 @7 E
+part RoundTwoPlate A 4 4 @1
+part PlateSquare Y 8 4 @1
+part Dome W 8 4 @2
+part RoundPlate A 6 5 @1
+part One W 5 1 @1
+part Eye W 5 1 @4 E
+part RoundPlate W 5 1 @7

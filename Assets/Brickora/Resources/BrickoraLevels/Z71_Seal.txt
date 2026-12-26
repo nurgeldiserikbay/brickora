@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Seal
+Ice|PlateSix,White,100,0,300,0;WideFour,Gray,200,32,300,0;PlateOne,Gray,50,32,250,0;PlateTwo,Gray,200,32,550,18;PlateSix,White,300,0,300,0;PlateTwo,Gray,400,32,250,18;PlateSix,White,500,0,300,0;RoundOne,Blue,450,32,450,0;RoundPlate,Orange,450,32,50,0;RoundPlate,Orange,450,128,450,0
+Seal|Square,Gray,200,128,200,0;PlateSquare,Gray,200,128,400,0;Two,Gray,200,224,150,18;RoundTwoPlate,Red,200,320,100,0;Eye,Gray,150,224,50,18;Eye,Gray,250,224,50,18;Dome,Blue,200,352,100,0

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Swing
+Frame|PlateLong,Green,400,0,200,22;RoundPlate,Yellow,350,32,250,0;One,Blue,550,32,250,0;One,Blue,550,128,250,0;Three,Blue,550,224,150,0;One,Blue,550,128,50,0;One,Blue,550,320,150,0;One,Blue,550,32,50,0;Six,Red,300,416,150,18;PlateFour,Green,400,0,50,22;One,Blue,50,320,150,0;RoundPlate,Pink,250,32,50,0;Three,Blue,50,224,150,0;One,Blue,50,128,50,0;One,Blue,50,128,250,0;One,Blue,50,32,50,0;One,Blue,50,32,250,0;PlateWide,Green,100,0,150,0
+Seat|RoundOne,Gray,150,320,150,0;RoundOne,Gray,450,320,150,0;RoundOne,Gray,150,224,150,0;RoundOne,Gray,450,224,150,0;PlateFour,Yellow,300,192,150,18;TileTwo,Orange,300,224,150,18

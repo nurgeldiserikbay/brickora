@@ -1,0 +1,46 @@
+name: Sand Castle
+file: Z54_SandCastle
+stage: Walls
+plates @0
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+TTTTTTTT
+bricks @1
+..T....T
+..T....T
+..T.TT.T
+..T.TT.T
+..T....T
+..TTTTTT
+part Arch T 3 0 @1 E
+bricks @4
+..TTTTTT
+..T....T
+..T.TT.T
+..T.TT.T
+..T....T
+..TTTTTT
+stage: Towers
+part RoundTwo T 2 0 @7
+part RoundTwo T 6 0 @7
+part RoundTwo T 2 4 @7
+part RoundTwo T 6 4 @7
+part RoundTwo T 2 0 @10
+part RoundTwo T 6 0 @10
+part Square T 4 2 @7
+part Square T 4 2 @10
+part RoundTwoPlate T 4 2 @13
+part RoundOne A 4 2 @14
+part RoundOne A 4 2 @17
+part PlateTwo R 4 2 @20 E
+stage: Beach
+part RoundTwo R 0 0 @1
+part RoundTwoPlate Y 0 0 @4
+part TileTwo B 0 3 @1
+part RoundPlate B 1 4 @1
+part RoundPlate W 1 2 @1
+part RoundPlate I 0 5 @1
+part RoundPlate O 1 5 @1

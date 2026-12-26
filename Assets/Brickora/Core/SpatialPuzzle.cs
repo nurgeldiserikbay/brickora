@@ -36,6 +36,19 @@ namespace Brickora.Core
             targetKey = Key(Target, SpatialOrientation.Identity);
         }
         public int StageOf(int targetIndex) => stageOf[targetIndex];
+        // The same model and steps under another name (the daily figure's copy).
+        public SpatialPuzzle Renamed(string name) =>
+            string.IsNullOrWhiteSpace(name) ? this : new SpatialPuzzle(name, Catalog, Target.ToArray(), Supply, Stages.ToArray());
+        // A puzzle with its own supply around a single target part: free build.
+        public static SpatialPuzzle Sandbox(string name, SpatialCatalog catalog, SpatialPart seed, IEnumerable<SpatialStock> supply)
+        {
+            if (string.IsNullOrWhiteSpace(name) || catalog == null || seed == null || supply == null) return null;
+            if (!catalog.TryGet(seed.Definition.Key, out var definition) || !ReferenceEquals(definition, seed.Definition)) return null;
+            SpatialBuild build;
+            try { build = new SpatialBuild(catalog, supply); }
+            catch (ArgumentException) { return null; }
+            return new SpatialPuzzle(name, catalog, new[] { seed }, build.Supply, new[] { new SpatialStage(string.Empty, 0, 1) });
+        }
         public SpatialBuild CreateBuild() => new SpatialBuild(Catalog, Supply);
         public bool IsComplete(SpatialBuild build)
         {

@@ -1,0 +1,25 @@
+name: Sled
+file: Z72_Sled
+stage: Runners
+part Arch R 0 1 @0
+part Arch R 3 1 @0
+plates @3
+NNNN
+NNNN
+NNNN
+NNNN
+NNNN
+NNNN
+part PlateThree A 1 -2 @2
+stage: Load
+part CurveSquare R 0 0 @4 S
+part CurveSquare R 2 0 @4 S
+part RoundPlate Y 0 0 @7
+part RoundPlate Y 3 0 @7
+part Two R 0 5 @4 E
+part Two R 2 5 @4 E
+part Square G 2 2 @4
+part RoundPlate Y 2 2 @7
+part One B 0 3 @4
+part RoundPlate R 0 3 @7
+part One Y 1 2 @4

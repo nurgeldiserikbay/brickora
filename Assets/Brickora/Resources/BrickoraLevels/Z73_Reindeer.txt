@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Reindeer
+Body|PlateLong,Tan,400,128,100,22;WideFive,Brown,350,160,100,22;Two,Brown,550,32,100,0;PlateOne,Tan,150,128,50,0;PlateOne,Tan,150,128,150,0;SlopeTwo,White,600,256,50,18;PlateWide,Red,350,256,100,18;PlateTwo,Black,550,0,100,0;Two,Brown,150,32,100,0;RoundPlate,Yellow,250,288,50,0;RoundPlate,Yellow,450,288,150,0;PlateTwo,Black,150,0,100,0
+Head|PlateSquare,Red,100,256,100,0;Two,Brown,150,288,100,0;Eye,Brown,150,384,50,18;Eye,Brown,150,384,150,18;PlateSquare,Brown,100,480,100,0;Lamp,Red,50,384,50,0;Lamp,Red,50,384,150,0;RoundOne,Tan,150,512,50,0;RoundOne,Tan,150,512,150,0;PlateFour,Tan,150,608,100,0;Cone,Tan,150,640,-50,0;Cone,Tan,150,640,250,0

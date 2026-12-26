@@ -1,0 +1,27 @@
+name: Scarecrow
+file: Z50_Scarecrow
+stage: Post
+plates @0
+.GGGG.
+.GGGG.
+.GGGG.
+part Two B 2 1 @1 E
+part Two B 2 1 @4 E
+part Two R 2 1 @7 E
+part Six R 0 1 @10 E
+part RoundOne T 0 1 @7
+part RoundOne T 5 1 @7
+stage: Head
+part Two T 2 1 @13 E
+part Eye T 2 0 @13 E
+part Eye T 3 0 @13 E
+part PlateLong Y 1 -1 @16
+part PlateLong Y 3 -1 @16
+part Square Y 2 0 @17
+part Eye K 5 1 @13 E
+part TileOne K 5 1 @16
+stage: Pumpkins
+part RoundOne O 1 0 @1
+part RoundPlate G 1 0 @4
+part RoundOne O 4 2 @1
+part RoundPlate G 4 2 @4

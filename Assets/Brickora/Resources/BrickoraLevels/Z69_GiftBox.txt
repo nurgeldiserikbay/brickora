@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Gift Box
+Box|PlateLong,Red,200,0,100,22;Four,Red,50,32,200,0;WideFour,Green,200,32,200,0;Four,Red,350,32,200,0;PlateLong,Red,200,0,300,22;Four,Red,50,128,200,0;WideFour,Green,200,128,200,0;Four,Red,350,128,200,0
+Bow|PlateOne,Red,50,224,50,0;PlateLong,Green,200,224,200,0;PlateOne,Red,350,224,50,0;PlateTwo,Green,50,224,200,0;PlateTwo,Green,350,224,200,0;PlateOne,Red,50,224,350,0;PlateOne,Red,350,224,350,0;CurveSquare,Green,100,256,200,22;CurveSquare,Green,300,256,200,18;PlateTwo,Green,200,352,150,18

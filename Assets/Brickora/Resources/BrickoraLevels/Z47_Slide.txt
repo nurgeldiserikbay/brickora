@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Slide
+Wave|PlateLong,Green,300,0,300,0;CurveSquare,Red,200,32,100,0;Square,Yellow,200,32,300,0;Square,Yellow,200,32,500,0;RoundPlate,Yellow,350,32,150,0;PlateLong,Green,100,0,200,0;PlateTwo,Green,300,0,50,22;CurveSquare,Red,200,128,300,0;PlateLong,Green,100,0,600,0;PlateWide,Green,300,0,650,0;Square,Yellow,200,128,500,0;RoundPlate,Pink,50,32,50,0;CurveSquare,Red,200,224,500,0
+Tower|Two,Blue,50,32,700,0;Two,Blue,350,32,700,0;Two,Blue,200,32,750,22;One,Blue,50,128,650,0;Four,Blue,200,128,750,22;One,Blue,350,128,650,0;Two,Blue,50,224,700,0;Two,Blue,350,224,700,0;One,Blue,250,224,750,0;One,Blue,150,224,750,0;PlateThree,Yellow,150,320,650,22;PlateFour,Yellow,200,320,750,22;PlateOne,Yellow,350,320,650,0;One,Gray,50,352,650,0;One,Gray,50,352,750,0;Two,Gray,200,352,750,22;One,Gray,350,352,750,0;One,Gray,350,352,650,0;PlateOne,Red,50,448,650,0;PlateOne,Red,50,448,750,0;PlateSquare,Red,200,448,700,0;PlateTwo,Red,350,448,700,0;ConeTwo,Red,200,480,700,0

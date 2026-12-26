@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Lion
+Body|WideThreeFour,Tan,300,96,550,22;PlateLong,Tan,300,192,400,22;PlateLong,Tan,300,192,600,22;One,Tan,150,0,650,0;One,Tan,450,0,650,0;WideFour,Tan,300,96,300,22;PlateThree,Tan,250,224,650,0;One,Tan,150,0,250,0;One,Tan,450,0,250,0;RoundOne,Brown,250,128,750,0
+Mane|WideSix,Orange,300,192,200,22;Three,Orange,50,288,150,0;Three,Orange,550,288,150,0;One,Brown,150,288,150,0;Square,Orange,300,288,200,0;One,Brown,450,288,150,0;One,Orange,150,288,250,0;One,Orange,450,288,250,0;One,Orange,50,192,50,0;Six,Orange,300,384,50,22;One,Orange,50,384,150,0;One,Orange,550,192,50,0;One,Orange,550,384,150,0;One,Brown,150,384,150,0;Square,Orange,300,384,200,0;One,Brown,450,384,150,0;One,Orange,150,384,250,0;One,Orange,450,384,250,0;One,Tan,150,288,50,0;One,Tan,450,288,50,0;Eye,Tan,250,288,50,18;Eye,Tan,350,288,50,18;RoundPlate,Tan,150,480,150,0;RoundPlate,Tan,450,480,150,0;One,Tan,150,192,50,0;One,Tan,450,192,50,0;Two,Black,300,192,50,22

@@ -18,22 +18,24 @@ Build one brick at a time.
 
 Brickora is a 3D construction puzzle where you recreate a model from its individual pieces. Study the reference, turn the model, choose a brick and find a connection that fits.
 
-Explore 50 construction puzzles, from small towers and colorful objects to vehicles and more elaborate models.
+Explore 120 models in 10 worlds, from small towers and colorful objects to vehicles, farm animals and more elaborate models. Every world is a scene: each model you finish takes its place in it.
 
 - Rotate and inspect the 3D reference as often as you need.
 - Select and place bricks using the available connections.
 - Undo, redo or remove accessible bricks when you want to try another approach.
 - Ask for a hint when you need help finding the next piece.
 - Collect completed models and return to unfinished puzzles.
+- Build a new daily figure every day for a bonus star and keep your streak going.
+- Free build: every brick in every color, build whatever you like.
 - Adjust sound, haptics and motion effects to suit your preferences.
 
 Build at your own pace. There is no timer to beat.
 
-Play offline. The game contains ads: an optional video for an extra star, and an occasional short break between levels, never while you build.
+Play offline. The game contains ads: an optional video for an extra star, and an occasional short break between levels, never while you build. A one-time purchase removes the breaks.
 
 ## What's new (first release)
 
-Explore 50 construction puzzles, build and collect models, and customize your sound, haptics and motion settings.
+Explore 120 models in 10 worlds, a daily figure and free build. Build and collect models, and customize your sound, haptics and motion settings.
 
 ## Visual assets
 

@@ -69,10 +69,11 @@ internal static class SpatialGuideChecks
                 Quiet(state.Aligned && state.Matched == build.Parts.Count, "aligned guided build " + level.Name);
                 Quiet(state.Stage >= lastStage, "stage progress monotonic " + level.Name);
                 lastStage = state.Stage;
-                Quiet(guide.TryHint(build, state, out var hint) && build.Place(hint), "hint places a part " + level.Name + " at " + build.Parts.Count);
+                Quiet(guide.TryHint(build, state, out var hint) && guide.MissingPoses(state, hint.Definition.Key, hint.Ink).Contains(hint.Pose) && build.Place(hint), "hint places a part " + level.Name + " at " + build.Parts.Count);
             }
             Quiet(puzzle.IsComplete(build), "guided build completes " + level.Name);
             var finalState = guide.Evaluate(build.Parts);
+            Quiet(puzzle.Target.All(t => guide.MissingPoses(finalState, t.Definition.Key, t.Ink).Count == 0), "nothing missing when complete " + level.Name);
             Quiet(finalState.Aligned && finalState.Matched == puzzle.Target.Count && finalState.Stage == puzzle.Stages.Count - 1 &&
                 finalState.StageMatched == finalState.StageCount, "complete state " + level.Name);
             guided++;

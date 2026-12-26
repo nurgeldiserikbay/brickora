@@ -42,7 +42,8 @@ namespace Brickora
         {
             get
             {
-                if(starsDirty){starsDirty=false;starCache=0;for(int i=0;i<levels.Length;i++)starCache+=StarsOf(i);}
+                // Daily figures add a bonus star each.
+                if(starsDirty){starsDirty=false;starCache=DailyStars;for(int i=0;i<catalogCount;i++)starCache+=StarsOf(i);}
                 return starCache;
             }
         }
@@ -125,6 +126,7 @@ namespace Brickora
             hudName=OnSky(ToyLabel("",21,Color.white));hudName.style.height=28;hudName.style.maxWidth=Length.Percent(100);words.Add(hudName);
             hudSteps=HudRow();hudSteps.pickingMode=PickingMode.Ignore;hudSteps.style.height=8;hudSteps.style.marginTop=3;hudSteps.style.width=Length.Percent(100);hudSteps.style.maxWidth=210;words.Add(hudSteps);
             hudHint=Press(hudHeader,null,"Hint",ShowHint,Kit.Sun,50,50);hudHint.tooltip="Hint";
+            CreateFreeHud(hudHeader);
 
             // A step was finished: a short note slides over the name.
             hudToast=HudRow();hudToast.pickingMode=PickingMode.Ignore;hudToast.style.position=Position.Absolute;hudToast.style.alignItems=Align.Center;hudToast.style.paddingLeft=12;hudToast.style.paddingRight=18;hudToast.style.display=DisplayStyle.None;buildHud.Add(hudToast);Sheet(hudToast,24);
@@ -357,7 +359,7 @@ namespace Brickora
                 bool held=spatialPointer>=0&&spatialMoved&&spatialFromTray&&spatialHeld.Equals(p);
                 if(count!=item.shown)
                 {
-                    bool first=item.shown<0;item.shown=count;item.count.text="×"+count;item.count.style.display=count>1?DisplayStyle.Flex:DisplayStyle.None;item.button.SetEnabled(count>0);
+                    bool first=item.shown<0;item.shown=count;item.count.text="×"+count;item.count.style.display=count>1&&!Sandbox?DisplayStyle.Flex:DisplayStyle.None;item.button.SetEnabled(count>0);
                     if(count>0){item.leaving=-1;item.button.style.display=DisplayStyle.Flex;item.button.style.width=TrayCell;item.button.style.opacity=1;if(!first)Kick(item.count);}
                     else if(first||reducedMotion){item.button.style.display=DisplayStyle.None;}
                     else{item.leaving=Time.unscaledTime;item.button.style.width=0;item.button.style.opacity=0;}
@@ -396,7 +398,7 @@ namespace Brickora
         {
             LayoutPlayfulHud(w,h,PlayfulFooterHeight);
             if(hudName.text!=game.Puzzle.Name)hudName.text=game.Puzzle.Name;hudName.parent.style.opacity=1;
-            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();
+            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);
             if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
             UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();
             Usable(hudUndo,BuildCanUndo);Usable(hudRedo,BuildCanRedo);

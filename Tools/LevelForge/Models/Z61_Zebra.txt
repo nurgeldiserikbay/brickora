@@ -1,0 +1,32 @@
+name: Zebra
+file: Z61_Zebra
+stage: Body
+part PlateTwo K 1 0 @0
+part PlateTwo K 5 0 @0
+part Two W 1 0 @1
+part Two W 5 0 @1
+part Two W 1 0 @4
+part Two K 2 0 @4
+part Two W 3 0 @4
+part Two K 4 0 @4
+part Two W 5 0 @4
+part PlateFour W 1 0 @7 E
+part PlateFour W 2 1 @7 E
+part PlateOne W 5 0 @7
+part PlateOne W 1 1 @7
+part Two W 1 0 @8
+part Two K 2 0 @8
+part Two W 3 0 @8
+part Two K 4 0 @8
+part Two W 5 0 @8
+part SlopeTwo K 5 0 @11 E
+stage: Head
+part Two W 1 0 @11
+part Two K 2 0 @11
+part Eye W 1 0 @14 E
+part Eye W 1 1 @14 E
+part Two K 0 0 @14
+part PlateSquare W 0 0 @17
+part TileTwo K 2 0 @14
+part Cone W 1 0 @18
+part Cone W 1 1 @18

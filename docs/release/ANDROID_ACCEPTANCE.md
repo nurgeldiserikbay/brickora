@@ -7,7 +7,7 @@ Status: preparation only. A checked box requires evidence from the actual releas
 - [ ] Run project verification, geometry audit and isolated Unity startup smoke.
 - [ ] Apply launcher branding; review adaptive icons under round and other launcher masks on Android.
 - [ ] Build the development APK (Google test ads); run physical-device smoke and manual game flow, including the consent form, a rewarded video and a break between levels.
-- [ ] Put the real AdMob app ID and ad unit IDs in `Assets/Brickora/Monetization/AdMobIds.cs` (see docs/ADS.md); the release build refuses sample IDs.
+- [x] Put the real AdMob app ID and ad unit IDs in `Assets/Brickora/Monetization/AdMobIds.cs` (see docs/ADS.md); the release build refuses sample IDs.
 - [ ] Build signed AAB using locally managed upload key; verify pinned upload certificate, package, version, API target, native 16 KiB ELF and bundle alignment.
 - [ ] Generate and inspect device-specific APKs; verify ZIP alignment and actual 16 KiB device behavior.
 - [ ] Record SHA-256 of the approved AAB; retain logs without credentials.

@@ -29,15 +29,25 @@ namespace Brickora
             {"Remove","\ue92e"},{"Spin","\ue577"},{"Turn","\ue577"},{"Rotate","\ue577"},{"Tilt","\ue577"},
             {"+","\ue145"},{"−","\ue15b"},{"Home","\ue9b2"},{"Settings","\ue8b8"},{"How to play","\ue8fd"},
             {"Levels","\ue9b0"},{"Play","\ue037"},{"Check","\ue668"},{"Lock","\ue899"},{"Collection","\uf720"},
-            {"Flip","\ue577"},{"Return","\ue92e"},{"Star","\ue838"},{"Back","\ue5c4"},{"Next","\ue5cc"},{"Steps","\ue53b"},{"Bricks","\uf720"},
+            {"Flip","\ue577"},{"Return","\ue92e"},{"Back","\ue5c4"},{"Next","\ue5cc"},{"Steps","\ue53b"},{"Bricks","\uf720"},
         };
         Font symbolFont;bool symbolFontLoaded;
+        // Swaps a button's icon, the star art included.
+        void ShowGlyph(Label glyph,string icon)
+        {
+            if(glyph==null||glyph.userData as string==icon)return;glyph.userData=icon;bool star=icon=="Star";
+            glyph.text=star?"":Glyphs.TryGetValue(icon,out var symbol)?symbol:"";
+            glyph.style.backgroundImage=star?new StyleBackground(SolidStarArt()):new StyleBackground(StyleKeyword.None);
+        }
 
         Label SymbolLabel(string icon,float size,Color color)
         {
             if(!symbolFontLoaded){symbolFontLoaded=true;symbolFont=Resources.Load<Font>("Fonts/BrickoraSymbols");}
-            if(symbolFont==null||!Glyphs.TryGetValue(icon,out var glyph))return null;
-            var label=new Label(glyph);label.pickingMode=PickingMode.Ignore;
+            // The symbol font has no star: "Star" is the result screen's star art, tinted.
+            bool star=icon=="Star";string glyph=null;
+            if(symbolFont==null||!star&&!Glyphs.TryGetValue(icon,out glyph))return null;
+            var label=new Label(glyph??""){userData=icon};label.pickingMode=PickingMode.Ignore;
+            if(star){label.style.width=size;label.style.height=size;label.style.flexShrink=0;label.style.backgroundImage=SolidStarArt();label.style.unityBackgroundImageTintColor=color;}
             label.style.unityFontDefinition=new StyleFontDefinition(FontDefinition.FromFont(symbolFont));
             label.style.fontSize=size;label.style.color=color;label.style.unityTextAlign=TextAnchor.MiddleCenter;
             label.style.unityFontStyleAndWeight=FontStyle.Normal;
@@ -130,7 +140,7 @@ namespace Brickora
             modelIntro=true;goalPending=false;ShowModel();
         }
 
-        bool ModelWindowActive=>RetainedHudActive&&SpatialMode&&!completed&&referenceCamera!=null&&modelPip!=null;
+        bool ModelWindowActive=>RetainedHudActive&&SpatialMode&&!completed&&!Sandbox&&referenceCamera!=null&&modelPip!=null;
         bool ModelOnStage=>ModelWindowActive&&modelOverlayOpen;
         float modelSheetHeight=170;
 
@@ -148,7 +158,7 @@ namespace Brickora
             modelClose.style.display=modelIntro?DisplayStyle.None:DisplayStyle.Flex;modelMeta.style.display=modelIntro?DisplayStyle.Flex:DisplayStyle.None;modelPeekRow.style.display=choose?DisplayStyle.Flex:DisplayStyle.None;
             modelSpinHint.style.bottom=modelSheetHeight+12;modelSpinHint.style.opacity=modelTouched?0:.95f;
             Caption(modelGo,modelIntro?"Build it!":"Keep building");Paint(modelStepOnly,peekWhole?Kit.Sand:Color.white);Paint(modelWhole,peekWhole?Color.white:Kit.Sand);
-            if(modelTitle.text!=game.Puzzle.Name)modelTitle.text=game.Puzzle.Name;modelLevel.text=modelIntro?$"Level {level+1}":StagedLevel?$"Step {CurrentStage+1} of {spatialPuzzle.Stages.Count}: {spatialPuzzle.Stages[CurrentStage].Name}":"The model";
+            if(modelTitle.text!=game.Puzzle.Name)modelTitle.text=game.Puzzle.Name;modelLevel.text=modelIntro?LevelTag:StagedLevel?$"Step {CurrentStage+1} of {spatialPuzzle.Stages.Count}: {spatialPuzzle.Stages[CurrentStage].Name}":"The model";
             int key=level*8+StarsOf(level);if(key==modelMetaLevel)return;modelMetaLevel=key;
             modelBricks.text=TargetCount==1?"1 brick":$"{TargetCount} bricks";int steps=spatialPuzzle.Stages.Count;modelStepsText.text=$"{steps} steps";modelStepsText.style.display=steps>1?DisplayStyle.Flex:DisplayStyle.None;
             modelStars.Clear();modelStars.Add(StarRow(StarsOf(level),22));
@@ -160,6 +170,7 @@ namespace Brickora
         void UpdateModelCamera(float w,float h)
         {
             if(referenceCamera==null)return;
+            if(sceneOpen){referenceCamera.enabled=false;return;}
             bool home=homeOpen&&!libraryOpen&&SpatialMode&&!collectionPreview,stage=ModelOnStage;
             if(homeOpen!=referenceAtHome){referenceAtHome=homeOpen;ApplyReferenceVisibility();if(home){modelYaw=35;modelPitch=20;modelZoom=1;}}
             if(!home&&!stage&&!ModelWindowActive)
@@ -354,7 +365,7 @@ namespace Brickora
             pauseOverlay.style.display=pauseOpen?DisplayStyle.Flex:DisplayStyle.None;float k=Entrance(ref pauseOpened,pauseOpen);if(!pauseOpen)return;Appear(pauseCard,k);
             float cardW=Mathf.Min(w-36,390),cardH=374;HudPosition(pauseCard,40+(w-cardW)*.5f,300+Mathf.Max(12,(h-cardH)*.44f),cardW,cardH);
             int total=Mathf.Max(1,TargetCount),built=Mathf.Min(BuildCount,total);
-            pauseInfo.text=$"Level {level+1}, {game.Puzzle.Name}: {built} of {total} bricks";pauseBarFill.style.width=Length.Percent(100f*built/total);
+            pauseInfo.text=Sandbox?$"Free build: {BuildCount} bricks":$"{LevelTag}, {game.Puzzle.Name}: {built} of {total} bricks";pauseBarFill.style.width=Length.Percent(Sandbox?0:100f*built/total);pauseBarFill.parent.style.display=Sandbox?DisplayStyle.None:DisplayStyle.Flex;
         }
 
         void DestroyComfy()

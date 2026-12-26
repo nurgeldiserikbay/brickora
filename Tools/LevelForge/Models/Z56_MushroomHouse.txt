@@ -1,0 +1,55 @@
+name: Mushroom House
+file: Z56_MushroomHouse
+stage: House
+plates @0
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+bricks @1
+......
+.W..W.
+.WWWW.
+.WWWW.
+.WWWW.
+......
+part Two N 2 1 @1 E
+part TileTwo A 2 0 @1 E
+bricks @4
+......
+.WWWW.
+..WWW.
+..WWW.
+.WWWW.
+......
+part Window W 1 2 @4
+part RoundPlate Y 0 0 @1
+part RoundPlate I 5 1 @1
+part RoundPlate Y 5 4 @1
+part RoundOne G 0 4 @1
+stage: Cap
+plates @7
+.RRRR.
+RRRRRR
+RRRRRR
+RRRRRR
+RRRRRR
+.RRRR.
+bricks @8
+.RWRR.
+RRRRRW
+WRRRRR
+RRRRRR
+RRRWRR
+.RRRR.
+bricks @11
+......
+.RWRR.
+.RRRW.
+.WRRR.
+.RRWR.
+......
+part Dome R 2 2 @14
+part One A 4 1 @14

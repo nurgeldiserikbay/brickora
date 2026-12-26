@@ -1,0 +1,21 @@
+name: Seal
+file: Z71_Seal
+stage: Ice
+part PlateSix W 0 0 @0
+part PlateSix W 2 0 @0
+part PlateSix W 4 0 @0
+part WideFour A 1 1 @1
+part PlateOne A 0 2 @1
+part PlateTwo A 3 2 @1 E
+part PlateTwo A 1 5 @1 E
+part RoundOne B 4 4 @1
+part RoundPlate O 4 4 @4
+part RoundPlate O 4 0 @1
+stage: Seal
+part Square A 1 1 @4
+part Two A 1 1 @7 E
+part Eye A 1 0 @7 E
+part Eye A 2 0 @7 E
+part RoundTwoPlate R 1 0 @10
+part Dome B 1 0 @11
+part PlateSquare A 1 3 @4

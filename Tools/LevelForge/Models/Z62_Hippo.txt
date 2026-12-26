@@ -1,0 +1,47 @@
+name: Hippo
+file: Z62_Hippo
+stage: Body
+plates @0
+CCCCCC
+CCCCCC
+CCCCCC
+CCCCCC
+CCCCCC
+CCCCCC
+bricks @1
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+plates @4
+.WIIW.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+part RoundPlate G 0 4 @1
+part RoundPlate I 5 0 @1
+stage: Head
+bricks @5
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+plates @8
+..AA..
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+..AA..
+part Eye A 1 1 @9 E
+part Eye A 4 1 @9 E
+part RoundPlate A 1 2 @9
+part RoundPlate A 4 2 @9
+part RoundPlate K 2 0 @9
+part RoundPlate K 3 0 @9

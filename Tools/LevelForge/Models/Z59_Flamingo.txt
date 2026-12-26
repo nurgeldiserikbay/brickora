@@ -1,0 +1,21 @@
+name: Flamingo
+file: Z59_Flamingo
+stage: Pond
+part PlateLong C 0 0 @0 E
+part PlateLong C 0 2 @0 E
+part RoundTwoPlate G 2 1 @1
+part RoundPlate I 3 3 @1
+part RoundOne L 0 3 @1
+part RoundOne I 1 2 @1
+part RoundOne I 1 2 @4
+stage: Bird
+part Wide I 0 1 @7
+part SlopeSquare I 0 2 @10 S
+part PlateOne I 1 1 @10
+part RoundOne I 0 1 @10
+part RoundOne I 0 1 @13
+part Eye I 0 0 @16
+part One I 0 1 @16
+part PlateTwo I 0 0 @19
+part PlateOne W 0 0 @15
+part RoundPlate K 0 0 @14

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Pig
+Body|WideThreeFour,Pink,200,96,450,22;PlateLong,Pink,200,192,200,0;PlateFour,Pink,50,192,300,0;PlateFour,Pink,350,192,300,0;PlateSquare,Pink,200,192,500,0;PlateOne,Pink,50,192,550,0;PlateOne,Pink,350,192,550,0;One,Pink,50,0,550,0;One,Pink,350,0,550,0;WideFour,Pink,200,96,200,22;One,Pink,50,0,250,0;One,Pink,350,0,250,0
+Head|WideFive,Pink,200,224,350,0;Four,Pink,50,224,400,0;Four,Pink,350,224,400,0;Two,Pink,200,224,50,18;Eye,Pink,50,224,150,18;Eye,Pink,350,224,150,18;PlateLong,Pink,200,320,300,0;PlateTwo,Pink,200,320,550,22;PlateFour,Pink,50,320,400,0;PlateFour,Pink,350,320,400,0;Cone,Pink,50,320,150,0;Cone,Pink,350,320,150,0;RoundPlate,Pink,150,352,550,0

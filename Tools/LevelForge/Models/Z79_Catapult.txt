@@ -1,0 +1,26 @@
+name: Catapult
+file: Z79_Catapult
+stage: Frame
+part PlateSix G 0 0 @0 E
+part PlateSix G 0 2 @0 E
+part PlateSix G 0 4 @0 E
+part Six N 0 0 @1
+part Six N 3 0 @1
+part Two N 1 0 @1 E
+part Two N 1 5 @1 E
+part Two N 0 2 @4
+part Two N 3 2 @4
+part Two N 0 2 @7
+part Two N 3 2 @7
+part Four A 0 2 @10 E
+stage: Arm
+part PlateSix N 1 0 @13
+part Square A 1 0 @10
+part RoundTwo N 1 4 @14
+part Dome A 1 4 @17
+stage: Stones
+part RoundOne A 4 0 @1
+part RoundOne A 5 0 @1
+part RoundOne A 4 1 @1
+part RoundOne A 4 0 @4
+part RoundPlate A 5 4 @1

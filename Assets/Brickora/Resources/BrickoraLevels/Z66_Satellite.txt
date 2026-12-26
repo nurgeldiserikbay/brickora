@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Satellite
+Stand|PlateLong,Gray,600,0,200,0;RoundTwo,Gray,700,32,200,0;PlateLong,Gray,800,0,200,0;Square,Yellow,700,128,200,0;PlateSquare,Yellow,700,224,200,0
+Panels|PlateLong,Gray,700,256,200,18;PlateSix,Blue,300,224,200,18;PlateSix,Blue,1100,224,200,18;TileSquare,Azure,100,256,200,0;TileSquare,Azure,300,256,200,0;TileTwo,Azure,450,256,200,0;TileTwo,Azure,950,256,200,0;TileSquare,Azure,1100,256,200,0;TileSquare,Azure,1300,256,200,0
+Dish|Square,Yellow,700,288,200,0;PlateSquare,Gray,700,384,200,0;Dome,White,700,416,200,0

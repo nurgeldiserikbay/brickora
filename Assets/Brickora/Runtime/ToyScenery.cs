@@ -13,7 +13,8 @@ namespace Brickora
         {
             public Color Top,Horizon,Ground,Near,Leaf,Leaf2,Trunk,Wall,Roof,Rock,Cloud,Accent,Accent2;
         }
-        public enum Kind { Meadow, Seaside, Sunset, Candy, Forest, Snow, Night }
+        // Same order as the styles in Brickora.Core.WorldPlan.
+        public enum Kind { Meadow, Seaside, Sunset, Candy, Forest, Snow, Night, Farm, Safari, Kingdom }
 
         static readonly Vector3 sun=new Vector3(-.45f,.8f,-.4f).normalized;
         readonly List<Vector3> vertices=new List<Vector3>();readonly List<Color> colors=new List<Color>();readonly List<int> triangles=new List<int>();
@@ -116,6 +117,11 @@ namespace Brickora
                 case Kind.Night:
                     for(int i=0;i<3;i++){float a=i*2.1f;Cone(at+new Vector3(Mathf.Cos(a)*.5f*s,0,Mathf.Sin(a)*.5f*s),.38f*s,(1.3f+.6f*i)*s,i==1?palette.Accent:leaf,6);}
                     break;
+                case Kind.Safari:
+                    // Acacia: a thin trunk under a wide flat crown.
+                    Drum(at,.2f*s,1.7f*s,palette.Trunk,9);Box(at+new Vector3(.35f*s,1.2f*s,0),new Vector3(.8f*s,.18f*s,.18f*s),palette.Trunk,0);
+                    Drum(at+Vector3.up*1.6f*s,1.6f*s,.32f*s,leaf,16);Drum(at+Vector3.up*1.9f*s,1.15f*s,.3f*s,leaf,14);
+                    break;
                 default:
                     // Stacked round leaves with studs, the Brickora tree.
                     Drum(at,.3f*s,1.1f*s,palette.Trunk,10);
@@ -123,8 +129,23 @@ namespace Brickora
                     break;
             }
         }
-        void House(Vector3 at,float s,float turn)
+        void House(Vector3 at,float s,float turn,Kind kind=Kind.Meadow)
         {
+            if(kind==Kind.Kingdom)
+            {
+                // A round tower with a pointed roof and a flag.
+                Drum(at,1.05f*s,3.4f*s,palette.Wall,14);Drum(at+Vector3.up*3.4f*s,1.25f*s,.4f*s,palette.Wall,14);
+                Cone(at+Vector3.up*3.8f*s,1.3f*s,2.2f*s,random.Next(2)==0?palette.Roof:palette.Accent,14);
+                Box(at+Vector3.up*5.9f*s,new Vector3(.08f*s,1f*s,.08f*s),palette.Trunk);Box(at+new Vector3(.35f*s,6.5f*s,0),new Vector3(.6f*s,.38f*s,.06f*s),palette.Accent2,turn);
+                return;
+            }
+            if(kind==Kind.Safari)
+            {
+                // A round hut with a grass roof.
+                Drum(at,1.1f*s,1.4f*s,palette.Wall,14);Cone(at+Vector3.up*1.3f*s,1.55f*s,1.5f*s,palette.Leaf2,14);
+                Box(at+Quaternion.Euler(0,turn,0)*new Vector3(0,0,-1.08f*s),new Vector3(.6f*s,1f*s,.1f*s),palette.Trunk,turn);
+                return;
+            }
             var q=Quaternion.Euler(0,turn,0);var wall=random.Next(3)==0?palette.Accent2:palette.Wall;var roof=random.Next(3)==0?palette.Accent:palette.Roof;
             Box(at,new Vector3(3.2f*s,2f*s,2.4f*s),wall,turn);
             Box(at+q*new Vector3(-.6f*s,0,-1.22f*s),new Vector3(.7f*s,1.2f*s,.1f*s),palette.Trunk,turn);
@@ -138,9 +159,9 @@ namespace Brickora
             int steps=6;float turn=Range(0,90);
             for(int i=0;i<steps;i++)
             {
-                float w=s*(1f-i/(steps+.6f)),h=s*.19f;bool cap=i>=steps-2&&kind!=Kind.Sunset;if(kind==Kind.Seaside){h*=.62f;if(i==steps-1)break;}
+                float w=s*(1f-i/(steps+.6f)),h=s*.19f;bool cap=i>=steps-2&&kind!=Kind.Sunset&&kind!=Kind.Safari;if(kind==Kind.Seaside||kind==Kind.Farm){h*=.62f;if(i==steps-1)break;}
                 var q=Quaternion.Euler(0,turn,0);var shift=q*new Vector3(Range(-.05f,.05f)*s,0,Range(-.05f,.05f)*s);
-                Box(at+shift+Vector3.up*h*i,new Vector3(w,h,w*.82f),cap?kind==Kind.Seaside?palette.Leaf:palette.Cloud:i%2==0?palette.Rock:Color.Lerp(palette.Rock,palette.Ground,.25f),turn,i==steps-1?2:0,2);
+                Box(at+shift+Vector3.up*h*i,new Vector3(w,h,w*.82f),cap?kind==Kind.Seaside||kind==Kind.Farm?palette.Leaf:palette.Cloud:i%2==0?palette.Rock:Color.Lerp(palette.Rock,palette.Ground,.25f),turn,i==steps-1?2:0,2);
             }
         }
         void Hill(Vector3 at,float s)=>Ball(at-Vector3.up*s*.05f,s,Color.Lerp(palette.Ground,palette.Leaf,.35f),true,.34f);
@@ -167,7 +188,7 @@ namespace Brickora
                     if(kind==Kind.Seaside&&what<=1)Drum(p-Vector3.up*.12f,size*(what==1?3.4f:1.9f),.34f,palette.Near,18);
                     if(what==3)Mountain(p,size,kind);
                     else if(what==2)Hill(p,size);
-                    else if(what==1){if(kind==Kind.Night||kind==Kind.Seaside&&size<1.35f)Tree(p,size*1.4f,kind);else House(p,size,facing+turn);}
+                    else if(what==1){if(kind==Kind.Night||kind==Kind.Seaside&&size<1.35f)Tree(p,size*1.4f,kind);else House(p,size,facing+turn,kind);}
                     else if(what==0)Tree(p,size,kind);
                     else{Drum(p,size*.45f,size*.9f,palette.Leaf,7);Drum(p+Vector3.up*size*.9f,size,size*.7f,random.Next(2)==0?palette.Accent:palette.Accent2,8);}
                 }
@@ -208,7 +229,7 @@ namespace Brickora
             for(int i=0;i<3;i++)Drum(new Vector3(.12f*i,-1.15f-.68f*i,0),3.3f-.95f*i,.7f,i%2==0?palette.Rock:Color.Lerp(palette.Rock,palette.Trunk,.35f),16);
             Drum(new Vector3(0,-.5f,0),3.9f,.7f,palette.Ground,18);
             Tree(new Vector3(-1.4f,.2f,.4f),1.05f,kind);Tree(new Vector3(1.9f,.2f,-.5f),.8f,kind);
-            if(kind!=Kind.Night)House(new Vector3(.7f,.2f,.9f),.6f,160);
+            if(kind!=Kind.Night)House(new Vector3(.7f,.2f,.9f),.6f,160,kind);
             return Build("Floating island");
         }
         public Mesh Star()

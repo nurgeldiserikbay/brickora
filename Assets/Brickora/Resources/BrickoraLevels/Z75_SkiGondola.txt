@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Ski Gondola
+Pylon|PlateLong,White,300,0,100,22;Square,Red,100,32,200,0;Cone,Green,350,32,50,0;PlateLong,White,300,0,300,22;PlateFour,White,50,0,200,0;Square,White,100,128,200,0;ConeTwo,Green,500,32,300,0;Square,Red,100,224,200,0;PlateFour,White,550,0,200,0;Square,White,100,320,200,0;Square,Red,100,416,200,0;Six,Gray,300,512,150,18;Six,Gray,300,512,250,18
+Cabin|RoundOne,Black,350,416,150,0;RoundOne,Black,550,416,250,0;PlateWide,Red,450,384,200,18;Window,Azure,400,288,150,18;One,Red,550,288,150,0;Three,Red,450,288,250,18;Window,Azure,400,192,150,18;One,Red,550,192,150,0;Three,White,450,192,250,18;PlateWide,White,450,160,200,18

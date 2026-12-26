@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Monkey
+Body|PlateLong,Green,300,0,100,22;WideThreeFour,Brown,300,32,250,22;One,Brown,150,32,50,0;One,Brown,450,32,50,0;PlateLong,Green,300,0,300,22;One,Brown,150,128,150,0;Two,Tan,300,128,150,22;One,Brown,450,128,150,0;Four,Brown,300,128,250,22;Two,Brown,300,128,350,22;PlateOne,Yellow,150,128,50,0;PlateOne,Yellow,450,128,50,0
+Head|PlateLong,Brown,300,224,200,22;One,Brown,150,256,150,0;One,Brown,450,256,150,0;Four,Brown,300,256,250,22;Eye,Tan,250,256,150,18;Eye,Tan,350,256,150,18;PlateTwo,Brown,100,352,150,22;PlateTwo,Brown,500,352,150,22;PlateWide,Brown,300,352,150,0;PlateOne,Brown,150,352,250,0;PlateOne,Brown,450,352,250,0;RoundOne,Tan,50,256,150,0;RoundOne,Tan,550,256,150,0;Two,Tan,300,256,50,22

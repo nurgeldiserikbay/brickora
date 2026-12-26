@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Alien
+Body|PlateThree,Lime,150,224,150,22;Wide,Lime,250,128,200,18;RoundOne,Lime,50,128,150,0;PlateTwo,Lime,400,224,150,22;PlateThree,Lime,250,224,250,22;Two,Lime,150,32,200,0;Two,Lime,350,32,200,0;RoundOne,Lime,450,128,150,0;PlateSix,Gray,300,0,100,18;PlateSix,Gray,300,0,300,18;RoundPlate,White,50,32,50,0;RoundPlate,White,550,32,50,0;RoundPlate,Gray,550,32,350,0
+Head|Wide,Lime,250,256,200,22;PlateWide,Lime,250,352,100,22;PlateThree,Lime,250,352,250,22;Eye,Lime,150,256,50,18;Eye,Lime,250,256,50,18;Eye,Lime,350,256,50,18;RoundOne,Lime,150,384,150,0;RoundOne,Lime,350,384,150,0;RoundPlate,Yellow,150,480,150,0;RoundPlate,Yellow,350,480,150,0

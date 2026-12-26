@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Hay Wagon
+Chassis|PlateLong,Brown,100,128,400,0;PlateSix,Gray,200,96,300,0;PlateLong,Brown,300,128,200,0;PlateSquare,Brown,300,128,500,0;PlateSquare,Brown,100,128,100,0;Wheels,Black,200,0,150,0;Wheels,Black,200,0,450,0;PlateSquare,Gray,200,64,0,0
+Rails|Four,Brown,200,160,50,22;Five,Brown,50,160,350,0;Five,Brown,350,160,350,0;Two,Brown,200,160,550,22;Lamp,Yellow,50,256,50,18;Lamp,Yellow,350,256,50,18
+Hay|One,Yellow,50,256,250,0;One,Yellow,350,256,250,0;One,Yellow,50,256,350,0;One,Yellow,350,256,350,0;WideFour,Yellow,200,160,300,0;RoundOne,Orange,50,256,450,0;RoundOne,Orange,350,256,150,0;WideFour,Yellow,200,256,300,0;RoundPlate,Green,50,352,450,0;RoundPlate,Green,350,352,150,0;Square,Yellow,200,352,300,0

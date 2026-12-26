@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Flamingo
+Pond|PlateLong,Azure,200,0,100,18;RoundTwoPlate,Green,300,32,200,0;PlateLong,Azure,200,0,300,18;RoundPlate,Pink,350,32,350,0;RoundOne,Lime,50,32,350,0;RoundOne,Pink,150,32,250,0;RoundOne,Pink,150,128,250,0
+Bird|Wide,Pink,100,224,250,0;SlopeSquare,Pink,100,320,300,4;PlateOne,Pink,150,320,150,0;RoundOne,Pink,50,320,150,0;RoundOne,Pink,50,416,150,0;One,Pink,50,512,150,0;PlateTwo,Pink,50,608,100,0;Eye,Pink,50,512,50,0;PlateOne,White,50,480,50,0;RoundPlate,Black,50,448,50,0

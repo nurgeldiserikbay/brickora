@@ -1,0 +1,30 @@
+name: Reindeer
+file: Z73_Reindeer
+stage: Body
+part PlateTwo K 1 0 @0
+part PlateTwo K 5 0 @0
+part Two N 1 0 @1
+part Two N 5 0 @1
+plates @4
+.TTTTT
+.TTTTT
+bricks @5
+.NNNNN
+.NNNNN
+part SlopeTwo W 5 0 @8 E
+part PlateWide R 2 0 @8 E
+part RoundPlate Y 2 0 @9
+part RoundPlate Y 4 1 @9
+stage: Head
+part PlateSquare R 0 0 @8
+part Two N 1 0 @9
+part Eye N 1 0 @12 E
+part Eye N 1 1 @12 E
+part Lamp R 0 0 @12
+part Lamp R 0 1 @12
+part PlateSquare N 0 0 @15
+part RoundOne T 1 0 @16
+part RoundOne T 1 1 @16
+part PlateFour T 1 -1 @19
+part Cone T 1 -1 @20
+part Cone T 1 2 @20

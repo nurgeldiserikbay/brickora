@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Sand Castle
+Walls|PlateLong,Tan,500,0,400,0;Two,Tan,550,32,300,0;One,Tan,450,32,250,0;One,Tan,450,32,350,0;Four,Tan,500,32,550,22;Two,Tan,500,128,250,22;Two,Tan,500,128,350,22;PlateLong,Tan,200,0,500,22;PlateWide,Tan,700,0,450,0;Three,Tan,450,128,550,22;One,Tan,650,128,550,0;Four,Tan,250,32,400,0;Six,Tan,750,32,300,0;PlateLong,Tan,200,0,300,22;Five,Tan,250,128,350,0;PlateTwo,Tan,700,0,250,22;PlateTwo,Tan,750,0,100,0;Six,Tan,750,128,300,0;Two,Tan,250,32,100,0;PlateWide,Tan,150,0,100,22;Four,Tan,400,128,50,22;Arch,Tan,500,32,50,18;PlateLong,Tan,500,0,100,22;One,Tan,650,128,50,0
+Towers|RoundTwo,Tan,300,224,100,0;RoundTwo,Tan,700,224,100,0;RoundTwo,Tan,300,224,500,0;RoundTwo,Tan,700,224,500,0;Square,Tan,500,224,300,0;RoundTwo,Tan,300,320,100,0;RoundTwo,Tan,700,320,100,0;Square,Tan,500,320,300,0;RoundTwoPlate,Tan,500,416,300,0;RoundOne,Gray,450,448,250,0;RoundOne,Gray,450,544,250,0;PlateTwo,Red,500,640,250,18
+Beach|RoundTwo,Red,100,32,100,0;TileTwo,Blue,50,32,400,0;RoundPlate,Blue,150,32,450,0;RoundPlate,White,150,32,250,0;RoundPlate,Pink,50,32,550,0;RoundPlate,Orange,150,32,550,0;RoundTwoPlate,Yellow,100,128,100,0

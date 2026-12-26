@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Brickora.Core;
+
+// The daily figure and free build.
+internal static class SpecialsChecks
+{
+    static void Require(bool ok, string label) { if (!ok) throw new Exception(label); Console.WriteLine("PASS " + label); }
+
+    public static void Run(IReadOnlyList<Puzzle> catalog)
+    {
+        // Daily figure: the same figure all day, a short one, never twice in a row.
+        int today = DailyFigure.Day(new DateTime(2026, 12, 26, 23, 59, 0));
+        Require(today == DailyFigure.Day(new DateTime(2026, 12, 26, 0, 1, 0)) && today + 1 == DailyFigure.Day(new DateTime(2026, 12, 27, 0, 0, 1)), "a daily figure lasts one calendar day");
+        int pool = catalog.Count(DailyFigure.Eligible);
+        Require(pool >= 30, $"many figures can be the daily figure ({pool})");
+        var picks = Enumerable.Range(today - 1000, 2400).Select(d => DailyFigure.Pick(catalog, catalog.Count, d)).ToArray();
+        Require(picks.All(i => i >= 0 && i < catalog.Count && DailyFigure.Eligible(catalog[i])), "every day picks a short figure from the catalog");
+        Require(Enumerable.Range(1, picks.Length - 1).All(i => picks[i] != picks[i - 1]), "no figure is the daily figure two days in a row");
+        Require(DailyFigure.Pick(catalog, catalog.Count, today) == DailyFigure.Pick(catalog.ToArray(), catalog.Count, today), "the pick depends only on the date and the catalog");
+        // Within one round every figure comes once.
+        int start = (int)Math.Ceiling((today + 0.0) / pool) * pool;
+        var round = Enumerable.Range(start, pool).Select(d => DailyFigure.Pick(catalog, catalog.Count, d)).ToArray();
+        Require(round.Distinct().Count() >= pool - 1, $"a round of {pool} days shows (almost) every figure once ({round.Distinct().Count()})");
+        Require(DailyFigure.Pick(catalog, 0, today) == -1 && DailyFigure.Pick(Array.Empty<Puzzle>(), 0, today) == -1, "no catalog, no daily figure");
+
+        // The copy: same model and steps, its own name, so its save and stars are its own.
+        var source = catalog[DailyFigure.Pick(catalog, catalog.Count, today)];
+        var copy = DailyFigure.Copy(source);
+        SpatialPuzzle.TryFromLegacy(source, out var original);
+        Require(copy != null && copy.Name == DailyFigure.Prefix + source.Name && copy.Name != source.Name, $"the daily copy has its own name ({copy?.Name})");
+        Require(copy.Spatial.Target.Count == original.Target.Count && copy.Spatial.Stages.Count == original.Stages.Count && copy.Spatial.Supply.Count == original.Supply.Count, "the daily copy keeps parts, steps and supply");
+        var build = copy.Spatial.CreateBuild();
+        Require(build.TryRestore(original.Target) && copy.Spatial.IsComplete(build), "building the figure completes the daily copy");
+        Require(catalog.All(p => p.Name != copy.Name), "no catalog figure shares the daily copy's name");
+
+        // Streak: one more for the next day, back to one after a gap, same on the same day.
+        Require(DailyFigure.Streak(int.MinValue, 0, today) == 1 && DailyFigure.Streak(today - 1, 4, today) == 5 && DailyFigure.Streak(today - 2, 4, today) == 1 && DailyFigure.Streak(today, 4, today) == 4, "the streak counts days in a row");
+
+        // Free build: plenty of every listed brick in every colour, never complete.
+        var free = FreeBuild.Create(SpatialCatalog.Standard);
+        Require(free != null && free.Name == FreeBuild.Name && catalog.All(p => p.Name != free.Name), "free build is a puzzle of its own");
+        int inks = Enum.GetValues(typeof(Ink)).Length;
+        Require(free.Spatial.Supply.Count == FreeBuild.Shapes.Length * inks && free.Spatial.Supply.All(s => s.Count == FreeBuild.Each), $"free build has {FreeBuild.Each} of {FreeBuild.Shapes.Length} kinds in {inks} colours");
+        Require(FreeBuild.Shapes.Distinct().Count() == FreeBuild.Shapes.Length, "free build lists each kind once");
+        var sandbox = free.Spatial.CreateBuild();
+        int placed = 0;
+        foreach (var shape in new[] { Shape.Four, Shape.Two, Shape.SlopeTwo })
+        {
+            Require(SpatialCatalog.Standard.TryCreate(shape.ToString(), placed + 1, Ink.Blue, new SpatialPose(new SpatialPoint(200, 0, 50), 0), out var first), "free build makes a " + shape);
+            if (placed == 0) { Require(sandbox.Place(first), "the first brick stands anywhere in free build"); placed++; }
+            else if (sandbox.TryPreviewPlace(shape.ToString(), Ink.Blue, new SpatialPose(new SpatialPoint(200, 96, 50), 0), 300, out var on) && sandbox.Place(on)) placed++;
+        }
+        Require(placed >= 2 && !free.Spatial.IsComplete(sandbox), $"bricks snap together in free build ({placed})");
+        Require(SpatialBuildSave.TryEncode(sandbox, out var raw) && SpatialBuildSave.RestoreLatest(raw, null, free.Spatial.CreateBuild()) == SpatialSaveSource.Primary, "a free build saves and loads");
+    }
+}

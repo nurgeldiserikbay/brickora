@@ -1,0 +1,88 @@
+name: Red Barn
+file: Z53_RedBarn
+seed: 4
+stage: Walls
+plates @0
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+GGGGGG
+bricks @1
+......
+......
+RWNNWR
+R....R
+R....R
+R....R
+R....R
+R....R
+R....R
+RRRRRR
+bricks @4
+......
+......
+RWNNWR
+R....R
+R....R
+.....R
+.....R
+R....R
+R....R
+RRRRRR
+part Window W 0 5 @4
+bricks @7
+......
+......
+RWWWWR
+R....R
+R....R
+R....R
+R....R
+R....R
+R....R
+RRRRRR
+part Square Y 4 0 @1
+part RoundOne O 0 0 @1
+part RoundPlate G 0 0 @4
+part RoundOne O 1 1 @1
+stage: Trim
+plates @10
+......
+......
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+part Window W 2 2 @11 E
+part Two R 2 9 @11 E
+stage: Roof
+part SlopeSquare R 0 2 @11 W
+part SlopeSquare R 0 4 @11 W
+part SlopeSquare R 0 6 @11 W
+part SlopeSquare R 0 8 @11 W
+part SlopeSquare R 4 2 @11 E
+part SlopeSquare R 4 4 @11 E
+part SlopeSquare R 4 6 @11 E
+part SlopeSquare R 4 8 @11 E
+part SlopeSquare R 1 2 @14 W
+part SlopeSquare R 1 4 @14 W
+part SlopeSquare R 1 6 @14 W
+part SlopeSquare R 1 8 @14 W
+part SlopeSquare R 3 2 @14 E
+part SlopeSquare R 3 4 @14 E
+part SlopeSquare R 3 6 @14 E
+part SlopeSquare R 3 8 @14 E
+part PlateLong W 2 2 @17
+part PlateLong W 2 6 @17
+part Square W 2 5 @18
+part ConeTwo R 2 5 @21

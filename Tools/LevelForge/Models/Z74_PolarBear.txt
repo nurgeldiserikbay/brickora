@@ -1,0 +1,44 @@
+name: Polar Bear
+file: Z74_PolarBear
+stage: Body
+part PlateSix W 0 2 @0
+part PlateSix W 2 2 @0
+part PlateSix W 4 2 @0
+part One W 1 2 @1
+part One W 4 2 @1
+part Square W 1 6 @1
+part Square W 3 6 @1
+bricks @4
+......
+......
+.WWWW.
+.WWWW.
+.WWWW.
+.WWWW.
+.WWWW.
+bricks @7
+......
+......
+.WWWW.
+.WWWW.
+.WWWW.
+.WWWW.
+.WWWW.
+part RoundPlate W 2 6 @10
+part PlateOne O 5 4 @1
+part RoundPlate C 0 7 @1
+stage: Head
+bricks @10
+..WW..
+.W..W.
+.WWWW.
+part Eye W 2 1 @10 E
+part Eye W 3 1 @10 E
+plates @13
+..WW..
+.WWWW.
+.WWWW.
+part RoundPlate K 2 0 @14
+part RoundPlate K 3 0 @14
+part RoundPlate W 1 2 @14
+part RoundPlate W 4 2 @14

@@ -1,0 +1,29 @@
+name: Swing
+file: Z46_Swing
+stage: Frame
+plates @0
+GGGGGG
+GGGGGG
+GGGGGG
+part RoundPlate I 2 0 @1
+part RoundPlate Y 3 2 @1
+part One B 0 0 @1
+part One B 0 2 @1
+part One B 5 0 @1
+part One B 5 2 @1
+part One B 0 0 @4
+part One B 0 2 @4
+part One B 5 0 @4
+part One B 5 2 @4
+part Three B 0 0 @7
+part Three B 5 0 @7
+part One B 0 1 @10
+part One B 5 1 @10
+part Six R 0 1 @13 E
+stage: Seat
+part RoundOne A 1 1 @10
+part RoundOne A 4 1 @10
+part RoundOne A 1 1 @7
+part RoundOne A 4 1 @7
+part PlateFour Y 1 1 @6 E
+part TileTwo O 2 1 @7 E

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Snow Plow
+Truck|Wheels,Black,100,0,250,0;PlateSix,Gray,100,96,400,0;Wheels,Black,100,0,550,0;Square,Orange,100,128,300,0;Wide,Orange,100,128,550,0
+Blade|PlateLong,Yellow,100,128,100,18;One,Yellow,-50,32,50,0;One,Black,50,32,50,0;One,Yellow,150,32,50,0;One,Black,250,32,50,0;Lamp,Orange,-50,160,50,18;Lamp,Orange,250,160,50,18
+Cab|Window,Azure,100,224,350,18;Two,Orange,100,224,450,18;SlopeSquare,Gray,100,224,600,4;TileTwo,Black,100,224,250,18;PlateWide,Orange,100,320,450,0;Lamp,Orange,50,352,450,18;RoundPlate,Yellow,150,352,450,0

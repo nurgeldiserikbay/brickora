@@ -1,0 +1,28 @@
+name: Ski Gondola
+file: Z75_SkiGondola
+stage: Pylon
+plates @0
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+part Square R 0 1 @1
+part Square W 0 1 @4
+part Square R 0 1 @7
+part Square W 0 1 @10
+part Square R 0 1 @13
+part Six A 0 1 @16 E
+part Six A 0 2 @16 E
+part ConeTwo G 4 2 @1
+part Cone G 3 0 @1
+stage: Cabin
+part RoundOne K 3 1 @13
+part RoundOne K 5 2 @13
+part PlateWide R 3 1 @12 E
+part Window C 3 1 @9 E
+part One R 5 1 @9
+part Three R 3 2 @9 E
+part Window C 3 1 @6 E
+part One R 5 1 @6
+part Three W 3 2 @6 E
+part PlateWide W 3 1 @5 E

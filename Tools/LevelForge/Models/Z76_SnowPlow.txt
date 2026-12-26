@@ -1,0 +1,24 @@
+name: Snow Plow
+file: Z76_SnowPlow
+stage: Truck
+part Wheels K 0 2 @0
+part Wheels K 0 5 @0
+part PlateSix A 0 1 @3
+part Square O 0 2 @4
+part Wide O 0 4 @4
+stage: Blade
+part One Y -1 0 @1
+part One K 0 0 @1
+part One Y 1 0 @1
+part One K 2 0 @1
+part PlateLong Y -1 0 @4 E
+part Lamp O -1 0 @5 E
+part Lamp O 2 0 @5 E
+stage: Cab
+part Window C 0 3 @7 E
+part Two O 0 4 @7 E
+part SlopeSquare A 0 5 @7 S
+part PlateWide O 0 3 @10
+part Lamp O 0 4 @11 E
+part RoundPlate Y 1 4 @11
+part TileTwo K 0 2 @7 E

@@ -1,0 +1,42 @@
+name: Lion
+file: Z63_Lion
+stage: Body
+part One T 1 2 @0
+part One T 4 2 @0
+part One T 1 6 @0
+part One T 4 6 @0
+bricks @3
+......
+......
+.TTTT.
+.TTTT.
+.TTTT.
+.TTTT.
+.TTTT.
+plates @6
+......
+......
+......
+.TTTT.
+.TTTT.
+.TTTT.
+.TTTT.
+part PlateThree T 2 5 @7
+part RoundOne N 2 7 @4
+stage: Mane
+bricks @6
+OTKKTO
+OOOOOO
+OOOOOO
+bricks @9
+OT..TO
+ONOONO
+OOOOOO
+part Eye T 2 0 @9 E
+part Eye T 3 0 @9 E
+bricks @12
+OOOOOO
+ONOONO
+.OOOO.
+part RoundPlate T 1 1 @15
+part RoundPlate T 4 1 @15

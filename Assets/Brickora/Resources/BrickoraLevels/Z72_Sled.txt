@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Sled
+Runners|PlateLong,Brown,200,96,100,22;Arch,Red,50,0,300,0;Arch,Red,350,0,300,0;PlateThree,Gray,150,64,-50,0;PlateLong,Brown,200,96,300,22;PlateLong,Brown,200,96,500,22
+Load|CurveSquare,Red,100,128,100,4;CurveSquare,Red,300,128,100,4;Two,Red,100,128,550,18;Two,Red,300,128,550,18;Square,Green,300,128,300,0;One,Blue,50,128,350,0;One,Yellow,150,128,250,0;RoundPlate,Yellow,50,224,50,0;RoundPlate,Yellow,350,224,50,0;RoundPlate,Yellow,250,224,250,0;RoundPlate,Red,50,224,350,0

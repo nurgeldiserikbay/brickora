@@ -19,7 +19,7 @@ namespace Brickora
         // Levels finished before stars were rated keep the three they showed.
         int StarsOf(int index)=>Mathf.Clamp(PlayerPrefs.GetInt(StarsKey(index),IsCollected(index)?StarRating.Max:0),0,StarRating.Max);
         int EarnedStars=>StarRating.Compute(hintsUsed,TargetCount);
-        bool HasNextLevel=>level+1<levels.Length;
+        bool HasNextLevel=>!Special&&level+1<catalogCount;
 
         void LoadHints()=>hintsUsed=Mathf.Max(0,PlayerPrefs.GetInt(HintsKey(level),0));
         void SetHints(int count){hintsUsed=count;PlayerPrefs.SetInt(HintsKey(level),count);}
@@ -28,14 +28,17 @@ namespace Brickora
 
         int BuiltInWorld(int world)
         {
-            int n=0;for(int i=0;i<Worlds.Length(world,levels.Length);i++)if(IsCollected(Worlds.Start(world)+i))n++;return n;
+            int n=0;for(int i=0;i<Worlds.Length(world,catalogCount);i++)if(IsCollected(Worlds.Start(world)+i))n++;return n;
         }
         int StarsInWorld(int world)
         {
-            int n=0;for(int i=0;i<Worlds.Length(world,levels.Length);i++)n+=StarsOf(Worlds.Start(world)+i);return n;
+            int n=0;for(int i=0;i<Worlds.Length(world,catalogCount);i++)n+=StarsOf(Worlds.Start(world)+i);return n;
         }
         void PlayNextLevel()
         {
+            // After the daily figure: back home, on the path.
+            if(Special){CancelAllPointers();homeOpen=true;return;}
+            if(SceneOnTheWay())return;
             if(HasNextLevel)LevelBreak(()=>{LoadLevel(level+1);EnterBuild();});else OpenLibrary(false);
         }
 
@@ -54,8 +57,8 @@ namespace Brickora
         // ---------------------------------------------------------------
         // Result: a sheet under the living model
         // ---------------------------------------------------------------
-        const float FinishSheetHeight=322,FinishSide=372;
-        VisualElement finishSheet,finishWorldFill;Label finishTitle,finishCaption,finishWorldName,finishWorldCount;UiButton finishGo;bool starsAtOnce;
+        const float FinishSheetHeight=340,FinishSide=372;
+        VisualElement finishSheet,finishWorldFill;Label finishTitle,finishCaption,finishWorldName,finishWorldCount;UiButton finishGo,finishScene;bool starsAtOnce;
         readonly List<UiImage> finishStarViews=new List<UiImage>();
         bool FinishCardActive=>RetainedHudActive&&completed&&!Celebrating&&finishSheet!=null;
 
@@ -71,10 +74,15 @@ namespace Brickora
             }
             finishTitle=ToyLabel("",28,Kit.Ink);finishTitle.style.height=36;finishSheet.Add(finishTitle);
             finishCaption=Text("",15,Kit.Soft);finishCaption.style.height=21;finishSheet.Add(finishCaption);
-            var words=HudRow();words.pickingMode=PickingMode.Ignore;words.style.height=21;words.style.marginTop=12;finishSheet.Add(words);
+            // The world's scene: where the new figure now stands.
+            finishScene=new UiButton(()=>{Play(false);OpenScene(CurrentWorld,level);}){text=""};finishScene.tooltip="See the scene";Pad(finishScene,0);finishScene.style.marginTop=10;finishScene.style.paddingLeft=12;finishScene.style.paddingRight=8;finishScene.style.paddingTop=6;finishScene.style.paddingBottom=8;
+            finishScene.style.height=50;Border(finishScene,0,Color.clear);finishScene.style.backgroundColor=Kit.Sand;RoundElement(finishScene,16);finishScene.style.flexDirection=FlexDirection.Row;finishScene.style.alignItems=Align.Center;Springy(finishScene);finishSheet.Add(finishScene);
+            var sceneWords=new VisualElement{pickingMode=PickingMode.Ignore};sceneWords.style.flexGrow=1;finishScene.Add(sceneWords);
+            var words=HudRow();words.pickingMode=PickingMode.Ignore;words.style.height=21;sceneWords.Add(words);
             finishWorldName=Text("",14,Kit.Ink);finishWorldName.style.flexGrow=1;finishWorldName.style.unityTextAlign=TextAnchor.MiddleLeft;words.Add(finishWorldName);
             finishWorldCount=Text("",14,Kit.Soft);words.Add(finishWorldCount);
-            Track(finishSheet,10,out finishWorldFill).style.marginTop=3;
+            Track(sceneWords,10,out finishWorldFill).style.marginTop=3;
+            var more=SymbolLabel("Next",24,Kit.Ink);if(more!=null){more.style.marginLeft=6;finishScene.Add(more);}
             // Shown only when a rewarded video is ready and a star is missing.
             finishStar=Press(finishSheet,"Watch a video for 1 more star","Play",WatchForStar,Kit.Cream,0,38,19,14);finishStar.style.marginTop=8;finishStar.style.display=DisplayStyle.None;
             finishGo=Press(finishSheet,"Next level","Play",PlayNextLevel,Kit.Sun,0,62,27,24);finishGo.style.marginTop=14;
@@ -91,14 +99,22 @@ namespace Brickora
             bool wide=w>h;float width=wide?FinishSide:Mathf.Min(w,560);finishSheet[0].style.bottom=wide?0:-320;
             if(wide)HudPosition(finishSheet,w-width-14+(1-Mathf.Min(1,k))*width,(h-FinishSheetHeight)*.5f+20,width,FinishSheetHeight);
             else HudPosition(finishSheet,(w-width)*.5f,h-FinishSheetHeight+(1-k)*(k<1?FinishSheetHeight:40),width,FinishSheetHeight);
-            int stars=EarnedStars,world=CurrentWorld,built=BuiltInWorld(world),count=Worlds.Length(world,levels.Length);
+            int stars=EarnedStars,world=CurrentWorld,built=BuiltInWorld(world),count=Worlds.Length(world,catalogCount);
             bool newWorld=HasNextLevel&&Worlds.Of(level+1)!=world;
             finishTitle.text=stars==3?"Perfect build!":stars==2?"Great build!":"You built it!";
             finishCaption.text=newWorld&&finishGained?"New world: "+Worlds.Name(world+1)+"!":stars==3?$"{game.Puzzle.Name}, {TargetCount} bricks":"Build it without hints for 3 stars";
-            finishWorldName.text=built==count?Worlds.Name(world)+" complete!":Worlds.Name(world);finishWorldCount.text=$"{built} of {count} built";
+            finishWorldName.text=built==count?Worlds.Name(world)+" complete!":"See it in "+Worlds.Name(world);finishWorldCount.text=$"{built} of {count}";
             finishStar.style.display=StarOffer?DisplayStyle.Flex:DisplayStyle.None;finishCaption.style.display=StarOffer?DisplayStyle.None:DisplayStyle.Flex;finishGo.style.marginTop=StarOffer?8:14;
             if(first&&newWorld&&finishGained)Voice("fanfare",.4f);
-            Caption(finishGo,HasNextLevel?"Next level":"All levels");
+            Caption(finishGo,Special?"Done":HasNextLevel?"Next level":"All levels");
+            // The daily figure: a bonus star and the streak instead of the world.
+            finishScene.style.display=Special?DisplayStyle.None:DisplayStyle.Flex;
+            if(DailyLevel)
+            {
+                int streak=DailyStreak;finishTitle.text="Daily figure built!";
+                finishCaption.text=streak>1?$"+1 star. {streak} days in a row!":"+1 star. A new figure comes tomorrow!";
+                if(first&&finishGained)Voice("fanfare",.4f);
+            }
             // Only a fresh result plays the stars one by one.
             if(first){if(reducedMotion||Time.unscaledTime-celebrationStart>60f)celebrationNotes=StarRating.Max;starsAtOnce=celebrationNotes>=StarRating.Max;}
             float t=starsAtOnce?10f:Time.unscaledTime-finishOpened;

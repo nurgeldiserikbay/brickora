@@ -66,13 +66,13 @@ namespace Brickora
             IEnumerator CheckTray()
             {
                 // A staged figure's tray holds only the current step's kinds.
-                int staged=Enumerable.Range(0,g.levels.Length).Where(i=>{g.LoadLevel(i);return g.StagedLevel;}).OrderByDescending(i=>{g.LoadLevel(i);return g.trayParts.Length;}).First();
+                int staged=Enumerable.Range(0,g.catalogCount).Where(i=>{g.LoadLevel(i);return g.StagedLevel;}).OrderByDescending(i=>{g.LoadLevel(i);return g.trayParts.Length;}).First();
                 g.LoadLevel(staged);g.EnterBuild();g.CloseModelCard();
                 yield return new WaitForSecondsRealtime(.6f);
                 int shown=g.hudParts.Values.Count(i=>i.button.resolvedStyle.display==UnityEngine.UIElements.DisplayStyle.Flex);
                 Expect(shown>0&&shown<g.trayParts.Length&&shown==g.stageKinds.Count,$"{g.levels[staged].Name}: the tray shows the {shown} kinds of step 1, not all {g.trayParts.Length}");
                 yield return Shot("tray-staged",.3f);
-                int wide=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount<=40).OrderByDescending(i=>{g.LoadLevel(i);return g.StagedLevel?0:g.trayParts.Length;}).First();
+                int wide=Enumerable.Range(0,g.catalogCount).Where(i=>g.levels[i].PartCount<=40).OrderByDescending(i=>{g.LoadLevel(i);return g.StagedLevel?0:g.trayParts.Length;}).First();
                 g.LoadLevel(wide);g.EnterBuild();g.CloseModelCard();
                 yield return new WaitForSecondsRealtime(.6f);
                 float max=g.hudTray.Max;Expect(max>0,$"{g.levels[wide].Name}: {g.trayParts.Length} kinds of brick, tray wider than the screen ({max:0} to scroll)");if(!(max>0))yield break;
@@ -125,7 +125,10 @@ namespace Brickora
             IEnumerator CheckAim()
             {
                 int tried=0,exact=0,near=0,nearTried=0,oldExact=0,oldNear=0;var missed=new System.Collections.Generic.List<string>();
-                var picks=Enumerable.Range(0,g.levels.Length).Where(i=>g.levels[i].PartCount>=4&&g.levels[i].PartCount<=60).ToArray();
+                // A player drops the last brick once the view has settled; reduced
+                // motion settles it at once, so the result does not hang on frame times.
+                bool motion=g.reducedMotion;g.reducedMotion=true;
+                var picks=Enumerable.Range(0,g.catalogCount).Where(i=>g.levels[i].PartCount>=4&&g.levels[i].PartCount<=60).ToArray();
                 foreach(int i in picks)
                 {
                     g.LoadLevel(i);g.EnterBuild();g.CloseModelCard();var t=g.spatialPuzzle.Target;int last=t.Count-1;
@@ -167,19 +170,19 @@ namespace Brickora
                 g.RestartLevel();
                 Expect(firsts>0&&onIsland,$"the first brick stays on the island ({firsts} drags checked)");
                 // A drag over the biggest figure stays quick.
-                int big=Enumerable.Range(0,g.levels.Length).OrderByDescending(i=>g.levels[i].PartCount).First();
+                int big=Enumerable.Range(0,g.catalogCount).OrderByDescending(i=>g.levels[i].PartCount).First();
                 g.LoadLevel(big);g.EnterBuild();g.CloseModelCard();var bt=g.spatialPuzzle.Target;BuildAllBut(bt.Count-1);for(int f=0;f<4;f++)yield return null;
                 var times=new System.Collections.Generic.List<double>();
                 for(float y=g.buildRect.yMin+40;y<g.buildRect.yMax-40;y+=30){DragTo(bt[bt.Count-1],new Vector2(g.buildRect.center.x,y),out double ms);times.Add(ms);}
                 times.Sort();double slow=times.Count>0?times[times.Count-1]:0,mid=times.Count>0?times[times.Count/2]:0;
-                g.RestartLevel();
+                g.RestartLevel();g.reducedMotion=motion;
                 Expect(times.Count>0&&mid<8,$"{g.levels[big].Name}: a finger move costs {mid:0.0} ms (slowest {slow:0.0} ms)");
             }
             void CheckLevels()
             {
-                var tiles=g.levelTiles;bool all=tiles.Count==g.levels.Length;
+                var tiles=g.levelTiles;bool all=tiles.Count==g.catalogCount;
                 bool pair=tiles.Count>1&&Mathf.Abs(tiles[0].view.worldBound.y-tiles[1].view.worldBound.y)<1;
-                Expect(all&&pair,$"the level list shows all {tiles.Count} of {g.levels.Length} levels, two to a row");
+                Expect(all&&pair,$"the level list shows all {tiles.Count} of {g.catalogCount} levels, two to a row");
             }
             static void Expect(bool ok,string what){if(ok)Debug.Log("CHECK ok: "+what);else Debug.LogError("Capture: check failed: "+what);}
             IEnumerator CheckMusic()
@@ -239,9 +242,95 @@ namespace Brickora
                 g.ShowHint();g.ShowHint();Build(99);yield return null;while(g.Celebrating)yield return null;yield return Shot("star-offer",2.4f);
                 Expect(g.EarnedStars==2&&g.StarOffer,"a star video is offered after a hint");g.WatchForStar();
                 Expect(g.StarsOf(1)==3&&ads.Rewards==1&&!g.StarOffer&&!AudioListener.pause,"the video gives the star once");
-                g.PlayNextLevel();Expect(g.level==2&&ads.Breaks==0,"no ad break in the first world");Ads=null;
+                // The first figure ever passes its scene on the way.
+                g.PlayNextLevel();if(g.sceneOpen)g.SceneGo();Expect(g.level==2&&ads.Breaks==0&&!g.sceneOpen,$"no ad break in the first world (level {g.level}, breaks {ads.Breaks})");Ads=null;
             }
             int Level(string name)=>Array.FindIndex(g.levels,l=>l.Name==name);
+            static bool Shown(UnityEngine.UIElements.VisualElement e)=>e!=null&&e.style.display.value==UnityEngine.UIElements.DisplayStyle.Flex;
+            static string CaptionOf(UnityEngine.UIElements.VisualElement e)=>e==null?null:UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(e,"Caption")?.text;
+            // The daily figure: one a day, a bonus star, a streak; the path stays put.
+            IEnumerator CheckDaily()
+            {
+                int campaign=g.level,unlocked=g.unlocked,active=PlayerPrefs.GetInt("Brickora.ActiveLevel",0);string activeName=PlayerPrefs.GetString("Brickora.ActiveLevelName.v1","");
+                clockOverride=new DateTime(2027,3,14,9,0,0);g.RefreshDaily();
+                var daily=g.levels[g.DailyIndex];var source=g.DailyReady?g.levels[g.dailySource]:null;
+                Expect(source!=null&&daily.Name==Core.DailyFigure.Prefix+source.Name&&daily.PartCount==source.PartCount,$"the daily figure is a copy of a level: {daily.Name}, {daily.PartCount} bricks");
+                g.homeOpen=true;yield return Shot("home-daily",1.4f);
+                Expect(Shown(g.homeDaily)&&Shown(g.homeFree)&&CaptionOf(g.homeDaily)=="Daily figure","Home offers the daily figure and free build");
+                int stars=g.Stars;
+                g.OpenDaily();Expect(g.DailyLevel&&!g.homeOpen,"the daily figure opens");yield return Shot("daily-start",1.2f);g.CloseModelCard();
+                Build(9999);yield return null;while(g.Celebrating)yield return null;yield return Shot("daily-complete",2.4f);
+                Expect(g.completed&&g.DailyDone&&g.DailyStreak==1&&g.DailyStars==1&&g.Stars==stars+1,$"daily done: streak {g.DailyStreak}, bonus stars {g.DailyStars}, stars {stars} -> {g.Stars}");
+                Expect(CaptionOf(g.finishGo)=="Done"&&!g.HasNextLevel,"the daily result leads home, not to a next level");
+                Expect(g.unlocked==unlocked&&PlayerPrefs.GetInt("Brickora.ActiveLevel",0)==active&&PlayerPrefs.GetString("Brickora.ActiveLevelName.v1","")==activeName,"the daily figure leaves the path alone");
+                g.PlayNextLevel();yield return null;yield return null;
+                Expect(g.homeOpen&&g.level==campaign,$"Done goes home, back on level {campaign+1} (now {g.level+1})");
+                yield return Shot("home-daily-done",1.2f);
+                Expect(CaptionOf(g.homeDaily)=="Done today","Home says the daily figure is done");
+                // Tomorrow: a new figure; yesterday's copy and its save go.
+                clockOverride=new DateTime(2027,3,15,9,0,0);yield return null;yield return null;
+                Expect(g.levels[g.DailyIndex].Name!=daily.Name&&!g.DailyDone&&g.DailyStreak==1&&!PlayerPrefs.HasKey("Brickora.Collected.v1."+daily.Name),$"a new day brings a new figure: {g.levels[g.DailyIndex].Name}");
+                g.OpenDaily();g.CloseModelCard();Build(9999);yield return null;while(g.Celebrating)yield return null;
+                Expect(g.DailyStreak==2&&g.DailyStars==2,$"two days in a row: streak {g.DailyStreak}");
+                g.PlayNextLevel();yield return null;yield return null;yield return Shot("home-daily-streak",1.2f);
+                Expect(CaptionOf(g.homeDaily)=="2-day streak","Home shows the streak");
+                clockOverride=new DateTime(2027,3,17,9,0,0);yield return null;yield return null;
+                Expect(g.DailyStreak==0&&g.DailyStars==2,"a missed day starts the streak again, stars stay");
+                clockOverride=null;yield return null;
+            }
+            // Free build: every kind in every colour, nothing to finish, saved.
+            IEnumerator CheckFreeBuild()
+            {
+                int campaign=g.level;g.OpenFreeBuild();yield return Shot("free-build-start",1.4f);
+                Expect(g.Sandbox&&Shown(g.hudColour)&&!Shown(g.hudHint)&&!Shown(g.hudSteps)&&!g.ModelWindowActive,"free build: a colour button, no hint, steps or model");
+                Expect(g.trayParts.Length==Core.FreeBuild.Shapes.Length&&g.trayParts.All(p=>p.Ink==g.freeInk),$"free build tray: {g.trayParts.Length} kinds in one colour");
+                var inks=new[]{Core.Ink.Red,Core.Ink.Yellow,Core.Ink.Azure,Core.Ink.Lime,Core.Ink.Orange,Core.Ink.Purple};int placed=0;
+                for(int i=0;i<12;i++)
+                {
+                    var key=Core.FreeBuild.Shapes[i%4].ToString();var ink=inks[i%inks.Length];int x=(i%3)*200,y=(i/3)*96;
+                    var pose=new SpatialPose(new SpatialPoint(x,y,50),0);SpatialPart part;
+                    bool ok=g.spatialBuild.Parts.Count==0?g.spatialPuzzle.Catalog.TryCreate(key,g.spatialBuild.NextId,ink,pose,out part)&&g.spatialBuild.Place(part):g.spatialBuild.TryPreviewPlace(key,ink,pose,300,out part)&&g.spatialBuild.Place(part);
+                    if(ok){placed++;g.AfterSpatialEdit(VisualPart(part));}
+                }
+                yield return null;
+                Expect(placed>=8&&!g.completed&&g.BuildCount==placed,$"free build takes bricks and never finishes ({placed} placed)");
+                g.paletteOpen=true;yield return Shot("free-build-palette",.8f);
+                Expect(Shown(g.freePalette)&&g.freeSwatches.Count==Enum.GetValues(typeof(Core.Ink)).Length&&g.freeSwatches.All(s=>s.worldBound.width>20&&g.freePalette.worldBound.Contains(s.worldBound.center)),"the palette shows every colour inside its card");
+                var before=g.freeInk;g.SetFreeInk(Core.Ink.Azure);yield return Shot("free-build-blue",1f);
+                Expect(g.freeInk==Core.Ink.Azure&&!g.paletteOpen&&g.trayParts.All(p=>p.Ink==Core.Ink.Azure)&&!g.thumbnails.Keys.Any(p=>p.Ink==before&&Core.FreeBuild.Shapes.Contains(p.Shape)),"a new colour fills the tray; the old colour's pictures go");
+                Expect(PlayerPrefs.GetInt("Brickora.Free.v1.Ink",-1)==(int)Core.Ink.Azure,"the colour is kept");
+                g.OpenPause();yield return Shot("free-build-pause",.6f);g.ClosePause();
+                int count=g.BuildCount;g.homeOpen=true;yield return null;yield return null;
+                Expect(g.level==campaign&&!g.Special,$"Home from free build goes back to the path (level {g.level+1})");
+                g.OpenFreeBuild();yield return Shot("free-build-again",1f);
+                Expect(g.Sandbox&&g.BuildCount==count,$"free build is saved ({g.BuildCount} of {count} bricks back)");
+                g.homeOpen=true;yield return null;yield return null;
+            }
+            sealed class TestStore:IBrickoraStore
+            {
+                public int Bought,Restored;public bool Ready=>true;public bool Busy=>false;public string Price=>"$1.99";
+                public void BuyRemoveAds(Action<bool> done){Bought++;GrantAdsRemoved();done(true);}
+                public void Restore(Action<bool> done){Restored++;done(AdsRemoved);}
+            }
+            // "Remove ads": behind a grown-up question; it stops breaks, not videos.
+            IEnumerator CheckShop()
+            {
+                g.settingsOpen=true;yield return null;yield return null;
+                Expect(!Shown(g.shopBox),"no shop without Google Play");
+                var store=new TestStore();Store=store;yield return Shot("settings-shop",.8f);
+                Expect(Shown(g.shopBox)&&Shown(g.shopBuy)&&CaptionOf(g.shopBuy)=="Remove ads for $1.99"&&g.shopBuy.enabledSelf,"the shop shows the price");
+                g.AskGrownUp(g.BuyRemoveAds);yield return Shot("grown-up-question",.6f);
+                Expect(Shown(g.gateOverlay)&&g.gateValues.Distinct().Count()==3&&g.gateValues.Contains(g.gateRight),"a grown-up question comes first, three different answers");
+                g.PickGate(Array.FindIndex(g.gateValues,v=>v!=g.gateRight));
+                Expect(store.Bought==0&&!AdsRemoved&&!Shown(g.gateOverlay),"a wrong answer buys nothing");
+                g.AskGrownUp(g.BuyRemoveAds);g.PickGate(Array.IndexOf(g.gateValues,g.gateRight));
+                Expect(store.Bought==1&&AdsRemoved,"the right answer opens the purchase");
+                yield return Shot("settings-ads-off",.8f);
+                Expect(!Shown(g.shopBuy)&&!Shown(g.shopRestore)&&g.shopNote.text.StartsWith("Ads are off"),"after buying, Settings says ads are off");
+                g.LevelBreak(()=>{});Expect(g.Policy.AdsRemoved&&!g.Policy.MayShowBreak(Core.Worlds.Size*3,99999),"no break after the purchase");
+                adsRemoved=-1;Expect(AdsRemoved,"the purchase is kept on the phone");
+                PlayerPrefs.DeleteKey(AdsRemovedKey);adsRemoved=-1;Store=null;g.shopMessage=null;g.CloseSettings();
+            }
             void Collect(int count)
             {
                 for(int i=0;i<count;i++)PlayerPrefs.SetInt(g.CollectionKey(i),1);
@@ -360,7 +449,8 @@ namespace Brickora
                 yield return CheckAds();
                 Collect(12);
                 for(int world=1;world<6;world++){g.LoadLevel(Core.Worlds.Start(world)+2);g.EnterBuild();g.CloseModelCard();Build(g.TargetCount*2/3);yield return Shot("world-"+(world+1),1.3f);}
-                int staged=Enumerable.Range(0,g.levels.Length).First(i=>{SpatialPuzzleStages(i,out int n);return n>2;});
+                yield return CheckScenes();
+                int staged=Enumerable.Range(0,g.catalogCount).First(i=>{SpatialPuzzleStages(i,out int n);return n>2;});
                 g.LoadLevel(staged);g.EnterBuild();yield return Shot("big-level-start");g.CloseModelCard();
                 while(Time.unscaledTime-g.toastAt>.5f&&!g.completed)Build(1);
                 yield return Shot("step-complete",.6f);Build(3);yield return Shot("big-level-build",1.2f);
@@ -369,6 +459,8 @@ namespace Brickora
                 g.OpenLibrary(false);yield return Shot("levels",1.5f);CheckLevels();
                 g.libraryScrollView.scrollOffset=new Vector2(0,900);yield return Shot("levels-scrolled",1.5f);g.libraryScrollView.scrollOffset=new Vector2(0,99999);yield return Shot("levels-end",1.5f);g.libraryOpen=false;
                 g.homeOpen=true;yield return Shot("home-in-progress",1.5f);
+                yield return CheckDaily();
+                yield return CheckFreeBuild();
                 Expect(!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Snap,3).name.StartsWith("Brickora-")&&!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Complete).name.StartsWith("Brickora-"),"recorded sounds are in the build");
                 yield return CheckMusic();
                 g.settingsOpen=true;yield return Shot("settings");
@@ -376,9 +468,10 @@ namespace Brickora
                 var consent=new TestAds();Ads=consent;yield return Shot("settings-privacy",.8f);
                 Expect(g.privacyButton.style.display.value==UnityEngine.UIElements.DisplayStyle.Flex,"privacy options show where consent asks for them");
                 g.ShowAdPrivacy();Expect(consent.Privacy==1,"privacy options open the consent form");Ads=null;g.CloseSettings();
+                yield return CheckShop();
                 g.helpOpen=true;yield return Shot("how-to-play");g.CloseHelp();
                 // The biggest figure must stay smooth, also while it celebrates.
-                int big=Enumerable.Range(0,g.levels.Length).OrderByDescending(i=>g.levels[i].PartCount).First();
+                int big=Enumerable.Range(0,g.catalogCount).OrderByDescending(i=>g.levels[i].PartCount).First();
                 g.LoadLevel(big);g.EnterBuild();g.CloseModelCard();
                 foreach(var p in g.spatialPuzzle.Target)if(!g.spatialBuild.TryPreviewPlace(p.Definition.Key,p.Ink,p.Pose,0,out var copy)||!g.spatialBuild.Place(copy)){Debug.LogError("Capture: big figure stopped at "+g.BuildCount);break;}
                 var clock=System.Diagnostics.Stopwatch.StartNew();g.AfterSpatialEdit(VisualPart(g.spatialPuzzle.Target[0]));long edit=clock.ElapsedMilliseconds;
@@ -391,6 +484,51 @@ namespace Brickora
                 Application.Quit();
             }
             void SpatialPuzzleStages(int i,out int count){count=Core.SpatialPuzzle.TryFromLegacy(g.levels[i],out var p)?p.Stages.Count:0;}
+            // Worlds are scenes: every figure has its place, built ones in colour.
+            IEnumerator CheckScenes()
+            {
+                int worlds=Core.Worlds.Count(g.catalogCount);
+                Expect(g.catalogCount==120&&worlds==10&&Enumerable.Range(0,worlds).All(w=>Core.Worlds.Length(w,g.catalogCount)==12),$"120 levels in 10 worlds of 12 (got {g.catalogCount})");
+                var planned=Core.WorldPlan.Names.ToArray();int misplaced=Enumerable.Range(0,Mathf.Min(planned.Length,g.catalogCount)).Count(i=>g.levels[i].Name!=planned[i]);
+                Expect(misplaced==0,$"every figure stands in its planned world ({misplaced} misplaced)");
+                // A fresh result passes the scene the first time: the figure lands.
+                g.CloseScene();PlayerPrefs.DeleteKey("Brickora.SceneSeen.v1");int at=Core.Worlds.Start(1)+3;PlayerPrefs.DeleteKey(g.CollectionKey(at));
+                for(int i=Core.Worlds.Start(1);i<at;i++)PlayerPrefs.SetInt(g.CollectionKey(i),1);g.unlocked=Mathf.Max(g.unlocked,at);
+                g.LoadLevel(at);g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
+                yield return Shot("finish-scene-button",1.2f);
+                g.PlayNextLevel();Expect(g.sceneOpen&&g.sceneWorld==1&&g.sceneArrival==at,$"the first figure ever lands in its scene on the way to the next level (open {g.sceneOpen}, world {g.sceneWorld}, arrival {g.sceneArrival})");
+                yield return Shot("scene-arrival",.25f);yield return Shot("scene-arrived",1.6f);
+                Expect(g.sceneSpots.Count==12&&g.sceneSpots.Count(s=>s.built)==4,"four figures of Toy Room stand in colour, eight as shadows");
+                g.SceneGo();Expect(!g.sceneOpen&&g.level==at+1,"Continue goes on to the next level");
+                // Every world's scene, with the time it takes to set up.
+                var slow=new System.Collections.Generic.List<string>();
+                for(int w=0;w<worlds;w++)
+                {
+                    var clock=System.Diagnostics.Stopwatch.StartNew();g.OpenScene(w);g.BuildScene(w);long ms=clock.ElapsedMilliseconds;
+                    int renderers=g.sceneRoot.GetComponentsInChildren<MeshRenderer>().Length;
+                    Expect(renderers<=Core.Worlds.Size+2,$"{Core.Worlds.Name(w)}: one mesh per figure ({renderers} renderers, built in {ms} ms)");
+                    if(ms>1500)slow.Add(Core.Worlds.Name(w)+" "+ms+" ms");
+                    yield return Shot("scene-"+(w+1),w==0?1.6f:.9f);
+                    // No two figures overlap.
+                    bool apart=true;for(int a=0;a<g.sceneSpots.Count;a++)for(int b=a+1;b<g.sceneSpots.Count;b++)
+                    {
+                        Rect Foot(SceneSpot s)=>new Rect(s.at.x+s.box.min.x,s.at.z+s.box.min.z,s.box.size.x,s.box.size.z);
+                        if(Foot(g.sceneSpots[a]).Overlaps(Foot(g.sceneSpots[b])))apart=false;
+                    }
+                    Expect(apart,Core.Worlds.Name(w)+": figures stand apart");
+                    g.CloseScene();
+                }
+                Expect(slow.Count==0,"scenes set up quickly: "+(slow.Count==0?"all under 1.5 s":string.Join(", ",slow)));
+                g.OpenScene(0);Expect(g.sceneSpots.All(s=>s.built)&&g.SceneComplete(0),"Sunny Park is complete after its twelve figures");g.CloseScene();
+                g.OpenLibrary(false);yield return Shot("levels-scenes",2.5f);
+                // The list opens at the current level; its world's scene card
+                // sits at the top of the panel, its picture drawn once in view.
+                var card=g.sceneCards.FirstOrDefault(c=>c.world==Core.Worlds.Of(g.level));
+                if(card!=null){g.libraryScrollTries=0;g.libraryScrollView.scrollOffset=new Vector2(0,Mathf.Max(0,UnityEngine.UIElements.VisualElementExtensions.WorldToLocal(g.libraryList,card.view.worldBound.center).y-220));}
+                yield return Shot("levels-scene-card",1.6f);
+                Expect(g.sceneCards.Count==worlds&&card!=null&&card.art.image!=null,$"every world panel has its scene card ({g.sceneCards.Count}), pictures drawn");
+                g.libraryOpen=false;
+            }
         }
     }
 }

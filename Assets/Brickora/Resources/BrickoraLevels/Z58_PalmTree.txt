@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Palm Tree
+Trunk|PlateLong,Tan,100,0,200,0;RoundTwo,Brown,200,32,200,0;RoundPlate,White,50,32,350,0;PlateLong,Tan,300,0,200,0;RoundTwo,Brown,200,128,200,0;RoundPlate,Orange,350,32,50,0;RoundTwo,Brown,200,224,200,0
+Leaves|PlateSix,Green,200,320,200,0;PlateSix,Green,200,352,200,18;SlopeSquare,Green,200,352,0,0;SlopeSquare,Green,200,352,400,4;SlopeSquare,Green,0,384,200,22;SlopeSquare,Green,400,384,200,18;Dome,Lime,200,384,200,0;RoundOne,Brown,50,256,150,0;RoundOne,Brown,350,256,250,0

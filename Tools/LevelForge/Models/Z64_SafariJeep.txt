@@ -1,0 +1,24 @@
+name: Safari Jeep
+file: Z64_SafariJeep
+stage: Chassis
+part Wheels K 0 1 @0
+part Wheels K 0 4 @0
+part PlateSix A 0 0 @3
+part Lamp Y 0 0 @4 E
+part Lamp Y 1 0 @4 E
+part Square T 0 1 @4
+part Wide T 0 3 @4
+part TileTwo G 0 1 @7 E
+part PlateWide G 0 3 @7
+stage: Cabin
+part Window A 0 2 @7 E
+part One G 0 3 @8
+part RoundOne T 0 3 @11
+part RoundPlate N 0 3 @14
+part One A 0 4 @8
+part One A 1 4 @8
+part PlateTwo A 0 4 @11 E
+part Lamp Y 0 4 @12 E
+part Lamp Y 1 4 @12 E
+part Two O 0 5 @8 E
+part RoundOne A 1 5 @11

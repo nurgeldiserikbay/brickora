@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Catapult
+Frame|PlateSix,Green,300,0,100,18;Six,Brown,50,32,300,0;Six,Brown,350,32,300,0;Two,Brown,200,32,50,18;PlateSix,Green,300,0,300,18;PlateSix,Green,300,0,500,18;Two,Brown,50,128,300,0;Two,Brown,350,128,300,0;Two,Brown,200,32,550,18;Two,Brown,50,224,300,0;Two,Brown,350,224,300,0;Four,Gray,200,320,250,18
+Arm|PlateSix,Brown,200,416,300,0;Square,Gray,200,320,100,0;RoundTwo,Brown,200,448,500,0;Dome,Gray,200,544,500,0
+Stones|RoundOne,Gray,450,32,50,0;RoundOne,Gray,550,32,50,0;RoundOne,Gray,450,32,150,0;RoundPlate,Gray,550,32,450,0;RoundOne,Gray,450,128,50,0

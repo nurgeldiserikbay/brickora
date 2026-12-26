@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Snowy Fir
+Branches|PlateLong,Green,300,96,200,22;Square,Brown,300,0,300,0;SlopeSquare,Green,200,128,100,0;SlopeSquare,Green,400,128,100,0;SlopeSquare,Green,100,128,300,22;SlopeSquare,Green,500,128,300,18;Square,Green,300,128,300,0;PlateLong,Green,300,96,400,22;PlateFour,White,300,96,50,22;PlateFour,White,50,96,300,0;PlateFour,White,550,96,300,0;SlopeSquare,Green,200,128,500,4;SlopeSquare,Green,400,128,500,4;PlateFour,White,300,96,550,22
+Top|PlateFour,White,150,224,300,0;PlateThree,White,350,224,150,22;PlateSquare,Green,300,224,300,0;PlateThree,White,450,224,350,0;PlateTwo,White,300,224,450,22;RoundPlate,Red,150,256,150,0;RoundPlate,Blue,150,256,450,0;RoundPlate,Yellow,450,256,150,0;ConeTwo,Green,300,256,300,0;RoundPlate,Yellow,450,256,450,0

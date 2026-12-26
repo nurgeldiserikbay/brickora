@@ -39,8 +39,8 @@ namespace Brickora.Monetization
 
         void Awake()
         {
-            rewards=new Keeper<RewardedAd>(this,"rewarded",done=>RewardedAd.Load(AdMobIds.AndroidRewarded,new AdRequest(),done),ad=>ad.Destroy());
-            breaks=new Keeper<InterstitialAd>(this,"break",done=>InterstitialAd.Load(AdMobIds.AndroidBreak,new AdRequest(),done),ad=>ad.Destroy());
+            rewards=new Keeper<RewardedAd>(this,"rewarded",done=>RewardedAd.Load(AdMobIds.Rewarded,new AdRequest(),done),ad=>ad.Destroy());
+            breaks=new Keeper<InterstitialAd>(this,"break",done=>InterstitialAd.Load(AdMobIds.Break,new AdRequest(),done),ad=>ad.Destroy());
         }
 
         IEnumerator Start()
@@ -85,7 +85,7 @@ namespace Brickora.Monetization
         void StartSdk()
         {
             if(sdkStarted)return;sdkStarted=true;
-            try{MobileAds.Initialize(_=>Post(()=>{sdkReady=true;Note(AdMobIds.UsesSamples?"ready, Google test ads":"ready");}));}
+            try{MobileAds.Initialize(_=>Post(()=>{sdkReady=true;Note(AdMobIds.TestAds?"ready, Google test ads":"ready");}));}
             catch(Exception error){sdkStarted=false;Note("initialize failed: "+error.Message);}
         }
 
@@ -147,7 +147,9 @@ namespace Brickora.Monetization
                 return;
             }
             if(!sdkReady||destroyed)return;
-            rewards.Tick(now);breaks.Tick(now);
+            rewards.Tick(now);
+            // After "Remove ads" no break is fetched again; videos for a star stay.
+            if(BrickoraGame.AdsRemoved)breaks.Clear();else breaks.Tick(now);
         }
         void OnDestroy()
         {

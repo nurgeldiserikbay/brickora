@@ -37,5 +37,7 @@ internal static class AdPolicyChecks
         Require(redrawn.Select(p => p.Name).Distinct().Count() == redrawn.Length, "each level is redrawn once");
         Require(redrawn.All(final.Contains), redrawn.Length + " redrawn levels are used");
         SpatialGuideChecks.Run(final);
+        WorldPlanChecks.Run(final);
+        SpecialsChecks.Run(WorldPlan.Arrange(final));
     }
 }

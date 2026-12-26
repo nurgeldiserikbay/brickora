@@ -133,6 +133,25 @@ namespace Brickora.Core
             return false;
         }
 
+        // Every spot, in the build's own frame, where the model still needs a
+        // part of this kind. Empty until the build follows the model (no
+        // misplaced parts), so it never pulls toward a wrong alignment.
+        public List<SpatialPose> MissingPoses(SpatialGuideState state, string key, Ink ink)
+        {
+            var poses = new List<SpatialPose>();
+            if (state == null || !state.HasAlignment || !state.Aligned || !byKind.TryGetValue((key, ink), out var list)) return poses;
+            var inverse = SpatialOrientation.All[state.Orientation].Inverse();
+            int inverseIndex = IndexOf(inverse);
+            foreach (int i in list)
+            {
+                if (state.TargetMatched[i]) continue;
+                var target = puzzle.Target[i];
+                try { poses.Add(new SpatialPose(Rotate(inverse, target.Pose.Position - state.Translation), Compose(inverseIndex, target.Pose.OrientationIndex))); }
+                catch (OverflowException) { }
+            }
+            return poses;
+        }
+
         // Orientation, in the build's own frame, that the next unbuilt part of
         // this kind needs; -1 when the model needs no more of them.
         public int NeededOrientation(SpatialGuideState state, string key, Ink ink)

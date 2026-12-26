@@ -1,0 +1,41 @@
+name: Castle Well
+file: Z77_CastleWell
+stage: Well
+part PlateSix G 0 0 @0
+part PlateSix G 2 0 @0
+part PlateSix G 4 0 @0
+bricks @1
+......
+.WAAW.
+.A..A.
+.A..A.
+.WAAW.
+......
+bricks @4
+......
+.AAAA.
+.A..A.
+.A..A.
+.AAAA.
+......
+part PlateSquare C 2 2 @1
+part RoundPlate I 0 0 @1
+part RoundPlate Y 5 0 @1
+part RoundPlate Y 0 5 @1
+part RoundPlate I 5 5 @1
+stage: Roof
+part Two N 1 2 @7
+part Two N 4 2 @7
+part TileTwo W 2 1 @7 E
+part TileTwo W 2 4 @7 E
+part Four N 1 2 @10 E
+part One N 1 3 @10
+part One N 4 3 @10
+part RoundPlate K 2 2 @9
+part RoundOne N 2 2 @6
+part PlateLong R 1 2 @13 E
+part SlopeSquare R 1 1 @14
+part SlopeSquare R 3 1 @14
+part SlopeSquare R 1 3 @14 S
+part SlopeSquare R 3 3 @14 S
+part PlateLong R 1 2 @17 E

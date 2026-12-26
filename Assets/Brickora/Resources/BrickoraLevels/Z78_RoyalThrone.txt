@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Royal Throne
+Dais|PlateLong,Gray,400,0,500,22;PlateLong,Purple,300,32,400,22;PlateFour,Purple,300,32,550,22;RoundOne,Brown,550,32,550,0;PlateLong,Gray,100,0,400,0;PlateLong,Gray,500,0,200,0;PlateSquare,Gray,300,0,300,0;RoundOne,Brown,550,128,550,0;PlateOne,Purple,150,32,250,0;RoundOne,Brown,50,32,550,0;PlateOne,Purple,450,32,250,0;PlateWide,Purple,300,32,150,0;Cone,Orange,550,224,550,0;RoundOne,Brown,50,128,550,0;PlateLong,Gray,200,0,100,22;Cone,Orange,50,224,550,0
+Seat|WideThreeFour,Yellow,300,64,350,22;Two,Yellow,150,160,300,0;Two,Yellow,450,160,300,0;PlateSquare,Red,300,160,300,0;Four,Yellow,300,160,450,18;RoundPlate,Yellow,150,256,250,0;RoundPlate,Yellow,450,256,250,0
+Back|One,Yellow,150,256,450,0;Lamp,Red,250,256,450,18;Lamp,Red,350,256,450,18;One,Yellow,450,256,450,0;Four,Yellow,300,352,450,18;Cone,Yellow,150,448,450,0;Cone,Yellow,450,448,450,0;Two,Yellow,300,448,450,18;Cone,Red,250,544,450,0;Cone,Red,350,544,450,0

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Chicken
+Body|PlateFour,White,250,128,200,0;SquareThree,White,250,32,250,0;PlateTwo,White,100,128,250,22;PlateTwo,White,400,128,250,22;PlateOne,White,150,128,150,0;PlateOne,White,350,128,150,0;PlateOne,White,150,128,350,0;PlateOne,White,350,128,350,0;PlateTwo,Orange,150,0,200,0;PlateTwo,Orange,350,0,200,0
+Head|Eye,White,250,160,150,0;PlateOne,Yellow,250,160,50,0;Wide,White,250,160,300,18;One,White,250,256,150,0;SlopeTwo,White,250,256,300,0;RoundPlate,Red,250,352,150,0

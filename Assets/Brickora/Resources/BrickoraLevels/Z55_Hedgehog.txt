@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Hedgehog
+Body|WideFive,Tan,200,0,250,0;PlateLong,Brown,200,96,200,22;PlateLong,Brown,200,96,400,22;PlateSquare,Tan,200,96,0,0;Four,Tan,50,0,300,0;Four,Tan,350,0,300,0;WideThreeFour,Brown,200,128,250,22;Four,Brown,200,128,450,22;TileTwo,Black,200,128,-50,18;Eye,Tan,150,128,50,18;Eye,Tan,250,128,50,18
+Spikes|Cone,Brown,50,224,150,0;Cone,Black,250,224,150,0;Cone,Brown,150,224,250,0;Cone,Black,350,224,250,0;Cone,Black,50,224,350,0;Cone,Brown,250,224,350,0;Cone,Brown,150,224,450,0;Cone,Black,350,224,450,0

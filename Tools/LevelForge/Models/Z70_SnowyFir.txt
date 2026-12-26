@@ -1,0 +1,32 @@
+name: Snowy Fir
+file: Z70_SnowyFir
+seed: 2
+stage: Branches
+part Square N 2 2 @0
+plates @3
+.WWWW.
+WGGGGW
+WGGGGW
+WGGGGW
+WGGGGW
+.WWWW.
+part SlopeSquare G 1 0 @4
+part SlopeSquare G 3 0 @4
+part SlopeSquare G 1 4 @4 S
+part SlopeSquare G 3 4 @4 S
+part SlopeSquare G 0 2 @4 W
+part SlopeSquare G 4 2 @4 E
+part Square G 2 2 @4
+stage: Top
+plates @7
+......
+.WWWW.
+.WGGW.
+.WGGW.
+.WWWW.
+......
+part ConeTwo G 2 2 @8
+part RoundPlate R 1 1 @8
+part RoundPlate Y 4 1 @8
+part RoundPlate B 1 4 @8
+part RoundPlate Y 4 4 @8

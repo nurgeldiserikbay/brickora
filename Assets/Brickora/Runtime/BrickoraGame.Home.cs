@@ -14,7 +14,7 @@ namespace Brickora
     public sealed partial class BrickoraGame
     {
         VisualElement homeSpin,homeWords,homeBar,homeBarFill,homeStarPill;UiImage homeLogo;Label homeLevel,homeName,homeInfo,homeStarCount;
-        UiButton homeGo,homeLevels,homeRestart,homeSettings,homeHelp;RenderTexture logoTexture;Rect homeModel;
+        UiButton homeGo,homeLevels,homeRestart,homeSettings,homeHelp,homeDaily,homeFree;RenderTexture logoTexture;Rect homeModel;
 
         void CreateRetainedHome()
         {
@@ -44,7 +44,10 @@ namespace Brickora
             homeGo=Press(homeSafe,"Play","Play",HomeGo,Kit.Sun,0,72,30,29);
             homeLevels=Press(homeSafe,"Levels","Levels",()=>OpenLibrary(false),Kit.Cream,0,56,25,20);
             homeRestart=Press(homeSafe,null,"Restart",AskRestart,Kit.Cream,56,56);homeRestart.tooltip="Start over";
-            foreach(var e in new VisualElement[]{homeSettings,homeHelp,homeGo,homeLevels,homeRestart})e.style.position=Position.Absolute;
+            // Beside the path: a new figure every day, and building anything.
+            homeDaily=Press(homeSafe,"Daily figure","Star",OpenDaily,Kit.Cream,0,48,24,17);
+            homeFree=Press(homeSafe,"Free build","Bricks",OpenFreeBuild,Kit.Cream,0,48,24,17);
+            foreach(var e in new VisualElement[]{homeSettings,homeHelp,homeGo,homeLevels,homeRestart,homeDaily,homeFree})e.style.position=Position.Absolute;
         }
         void HomeGo()
         {
@@ -54,10 +57,10 @@ namespace Brickora
         // Where the model stands on the home screen, in screen units.
         Rect HomeModelArea(float w,float h)
         {
-            if(w>h){float side=Mathf.Min(400,w*.46f);return homeModel=new Rect(20,60,w-side-40,h-100);}
+            if(w>h){float side=Mathf.Min(400,w*.46f);return homeModel=new Rect(20,60,w-side-40,h-130);}
             return homeModel=new Rect(0,66+LogoHeight(w)+4,w,Mathf.Max(140,h-66-LogoHeight(w)-4-HomeFooter));
         }
-        const float HomeFooter=270;
+        const float HomeFooter=324;
         static float LogoHeight(float w)=>Mathf.Min(w-28,420)*LogoAspect;
 
         void UpdateRetainedHome(float w,float h)
@@ -66,7 +69,7 @@ namespace Brickora
             try
             {
                 if(homeDocument==null)CreateRetainedHome();homePanel.scale=uiScale;
-                bool on=homeOpen&&!libraryOpen;homeSafe.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
+                bool on=homeOpen&&!libraryOpen&&!sceneOpen;homeSafe.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
                 HudPosition(homeSafe,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);var area=HomeModelArea(w,h);HudPosition(homeSpin,area.x,area.y,area.width,area.height);
                 bool wide=w>h;float side=Mathf.Min(400,w*.46f),width=wide?side-20:Mathf.Min(w-48,380),x=wide?w-side-6:(w-width)*.5f,logo=wide?side-10:Mathf.Min(w-28,420);
                 homeSettings.style.left=Kit.Edge;homeSettings.style.top=8;homeHelp.style.left=Kit.Edge+58;homeHelp.style.top=8;
@@ -76,6 +79,13 @@ namespace Brickora
                 bool can=BuildCount>0&&!completed;float go=y+108;
                 HudPosition(homeGo,x,go,width,72);HudPosition(homeLevels,x,go+84,can?width-66:width,56);
                 homeRestart.style.left=x+width-56;homeRestart.style.top=go+84;homeRestart.style.display=can?DisplayStyle.Flex:DisplayStyle.None;
+                // Portrait: a row under Levels. Landscape: under the model.
+                if(!DailyLevel)RefreshDaily();
+                float rowW=wide?Mathf.Min(w-side-40,440):width,rowX=wide?20+(w-side-40-rowW)*.5f:x,rowY=wide?h-60:go+148;
+                bool daily=DailyReady;float half=daily?(rowW-10)*.5f:rowW;
+                homeDaily.style.display=daily?DisplayStyle.Flex:DisplayStyle.None;HudPosition(homeDaily,rowX,rowY,half,48);HudPosition(homeFree,daily?rowX+half+10:rowX,rowY,half,48);
+                int streak=DailyStreak;bool done=DailyDone;Caption(homeDaily,done?streak>1?$"{streak}-day streak":"Done today":"Daily figure");
+                ShowGlyph(homeDaily.Q<Label>("Glyph"),done?"Check":"Star");
 
                 homeStarCount.text=Stars.ToString();homeLevel.text=$"{Worlds.Name(CurrentWorld)}, level {level+1}";homeName.text=game.Puzzle.Name;
                 int left=TargetCount-BuildCount;homeInfo.text=completed?"Built! What's next?":can?left==1?"1 brick to go":$"{left} bricks to go":$"{TargetCount} bricks";

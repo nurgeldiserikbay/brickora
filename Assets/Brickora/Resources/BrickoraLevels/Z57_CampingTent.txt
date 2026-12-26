@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Camping Tent
+Tent|PlateSix,Green,100,0,300,0;SlopeSquare,Orange,100,32,400,22;SlopeSquare,Orange,100,32,600,22;SlopeSquare,Orange,200,128,400,22;PlateSix,Green,300,0,700,18;SlopeSquare,Orange,200,128,600,22;Two,Black,300,32,350,18;PlateLong,Orange,300,224,500,0;SlopeSquare,Orange,500,32,600,18;PlateSix,Green,300,0,300,0;SlopeSquare,Orange,400,128,400,18;SlopeSquare,Orange,400,128,600,18;RoundOne,Gray,250,256,350,0;PlateSix,Green,500,0,300,0;SlopeSquare,Orange,500,32,400,18;PlateTwo,Yellow,300,352,350,18
+Campfire|PlateSquare,Gray,300,32,100,0;Three,Brown,50,32,150,0;Three,Brown,550,32,150,0;Lamp,Yellow,150,32,250,18;Cone,Orange,250,64,50,0;Cone,Yellow,350,64,150,0;RoundPlate,Red,350,64,50,0;RoundPlate,Orange,250,64,150,0

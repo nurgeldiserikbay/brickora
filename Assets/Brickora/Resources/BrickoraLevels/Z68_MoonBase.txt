@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Moon Base
+Base|Four,White,50,32,300,0;PlateSix,Gray,100,0,300,0;Wide,White,200,32,350,0;TileTwo,White,200,32,50,18;Window,White,200,32,150,18;PlateSix,Gray,300,0,300,0;Four,White,350,32,300,0;TileTwo,White,400,32,50,18;PlateSix,Gray,500,0,300,0;TileTwo,White,600,32,50,18;Barrel,White,550,32,300,18;PlateSix,Gray,700,0,300,0;TileTwo,White,800,32,50,18;Square,White,800,32,300,0;PlateSix,Gray,900,0,300,0
+Domes|PlateLong,White,100,128,300,0;PlateLong,White,300,128,300,0;Square,Gray,800,128,300,0;Dome,Azure,200,160,300,0;TileTwo,Blue,50,160,200,0;TileTwo,Blue,350,160,400,0;RoundTwoPlate,Gray,800,224,300,0;RoundOne,Gray,850,256,350,0;Lamp,Red,850,352,350,18
+Outside|RoundOne,Gray,50,32,50,0;RoundTwoPlate,Gray,500,32,500,0;PlateSquare,Yellow,900,32,500,0;RoundPlate,Gray,650,32,550,0;One,White,550,32,150,0;RoundOne,Gray,50,128,50,0;Dome,White,900,64,500,0;Eye,White,550,128,150,18;PlateTwo,Red,100,224,50,18;RoundPlate,White,550,224,150,0

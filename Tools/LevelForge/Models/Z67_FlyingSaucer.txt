@@ -1,0 +1,52 @@
+name: Flying Saucer
+file: Z67_FlyingSaucer
+stage: Hull
+part RoundOne A 1 1 @0
+part RoundOne A 4 1 @0
+part RoundOne A 1 4 @0
+part RoundOne A 4 4 @0
+plates @3
+.AAAA.
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+.AAAA.
+bricks @4
+..AA..
+.AAAA.
+AAAAAA
+AAAAAA
+.AAAA.
+..AA..
+part Lamp Y 1 0 @4 E
+part Lamp R 4 0 @4 E
+part Lamp R 0 1 @4
+part Lamp Y 5 1 @4
+part Lamp Y 0 4 @4
+part Lamp R 5 4 @4
+part Lamp R 1 5 @4 E
+part Lamp Y 4 5 @4 E
+plates @7
+.WWWW.
+WWWWWW
+WWWWWW
+WWWWWW
+WWWWWW
+.WWWW.
+stage: Cockpit
+bricks @8
+......
+.AAAA.
+.AAAA.
+.AAAA.
+.AAAA.
+......
+plates @11
+......
+..WW..
+.WWWW.
+.WWWW.
+..WW..
+......
+part Dome C 2 2 @12

@@ -85,7 +85,7 @@ namespace Brickora
             foreach(var stock in spatialPuzzle.Supply)spatialRemaining.Add(new Part((Shape)Enum.Parse(typeof(Shape),stock.Key),stock.Ink),stock.Count);
             foreach(var part in snapshot){var p=VisualPart(part);spatialRemaining[p]--;}
             spatialBuildBounds=SpatialBoundsOf(snapshot);
-            spatialCachedComplete=spatialPuzzle.IsComplete(spatialBuild);
+            spatialCachedComplete=!Sandbox&&spatialPuzzle.IsComplete(spatialBuild);
             spatialCachedSnapshot=snapshot;
             if(spatialGuide!=null)
             {
@@ -139,7 +139,8 @@ namespace Brickora
             foreach(Transform t in referenceRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             referenceViews.Clear();
             largeModel=spatialPuzzle.Target.Count>LargeModelParts;
-            spatialGuide=new SpatialGuide(spatialPuzzle);spatialGuideState=null;spatialStageSeen=0;spatialStageAdvanced=false;trayStage=-1;
+            // Free build has no model to follow, so no guide either.
+            spatialGuide=Sandbox?null:new SpatialGuide(spatialPuzzle);spatialGuideState=null;spatialStageSeen=0;spatialStageAdvanced=false;trayStage=-1;
             referenceStages=StagedLevel?Enumerable.Range(0,spatialPuzzle.Target.Count).Select(spatialPuzzle.StageOf).ToArray():null;
             foreach(var p in spatialPuzzle.Target)
             {
@@ -153,6 +154,8 @@ namespace Brickora
             trayParts=spatialPuzzle.Supply.Select(p=>new Part((Shape)Enum.Parse(typeof(Shape),p.Key),p.Ink)).ToArray();
             // The first levels hand out bricks in the order the model needs them.
             if(level<3&&!StagedLevel){var order=spatialPuzzle.Target.Select(VisualPart).Distinct().ToList();trayParts=trayParts.OrderBy(p=>order.IndexOf(p)).ToArray();}
+            // Free build: every kind of brick, one colour at a time, on a wide floor.
+            if(Sandbox){trayParts=FreeTray();spatialTargetBounds=new Bounds(new Vector3(.5f,1.5f,.5f),new Vector3(10,3,10));modelCenterHeight=1.5f;spatialModelExtent=24f;}
             selected=trayParts[0];turn=0;spatialOrientation=0;spatialActiveId=0;spatialTapPoint=null;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
             bool restored=true,recoveredBackup=false;
@@ -185,7 +188,8 @@ namespace Brickora
             }
             completed=BuildComplete;spatialStageAdvanced=false;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
             message=!restored?"Previous save could not be opened. Start a new build.":recoveredBackup?"Recovered your previous build.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
-            FitSpatialView(spatialPuzzle.Target);
+            if(Sandbox){goalPending=false;if(restored&&!recoveredBackup)message=BuildCount>0?"Build on! Tap the colour to change it.":"Build anything! Tap the colour to change it.";}
+            FitSpatialView(Sandbox?(BuildCount>0?spatialBuild.Parts:spatialPuzzle.Target):spatialPuzzle.Target);
             Persist();Rebuild();return true;
         }
         void SaveSpatialProgress()
@@ -252,7 +256,7 @@ namespace Brickora
         // build has drifted from the model, highlight the bricks that differ.
         void ShowSpatialHint()
         {
-            if(completed||spatialPointer>=0)return;
+            if(completed||spatialPointer>=0||spatialGuide==null)return;
             if(HintShown){PlaceSpatial();return;}
             RefreshSpatialSnapshot();spatialActiveId=0;trayPicked=false;lastEditAt=Time.unscaledTime;
             ClearPreview();removeMode=false;removeIndex=-1;spatialOrbitMode=false;RestoreSpatialMaterials();
@@ -369,7 +373,7 @@ namespace Brickora
         // the snap that lands closest to where the finger aims on screen. The
         // current snap stays unless another is clearly closer, so the ghost
         // does not flicker between two places.
-        const float SnapStick=14f;
+        const float SnapStick=14f,MagnetReach=30f,MagnetPull=18f;
         bool SnapNearFinger(int pointer,Vector2 point,int orientation,SpatialPose desired,SpatialPart previous)
         {
             var screen=SpatialScreen(point);var aim=ScreenOf(desired);
@@ -386,6 +390,15 @@ namespace Brickora
             {
                 if(spatialProjection.TryPoseAtDepth(screen,orientation,surface,out var onSurface))Consider(onSurface,155,0,false);
                 if(spatialProjection.TryPoseAtDepth(screen,orientation,anchor,out var alternate))Consider(alternate,155,0,false);
+            }
+            // The model pulls a little: a spot it still needs, close to the
+            // finger, beats another fit at the same place on screen (often one
+            // brick nearer the camera, which a finger cannot tell apart).
+            if(spatialGuide!=null&&!spatialDrag.IsMoving)
+            {
+                RefreshSpatialSnapshot();
+                foreach(var pose in spatialGuide.MissingPoses(spatialGuideState,spatialHeld.Shape.ToString(),spatialHeld.Ink))
+                    if(pose.OrientationIndex==orientation&&Vector2.Distance(ScreenOf(pose),aim)/Mathf.Max(.01f,uiScale)<MagnetReach)Consider(pose,40,MagnetPull,true);
             }
             if(previous!=null&&found&&previous.Pose.OrientationIndex==orientation&&!previous.Pose.Equals(bestPose))Consider(previous.Pose,40,SnapStick,true);
             if(!found){spatialDrag.ClearPreview(pointer);return false;}
@@ -684,7 +697,7 @@ namespace Brickora
 
             LoadLevel(0);
             Require(BuildCount==1&&placed.Count==1&&spatialBuild.Parts[0].Pose.Equals(pose),"reload exact saved pose");
-            if(levels.Length>1)
+            if(catalogCount>1)
             {
                 LoadLevel(1);Require(BuildCount==0,"second level has separate progress");
                 LoadLevel(0);Require(BuildCount==1&&spatialBuild.Parts[0].Pose.Equals(pose),"switching levels preserves progress");
@@ -730,7 +743,7 @@ namespace Brickora
             GUI.Box(new Rect(0,0,w,90),"",panel);
             if(Btn(new Rect(12,10,62,46),"Home")){CancelAllPointers();homeOpen=true;}
             if(Btn(new Rect(w-100,10,88,46),"Peek",true,primary))OpenGoal(false);
-            GUI.Label(new Rect(80,8,w-184,25),"LEVEL "+(level+1),smallNote);
+            GUI.Label(new Rect(80,8,w-184,25),LevelTag.ToUpperInvariant(),smallNote);
             GUI.Label(new Rect(80,32,w-184,28),game.Puzzle.Name,cardName);
             GUI.DrawTexture(new Rect(16,66,w-32,5),trackTex);
             GUI.DrawTexture(new Rect(16,66,(w-32)*BuildCount/(float)TargetCount,5),progressTex);
@@ -745,7 +758,7 @@ namespace Brickora
             if(completed)
             {
                 if(Btn(new Rect(12,y+45,w-24,55),"Admire your creation",true,primary))EnterShowcase();
-                if(Btn(new Rect(12,y+110,w-24,55),level+1<levels.Length?"Next level":"Levels")){if(level+1<levels.Length){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
+                if(Btn(new Rect(12,y+110,w-24,55),level+1<catalogCount?"Next level":"Levels")){if(level+1<catalogCount){LoadLevel(level+1);EnterBuild();}else OpenLibrary(true);}
                 return;
             }
             if(Btn(new Rect(4,y+38,32,48),"<",spatialPage>0))spatialPage--;

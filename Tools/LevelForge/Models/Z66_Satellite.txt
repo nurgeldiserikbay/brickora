@@ -1,0 +1,25 @@
+name: Satellite
+file: Z66_Satellite
+stage: Stand
+plates @0
+.....AAAA
+.....AAAA
+.....AAAA
+.....AAAA
+part RoundTwo A 6 1 @1
+part Square Y 6 1 @4
+part PlateSquare Y 6 1 @7
+stage: Panels
+part PlateSix B 0 1 @7 E
+part PlateSix B 8 1 @7 E
+part PlateLong A 5 1 @8 E
+part TileSquare C 0 1 @8
+part TileSquare C 2 1 @8
+part TileTwo C 4 1 @8
+part TileTwo C 9 1 @8
+part TileSquare C 10 1 @8
+part TileSquare C 12 1 @8
+stage: Dish
+part Square Y 6 1 @9
+part PlateSquare A 6 1 @12
+part Dome W 6 1 @13

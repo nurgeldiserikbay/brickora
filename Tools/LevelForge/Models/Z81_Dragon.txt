@@ -1,0 +1,57 @@
+name: Dragon
+file: Z81_Dragon
+stage: Body
+part Square G 0 2 @0
+part Square G 4 2 @0
+bricks @0
+.......
+.......
+.......
+.......
+.GGGGGG
+part SlopeTwo G 6 2 @0
+part PlateTwo G 6 3 @3
+part Cone Y 6 3 @4
+part Cone Y 6 4 @4
+bricks @3
+.......
+GLLLLG.
+GGGGGG.
+GGGGGG.
+GGGGGG.
+bricks @6
+.......
+.GGGG..
+.GGGG..
+.GGGG..
+.GGGG..
+stage: Head
+part Square G 2 1 @9
+part Square G 2 0 @12
+part Eye G 1 0 @12 E
+part Eye G 4 0 @12 E
+part One G 1 1 @12
+part One G 4 1 @12
+part Two G 2 -1 @12 E
+part PlateTwo W 2 -1 @11 E
+part PlateLong G 1 -1 @15 E
+part PlateFour G 1 1 @15 E
+part RoundPlate K 2 -1 @16
+part RoundPlate K 3 -1 @16
+part Cone W 1 1 @16
+part Cone W 4 1 @16
+part RoundPlate O 2 1 @16
+part RoundPlate O 3 1 @16
+stage: Wings
+part PlateLong P -2 3 @9 E
+part PlateLong P 4 3 @9 E
+part SlopeSquare P -2 3 @10 W
+part SlopeSquare P 6 3 @10 E
+part Two P 0 3 @10
+part Two P 5 3 @10
+part Cone P 0 4 @13
+part Cone P 5 4 @13
+part Cone O 2 3 @9
+part Cone O 3 3 @9
+part Cone O 2 4 @9
+part Cone O 3 4 @9

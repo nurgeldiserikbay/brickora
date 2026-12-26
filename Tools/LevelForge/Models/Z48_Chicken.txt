@@ -1,0 +1,18 @@
+name: Chicken
+file: Z48_Chicken
+stage: Body
+part PlateTwo O 1 1 @0
+part PlateTwo O 3 1 @0
+part SquareThree W 1 1 @1
+plates @4
+..W..
+.WWW.
+WWWWW
+.WWW.
+stage: Head
+part Eye W 2 1 @5
+part PlateOne Y 2 0 @5
+part Wide W 1 2 @5 E
+part One W 2 1 @8
+part RoundPlate R 2 1 @11
+part SlopeTwo W 2 2 @8

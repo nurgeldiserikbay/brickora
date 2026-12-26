@@ -1,0 +1,42 @@
+name: Pig
+file: Z49_Pig
+stage: Body
+part One I 0 2 @0
+part One I 3 2 @0
+part One I 0 5 @0
+part One I 3 5 @0
+bricks @3
+....
+IIII
+IIII
+IIII
+IIII
+IIII
+plates @6
+.II.
+IIII
+IIII
+IIII
+IIII
+IIII
+stage: Head
+part Two I 1 0 @7 E
+part Eye I 0 1 @7 E
+part Eye I 3 1 @7 E
+bricks @7
+....
+.II.
+IIII
+IIII
+IIII
+IIII
+plates @10
+....
+.II.
+IIII
+IIII
+IIII
+IIII
+part Cone I 0 1 @10
+part Cone I 3 1 @10
+part RoundPlate I 1 5 @11

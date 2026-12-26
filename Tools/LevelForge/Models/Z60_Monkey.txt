@@ -1,0 +1,37 @@
+name: Monkey
+file: Z60_Monkey
+stage: Body
+plates @0
+.GGGG.
+.GGGG.
+.GGGG.
+.GGGG.
+bricks @1
+.N..N.
+.NNNN.
+.NNNN.
+.NNNN.
+bricks @4
+......
+.NTTN.
+.NNNN.
+..NN..
+part PlateOne Y 1 0 @4
+part PlateOne Y 4 0 @4
+stage: Head
+plates @7
+......
+.NNNN.
+.NNNN.
+bricks @8
+..TT..
+.N..N.
+.NNNN.
+part Eye T 2 1 @8 E
+part Eye T 3 1 @8 E
+part RoundOne T 0 1 @8
+part RoundOne T 5 1 @8
+plates @11
+..NN..
+NNNNNN
+.NNNN.

@@ -17,25 +17,23 @@ namespace Brickora.Core
         }
     }
 
-    // The catalog is one long path cut into worlds of twelve levels. A world is
-    // only a look and a name; unlocking still follows the level order.
+    // The catalog is one long path cut into worlds of twelve levels, each a
+    // theme with its own scene (see WorldPlan); unlocking follows the order.
     public static class Worlds
     {
         public const int Size = 12;
-        static readonly string[] names =
-        {
-            "Sunny Meadow", "Seaside", "Sunset Hills", "Candy Land", "Pine Forest", "Snowy Peaks", "Starry Night"
-        };
-        public static int Styles => names.Length;
+        public static int Styles => WorldPlan.Styles;
+        public static int Planned => WorldPlan.All.Length;
         public static int Of(int level) => Math.Max(0, level) / Size;
         public static int Count(int levels) => (Math.Max(0, levels) + Size - 1) / Size;
         public static int Start(int world) => world * Size;
         public static int Length(int world, int levels) => Math.Max(0, Math.Min(Size, levels - Start(world)));
-        public static int Style(int world) => Math.Max(0, world) % names.Length;
+        // Worlds past the plan (only if files add levels) borrow its looks.
+        public static int Style(int world) => WorldPlan.All[Math.Max(0, world) % Planned].Style;
         public static string Name(int world)
         {
-            int round = Math.Max(0, world) / names.Length;
-            return names[Style(world)] + (round == 0 ? "" : " " + (round + 1));
+            int round = Math.Max(0, world) / Planned;
+            return WorldPlan.All[Math.Max(0, world) % Planned].Name + (round == 0 ? "" : " " + (round + 1));
         }
     }
 }

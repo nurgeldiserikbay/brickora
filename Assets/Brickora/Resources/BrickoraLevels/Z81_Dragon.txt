@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Dragon
+Body|Six,Green,400,0,450,22;WideThreeFour,Green,300,96,350,22;Four,Green,550,96,300,0;PlateTwo,Green,650,96,400,0;WideThreeFour,Green,350,192,300,0;Four,Green,150,192,300,0;Square,Green,100,0,300,0;Square,Green,500,0,300,0;SlopeTwo,Green,650,0,300,0;Cone,Yellow,650,128,350,0;Cone,Yellow,650,128,450,0;Four,Lime,300,96,150,22;Four,Green,50,96,300,0
+Head|Square,Green,300,288,200,0;Square,Green,300,384,100,0;PlateLong,Green,300,480,0,18;PlateFour,Green,300,480,150,18;Eye,Green,150,384,50,18;Eye,Green,450,384,50,18;Two,Green,300,384,-50,18;RoundPlate,Black,250,512,-50,0;RoundPlate,Black,350,512,-50,0;One,Green,150,384,150,0;One,Green,450,384,150,0;Cone,White,150,512,150,0;Cone,White,450,512,150,0;RoundPlate,Orange,250,512,150,0;RoundPlate,Orange,350,512,150,0;PlateTwo,White,300,352,-50,18
+Wings|PlateLong,Purple,0,288,400,18;PlateLong,Purple,600,288,400,18;Cone,Orange,250,288,350,0;Cone,Orange,350,288,350,0;Cone,Orange,250,288,450,0;Cone,Orange,350,288,450,0;SlopeSquare,Purple,-100,320,400,22;Two,Purple,50,320,400,0;SlopeSquare,Purple,700,320,400,18;Two,Purple,550,320,400,0;Cone,Purple,50,416,450,0;Cone,Purple,550,416,450,0

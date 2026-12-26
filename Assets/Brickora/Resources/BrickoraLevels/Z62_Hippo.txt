@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Hippo
+Body|PlateLong,Azure,100,0,300,0;WideSix,Gray,200,32,300,0;RoundPlate,Green,50,32,450,0;PlateLong,Azure,400,0,100,22;PlateTwo,Azure,100,0,50,22;PlateLong,Azure,400,0,300,22;PlateLong,Azure,400,0,500,22;PlateTwo,Azure,100,0,550,22;PlateOne,White,150,128,50,0;PlateTwo,Pink,300,128,50,22;PlateLong,Gray,300,128,200,22;PlateLong,Gray,300,128,400,22;PlateFour,Gray,300,128,550,22;WideSix,Gray,400,32,300,0;RoundPlate,Pink,550,32,50,0;PlateOne,White,450,128,50,0
+Head|WideThreeFour,Gray,250,160,200,0;Six,Gray,450,160,300,0;Wide,Gray,250,160,500,22;PlateLong,Gray,300,256,200,0;PlateFour,Gray,150,256,300,0;PlateFour,Gray,450,256,300,0;PlateSquare,Gray,300,256,500,0;RoundPlate,Black,250,288,50,0;RoundPlate,Black,350,288,50,0;Eye,Gray,150,288,150,18;RoundPlate,Gray,150,288,250,0;Eye,Gray,450,288,150,18;RoundPlate,Gray,450,288,250,0
