@@ -156,7 +156,7 @@ namespace Brickora
             if(level<3&&!StagedLevel){var order=spatialPuzzle.Target.Select(VisualPart).Distinct().ToList();trayParts=trayParts.OrderBy(p=>order.IndexOf(p)).ToArray();}
             // Free build: every kind of brick, one colour at a time, on a wide floor.
             if(Sandbox){trayParts=FreeTray();spatialTargetBounds=new Bounds(new Vector3(.5f,1.5f,.5f),new Vector3(10,3,10));modelCenterHeight=1.5f;spatialModelExtent=24f;}
-            selected=trayParts[0];turn=0;spatialOrientation=0;spatialActiveId=0;spatialTapPoint=null;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
+            selected=Sandbox?FreeStart(trayParts):trayParts[0];turn=0;spatialOrientation=0;spatialActiveId=0;spatialTapPoint=null;spatialOrbitMode=false;spatialPage=0;scroll=Vector2.zero;trayReveal=true;hudLevelIndex=-1;libraryOpen=false;settingsOpen=false;removeMode=false;removeIndex=-1;
             foreach(var p in trayParts)Thumbnail(p);
             bool restored=true,recoveredBackup=false;
             if(PlayerPrefs.HasKey(SpatialSaveKey)||PlayerPrefs.HasKey(SpatialSaveKey+".last-good"))
@@ -188,7 +188,7 @@ namespace Brickora
             }
             completed=BuildComplete;spatialStageAdvanced=false;goalPending=!completed&&BuildCount==0;viewingGoal=false;levelIntro=false;
             message=!restored?"Previous save could not be opened. Start a new build.":recoveredBackup?"Recovered your previous build.":completed?"Model complete.":BuildCount>0?"Drag a brick to continue.":"Drag a brick from the tray.";
-            if(Sandbox){goalPending=false;if(restored&&!recoveredBackup)message=BuildCount>0?"Build on! Tap the colour to change it.":"Build anything! Tap the colour to change it.";}
+            if(Sandbox){goalPending=false;if(restored&&!recoveredBackup)message=BuildCount>0?"Build on! Every brick is under All bricks.":"Build anything! Colours are at the top, every brick under All bricks.";}
             FitSpatialView(Sandbox?(BuildCount>0?spatialBuild.Parts:spatialPuzzle.Target):spatialPuzzle.Target);
             Persist();Rebuild();return true;
         }

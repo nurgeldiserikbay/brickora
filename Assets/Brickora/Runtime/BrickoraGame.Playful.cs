@@ -155,7 +155,7 @@ namespace Brickora
             CreateBrickBar();CreatePraise();
             hudCarry=new VisualElement{pickingMode=PickingMode.Ignore};hudCarry.style.position=Position.Absolute;hudCarry.style.width=112;hudCarry.style.height=112;hudCarry.style.display=DisplayStyle.None;buildHud.Add(hudCarry);
             hudCarryArt=new UiImage{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};Fill(hudCarryArt,0,0,0,0);hudCarry.Add(hudCarryArt);
-            CreateHand();CreateModelWindow();CreateMenuCards();
+            CreateHand();CreateBrickMenu();CreateModelWindow();CreateMenuCards();
         }
 
         void RegisterBuildSceneInput()
@@ -327,6 +327,11 @@ namespace Brickora
                 float left=child.layout.x,right=left+child.layout.width,w=layout.width;if(!(w>0))return;
                 if(left-offset<0)Offset=left-10;else if(right-offset>w)Offset=right-w+10;
             }
+            // The chosen part in the middle, with its neighbours either side.
+            public void Centre(VisualElement child)
+            {
+                float w=layout.width;if(!(w>0))return;Offset=child.layout.x+child.layout.width*.5f-w*.5f;
+            }
         }
         Texture2D SoftDot()=>ToyTexture("soft-dot",64,64,(x,y)=>{float d=1f-new Vector2(x-32,y-32).magnitude/32f;return new Color(.24f,.18f,.10f,Mathf.SmoothStep(0,1,Mathf.Clamp01(d))*.42f);});
         void RebuildHudTray()
@@ -372,7 +377,7 @@ namespace Brickora
                 item.image.style.translate=new Translate(0,chosen&&!held&&!reducedMotion?-5:0,0);
             }
             hudTray.style.display=any?DisplayStyle.Flex:DisplayStyle.None;hudTrayEmpty.style.display=!any&&!completed&&hudParts.Count>0?DisplayStyle.Flex:DisplayStyle.None;
-            if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var item2)&&item2.button.layout.width>0){hudTray.Velocity=0;hudTray.Reveal(item2.button);trayReveal=false;}
+            if(spatialPointer<0&&trayReveal&&hudParts.TryGetValue(selected,out var item2)&&item2.button.layout.width>0&&hudTray.layout.width>0){hudTray.Velocity=0;if(Sandbox)hudTray.Centre(item2.button);else hudTray.Reveal(item2.button);trayReveal=false;}
             if(trayPending<0||!trayScrolling)hudTray.Glide(Time.unscaledDeltaTime);
         }
 
@@ -398,7 +403,7 @@ namespace Brickora
         {
             LayoutPlayfulHud(w,h,PlayfulFooterHeight);
             if(hudName.text!=game.Puzzle.Name)hudName.text=game.Puzzle.Name;hudName.parent.style.opacity=1;
-            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);
+            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);UpdateBrickMenu(w,h);
             if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
             UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();
             Usable(hudUndo,BuildCanUndo);Usable(hudRedo,BuildCanRedo);

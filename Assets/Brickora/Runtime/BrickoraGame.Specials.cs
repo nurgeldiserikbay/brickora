@@ -130,6 +130,7 @@ namespace Brickora
             if(hudColour==null)return;
             hudHint.style.display=Sandbox?DisplayStyle.None:DisplayStyle.Flex;hudSteps.style.display=Sandbox?DisplayStyle.None:DisplayStyle.Flex;
             hudColour.style.display=Sandbox?DisplayStyle.Flex:DisplayStyle.None;
+            if(brickMenuOpen)paletteOpen=false;
             bool open=Sandbox&&paletteOpen&&!completed&&!modelOverlayOpen&&!pauseOpen;freePalette.style.display=open?DisplayStyle.Flex:DisplayStyle.None;
             if(!Sandbox){paletteOpen=false;return;}
             Paint(hudColour,Colour(freeInk));
@@ -142,6 +143,133 @@ namespace Brickora
                 if(swatch.style.width.value.value!=size){swatch.style.width=size;swatch.style.height=size;swatch.style.minHeight=size;}
                 SetScale(swatch,swatch.name=="Swatch "+freeInk?1.15f:1f);
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Free build: every kind of brick on one big sheet
+        // ---------------------------------------------------------------
+        // Thirty kinds do not fit in a strip; the sheet shows them all at once.
+        // A tap takes that brick and closes the sheet. The sheet opens where it
+        // was left, and the last brick taken waits in the tray next time.
+        const string FreeShapeKey="Brickora.Free.v1.Shape";
+        sealed class BrickCell{public Shape shape;public UiButton button;public VisualElement slot;public UnityEngine.UIElements.Image image;public Label label;}
+        readonly System.Collections.Generic.List<BrickCell> brickCells=new System.Collections.Generic.List<BrickCell>();
+        bool brickMenuOpen,brickMenuShown,freeShapeLoaded,freeShapeSet;Shape freeShapeKept;int brickMenuRestore,brickMenuMark=-1;float brickMenuScrollY=-1,brickMenuCell=-1;Ink brickMenuInk=(Ink)(-1);
+        UiButton hudAllBricks;VisualElement hudAllBricksCell,brickMenu,brickMenuCard;ScrollView brickMenuScroll;
+
+        // The brick taken last time, in the tray's colour.
+        Part FreeStart(Part[] tray)
+        {
+            string saved=PlayerPrefs.GetString(FreeShapeKey,"");
+            foreach(var p in tray)if(p.Shape.ToString()==saved)return p;
+            return tray[0];
+        }
+        void KeepFreeShape()
+        {
+            if(!freeShapeLoaded){freeShapeLoaded=true;freeShapeSet=Enum.TryParse(PlayerPrefs.GetString(FreeShapeKey,""),out freeShapeKept);}
+            if(freeShapeSet&&selected.Shape==freeShapeKept)return;
+            freeShapeSet=true;freeShapeKept=selected.Shape;PlayerPrefs.SetString(FreeShapeKey,freeShapeKept.ToString());PlayerPrefs.Save();
+        }
+
+        void CreateBrickMenu()
+        {
+            // In the tray's right end: a button for the whole set.
+            hudAllBricksCell=new VisualElement{pickingMode=PickingMode.Ignore};hudAllBricksCell.style.position=Position.Absolute;hudAllBricksCell.style.right=8;hudAllBricksCell.style.top=24;hudAllBricksCell.style.width=80;hudAllBricksCell.style.alignItems=Align.Center;hudAllBricksCell.style.display=DisplayStyle.None;hudFooter.Add(hudAllBricksCell);
+            var rule=new VisualElement{pickingMode=PickingMode.Ignore};rule.style.position=Position.Absolute;rule.style.left=-4;rule.style.top=-6;rule.style.bottom=6;rule.style.width=2;rule.style.backgroundColor=Kit.Line;RoundElement(rule,1);hudAllBricksCell.Add(rule);
+            hudAllBricks=Press(hudAllBricksCell,null,"Levels",OpenBrickMenu,Kit.Sun,60,60);hudAllBricks.tooltip="All bricks";
+            var caption=Text("All bricks",13,Kit.Ink);caption.style.height=18;caption.style.marginTop=5;caption.style.overflow=Overflow.Visible;caption.style.whiteSpace=WhiteSpace.NoWrap;hudAllBricksCell.Add(caption);
+
+            // The sheet over a dimmed scene; a tap beside it closes it.
+            brickMenu=new VisualElement();brickMenu.style.position=Position.Absolute;brickMenu.style.backgroundColor=new Color(.12f,.15f,.30f,.32f);brickMenu.style.display=DisplayStyle.None;buildHud.Add(brickMenu);
+            brickMenu.RegisterCallback<PointerDownEvent>(e=>{if(e.target==brickMenu)CloseBrickMenu();e.StopPropagation();});
+            brickMenu.RegisterCallback<UnityEngine.UIElements.WheelEvent>(e=>e.StopPropagation());
+            brickMenuCard=new VisualElement();brickMenuCard.style.position=Position.Absolute;brickMenuCard.style.paddingTop=10;brickMenuCard.style.paddingBottom=12;brickMenu.Add(brickMenuCard);Sheet(brickMenuCard,30,Toy.Hex(0xf8f0e1));
+            var header=HudRow();header.pickingMode=PickingMode.Ignore;header.style.alignItems=Align.Center;header.style.height=52;header.style.flexShrink=0;header.style.paddingLeft=20;header.style.paddingRight=12;brickMenuCard.Add(header);
+            var title=ToyLabel("All bricks",23,Kit.Ink);title.style.flexGrow=1;title.style.unityTextAlign=TextAnchor.MiddleLeft;header.Add(title);
+            Press(header,null,"Close",CloseBrickMenu,Kit.Cream,46,46).tooltip="Close";
+            brickMenuScroll=new ScrollView(ScrollViewMode.Vertical);brickMenuScroll.style.flexGrow=1;brickMenuScroll.style.flexBasis=0;brickMenuScroll.style.marginTop=4;ClipScroll(brickMenuScroll);
+            brickMenuScroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;brickMenuScroll.horizontalScrollerVisibility=ScrollerVisibility.Hidden;brickMenuCard.Add(brickMenuScroll);
+            var grid=brickMenuScroll.contentContainer;grid.style.flexShrink=0;grid.style.flexDirection=FlexDirection.Row;grid.style.flexWrap=Wrap.Wrap;grid.style.paddingLeft=8;grid.style.paddingRight=8;grid.style.paddingBottom=8;
+            brickCells.Clear();
+            foreach(var kind in FreeBuild.Shapes)
+            {
+                var shape=kind;var cell=new BrickCell{shape=shape};
+                var b=new UiButton(()=>PickBrick(shape)){text=""};b.tooltip=new Part(shape,Ink.Red).TrayLabel;b.name="Brick "+shape;Margins(b,0);Pad(b,0);Border(b,0,Color.clear);b.style.backgroundColor=Color.clear;b.style.backgroundImage=StyleKeyword.None;b.style.flexShrink=0;b.style.overflow=Overflow.Visible;
+                cell.slot=new VisualElement{pickingMode=PickingMode.Ignore};Fill(cell.slot,4,4,4,4);RoundElement(cell.slot,20);b.Add(cell.slot);
+                cell.image=new UnityEngine.UIElements.Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};cell.image.style.position=Position.Absolute;b.Add(cell.image);
+                cell.label=Text(b.tooltip,12,Kit.Soft);cell.label.style.position=Position.Absolute;cell.label.style.left=0;cell.label.style.right=0;cell.label.style.height=18;b.Add(cell.label);
+                Springy(b,false);cell.button=b;grid.Add(b);brickCells.Add(cell);
+            }
+        }
+
+        void OpenBrickMenu()
+        {
+            if(!Sandbox||completed||brickMenuOpen)return;
+            CancelAllPointers();paletteOpen=false;brickMenuOpen=true;Play(false);if(haptics)HapticFeedback.Select();
+        }
+        void CloseBrickMenu()
+        {
+            if(!brickMenuOpen)return;
+            if(brickMenuShown&&brickMenuRestore<=0&&brickMenuScroll!=null)brickMenuScrollY=brickMenuScroll.scrollOffset.y;
+            brickMenuOpen=false;
+        }
+        void PickBrick(Shape shape)
+        {
+            var part=new Part(shape,freeInk);CloseBrickMenu();
+            if(!Sandbox||RemainingPart(part)<=0)return;
+            SelectSpatial(part);trayPicked=true;trayReveal=true;hudTray.Velocity=0;KeepFreeShape();
+            if(haptics)HapticFeedback.Select();
+        }
+
+        void UpdateBrickMenu(float w,float h)
+        {
+            if(brickMenu==null)return;
+            if(!Sandbox||completed)brickMenuOpen=false;
+            hudAllBricksCell.style.display=Sandbox?DisplayStyle.Flex:DisplayStyle.None;
+            float inset=Sandbox?96:0;if(hudTray.style.right.value.value!=inset){hudTray.style.right=inset;hudTray.Velocity=0;trayReveal=true;}
+            if(Sandbox)KeepFreeShape();
+            bool show=brickMenuOpen&&!modelOverlayOpen&&!pauseOpen&&RetainedHudActive;
+            // Hidden, a scroll view forgets its place: put it back each time it shows.
+            // Pictures are made again after a colour change: take them afresh.
+            if(show&&!brickMenuShown){brickMenuRestore=4;brickMenuInk=(Ink)(-1);}brickMenuShown=show;
+            brickMenu.style.display=show?DisplayStyle.Flex:DisplayStyle.None;if(!show)return;
+            HudPosition(brickMenu,0,0,w,h);
+            float top=HudHeaderHeight+6,width=Mathf.Min(w-2*Kit.Edge,720);HudPosition(brickMenuCard,(w-width)*.5f,top,width,h-top-Kit.Edge);
+            // Cells of about 84 points: four across on a small phone.
+            int columns=Mathf.Clamp(Mathf.FloorToInt((width-16)/84f),3,8);float size=Mathf.Floor((width-16)/columns);
+            if(size!=brickMenuCell)
+            {
+                brickMenuCell=size;
+                foreach(var cell in brickCells)
+                {
+                    cell.button.style.width=size;cell.button.style.height=size+14;
+                    HudPosition(cell.image,10,8,size-20,size-24);cell.label.style.top=size-14;
+                }
+            }
+            if(brickMenuInk!=freeInk){brickMenuInk=freeInk;brickMenuMark=-1;foreach(var cell in brickCells)cell.image.image=Thumbnail(new Part(cell.shape,freeInk));}
+            if(brickMenuMark!=(int)selected.Shape)
+            {
+                brickMenuMark=(int)selected.Shape;
+                foreach(var cell in brickCells)
+                {
+                    bool chosen=cell.shape==selected.Shape;
+                    cell.slot.style.backgroundColor=chosen?Toy.Hex(0xffe7a6):new Color(1,1,1,.62f);Border(cell.slot,chosen?3:0,Kit.Sun);
+                    cell.label.style.color=chosen?Kit.Ink:Kit.Soft;
+                }
+            }
+            // Back where it was left; the first time, at the brick in hand.
+            if(brickMenuRestore>0)
+            {
+                float view=brickMenuScroll.contentViewport.layout.height,content=brickMenuScroll.contentContainer.layout.height;
+                var here=brickCells.Find(c=>c.shape==selected.Shape);
+                if(view>0&&content>0&&here!=null&&here.button.layout.height>0)
+                {
+                    brickMenuRestore--;
+                    float y=brickMenuScrollY>=0?brickMenuScrollY:here.button.layout.center.y-view*.4f;
+                    brickMenuScroll.scrollOffset=new Vector2(0,Mathf.Clamp(y,0,Mathf.Max(0,content-view)));
+                }
+            }
+            else brickMenuScrollY=brickMenuScroll.scrollOffset.y;
         }
     }
 }

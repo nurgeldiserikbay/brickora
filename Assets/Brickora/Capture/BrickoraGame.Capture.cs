@@ -299,11 +299,36 @@ namespace Brickora
                 var before=g.freeInk;g.SetFreeInk(Core.Ink.Azure);yield return Shot("free-build-blue",1f);
                 Expect(g.freeInk==Core.Ink.Azure&&!g.paletteOpen&&g.trayParts.All(p=>p.Ink==Core.Ink.Azure)&&!g.thumbnails.Keys.Any(p=>p.Ink==before&&Core.FreeBuild.Shapes.Contains(p.Shape)),"a new colour fills the tray; the old colour's pictures go");
                 Expect(PlayerPrefs.GetInt("Brickora.Free.v1.Ink",-1)==(int)Core.Ink.Azure,"the colour is kept");
+                // All bricks: one sheet with every kind; a tap takes one and closes it.
+                Expect(Shown(g.hudAllBricksCell)&&g.hudTray.style.right.value.value>0&&g.hudFooter.worldBound.Contains(g.hudAllBricks.worldBound.center),"free build: an All bricks button at the end of the tray");
+                g.OpenBrickMenu();for(int f=0;f<6;f++)yield return null;yield return Shot("free-build-all-bricks",1f);
+                var cells=g.brickCells;var sheet=g.brickMenuCard.worldBound;
+                Expect(Shown(g.brickMenu)&&cells.Count==Core.FreeBuild.Shapes.Length&&cells.All(c=>c.button.worldBound.width>60&&c.image.image!=null),$"All bricks shows every kind ({cells.Count}) with its picture");
+                int across=cells.Count(c=>Mathf.Abs(c.button.worldBound.y-cells[0].button.worldBound.y)<1);
+                Expect(across>=4&&sheet.Contains(cells[across-1].button.worldBound.center)&&sheet.Contains(cells[0].button.worldBound.center),$"{across} bricks to a row, inside the sheet");
+                var first=cells.Find(c=>c.shape==g.selected.Shape);
+                Expect(first!=null&&g.brickMenuScroll.contentViewport.worldBound.Contains(first.button.worldBound.center),"the sheet opens at the brick in hand");
+                // Down to the end, and take one of the last.
+                var pick=cells[cells.Count-3];
+                float content=g.brickMenuScroll.contentContainer.layout.height,view=g.brickMenuScroll.contentViewport.layout.height;
+                g.brickMenuScroll.scrollOffset=new Vector2(0,Mathf.Max(0,content-view));for(int f=0;f<4;f++)yield return null;
+                float scrolled=g.brickMenuScroll.scrollOffset.y;yield return Shot("free-build-all-bricks-end",.6f);
+                Expect(content>view+40&&scrolled>40,$"the sheet scrolls ({content:0} high in a {view:0} window, at {scrolled:0})");
+                g.PickBrick(pick.shape);for(int f=0;f<4;f++)yield return null;
+                Expect(!g.brickMenuOpen&&!Shown(g.brickMenu)&&g.selected.Shape==pick.shape&&g.selected.Ink==g.freeInk&&g.trayPicked,$"a tap takes the {pick.label.text} and closes the sheet");
+                Expect(g.hudParts.TryGetValue(g.selected,out var taken)&&g.hudTray.worldBound.Contains(taken.button.worldBound.center),"the tray turns to the brick taken");
+                yield return Shot("free-build-picked",.8f);
+                g.OpenBrickMenu();for(int f=0;f<6;f++)yield return null;
+                Expect(Shown(g.brickMenu)&&Mathf.Abs(g.brickMenuScroll.scrollOffset.y-scrolled)<2,$"the sheet opens where it was left ({g.brickMenuScroll.scrollOffset.y:0} of {scrolled:0})");
+                g.BackNavigation();yield return null;yield return null;
+                Expect(!g.brickMenuOpen&&!Shown(g.brickMenu)&&!g.pauseOpen&&g.Sandbox,"Back closes the sheet, not the build");
+                Expect(PlayerPrefs.GetString("Brickora.Free.v1.Shape","")==pick.shape.ToString(),"the brick taken is kept");
                 g.OpenPause();yield return Shot("free-build-pause",.6f);g.ClosePause();
                 int count=g.BuildCount;g.homeOpen=true;yield return null;yield return null;
                 Expect(g.level==campaign&&!g.Special,$"Home from free build goes back to the path (level {g.level+1})");
                 g.OpenFreeBuild();yield return Shot("free-build-again",1f);
                 Expect(g.Sandbox&&g.BuildCount==count,$"free build is saved ({g.BuildCount} of {count} bricks back)");
+                Expect(g.selected.Shape==pick.shape&&g.hudParts.TryGetValue(g.selected,out var again)&&g.hudTray.worldBound.Contains(again.button.worldBound.center),"free build comes back with the brick taken last, shown in the tray");
                 g.homeOpen=true;yield return null;yield return null;
             }
             sealed class TestStore:IBrickoraStore
