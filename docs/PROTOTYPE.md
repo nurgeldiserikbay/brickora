@@ -51,6 +51,10 @@ Google AdMob on Android (see `docs/ADS.md`), plus a one-time "Remove ads" purcha
 
 - "Remove ads" stops the breaks for good; videos for a star stay, as the player asks for them.
 
+### Rating card
+
+Google Play's own rating card (Play In-App Review, `com.google.android.play:review:2.0.2`, bridge in `Monetization/PlayReview.cs`). The rules are in `Core/ReviewPolicy.cs` and are tested by CoreChecks: only on a level newly finished with two stars or more, a moment after the result card appears; first at the 6th finished level, then at the 25th and the 60th, at least 15 levels and 7 days apart, three times at most. No full-screen ad comes on the way on after it. The game asks no question of its own first and never learns the rating. Google decides whether the card shows: it does not for a player who already rated, keeps its own limit, and shows only in a game installed from Play (an internal or closed testing track works; a side-loaded APK shows nothing).
+
 Screenshots of every screen: `powershell -ExecutionPolicy Bypass -File Tools/Build/Capture-Screens.ps1` with `-WorkDirectory` and `-OutputDirectory`. It makes a separate Windows build with its own save data and also checks dragging, hints, stars, ads and frame times.
 
 ## Part styles and colours

@@ -18,6 +18,15 @@ namespace Brickora
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void CaptureBegin(){new GameObject("Capture tour").AddComponent<CaptureTour>();}
 
+        // Marks the start of each frame's updates, so the tour can tell the
+        // game's own work in a frame from drawing and waiting.
+        [DefaultExecutionOrder(-10000)]
+        sealed class FrameStart : MonoBehaviour
+        {
+            public static readonly System.Diagnostics.Stopwatch Clock=System.Diagnostics.Stopwatch.StartNew();
+            public static double At;
+            void Update(){At=Clock.Elapsed.TotalMilliseconds;}
+        }
         sealed class CaptureTour : MonoBehaviour
         {
             BrickoraGame g;string folder;int index;
@@ -29,6 +38,7 @@ namespace Brickora
             void Start()
             {
                 g=FindFirstObjectByType<BrickoraGame>();folder=Arg("-captureDir",Path.Combine(Application.persistentDataPath,"screens"));
+                gameObject.AddComponent<FrameStart>();
                 Directory.CreateDirectory(folder);StartCoroutine(Run());
             }
             IEnumerator Shot(string name,float settle=.9f)
@@ -515,7 +525,7 @@ namespace Brickora
             void Collect(int count)
             {
                 for(int i=0;i<count;i++)PlayerPrefs.SetInt(g.CollectionKey(i),1);
-                g.unlocked=Mathf.Max(g.unlocked,count);
+                g.unlocked=Mathf.Max(g.unlocked,count);g.completedCache=-1;g.starsDirty=true;
             }
             // -scene "Mini Train": a short look at one level, for visual work.
             IEnumerator Focus(string name)
@@ -616,6 +626,7 @@ namespace Brickora
                 string icon=Arg("-icon","");if(icon!=""){yield return Icon(icon);yield break;}
                 string acts=Arg("-acts","");if(acts!=""){yield return null;yield return Acts(acts);yield break;}
                 string focus=Arg("-scene","");if(focus!=""){yield return null;yield return Focus(focus);yield break;}
+                if(Arg("-perf","")!=""){yield return new WaitForSecondsRealtime(1f);yield return CheckSmooth();Application.Quit();yield break;}
                 yield return Shot("home-first-launch",2f);
                 g.EnterBuild();yield return Shot("level-start");
                 g.CloseModelCard();yield return Shot("build-empty",2.35f);
@@ -663,9 +674,142 @@ namespace Brickora
                 g.reducedMotion=true;g.LoadLevel(3);g.EnterBuild();g.CloseModelCard();Build(99);yield return null;yield return null;
                 Expect(g.completed&&g.FinishCardActive&&g.pops.Count==0&&g.act==null,"reduced motion: result at once, nothing moves");
                 yield return Shot("reduced-motion-complete",.1f);
+                yield return CheckReview();
                 Application.Quit();
             }
+            // Stands in for Google Play: counts the cards, closes one when told.
+            sealed class TestReview : IBrickoraReview
+            {
+                public int Asked;public Action Close;
+                public void Ask(Action done){Asked++;Close=done;}
+            }
+            // The rating card: after the sixth good level, once the result
+            // rests, then not again soon; no ad break straight after it.
+            IEnumerator CheckReview()
+            {
+                var review=new TestReview();Review=review;var ads=new TestAds();Ads=ads;
+                foreach(var key in new[]{ReviewAskedKey,ReviewLevelsKey,ReviewDayKey})PlayerPrefs.DeleteKey(key);
+                for(int i=0;i<g.catalogCount;i++)PlayerPrefs.DeleteKey(g.CollectionKey(i));
+                Collect(5);
+                // Past the first world, where an ad break could come.
+                int sixth=Core.Worlds.Start(1)+1;
+                void BreakDue(){g.adPolicy=new Core.AdPolicy(Time.realtimeSinceStartupAsDouble-1000);for(int i=0;i<Core.AdPolicy.LevelsBetween;i++)g.adPolicy.LevelFinished();}
+                IEnumerator Finish(){g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;}
+                BreakDue();g.LoadLevel(sixth);g.EnterBuild();yield return Finish();
+                Expect(g.CompletedCount==6&&g.EarnedStars==3&&g.reviewDue&&review.Asked==0,$"the sixth level done well: the rating card waits for the result to rest ({g.CompletedCount} done, {g.EarnedStars} stars)");
+                yield return new WaitForSecondsRealtime(1.5f);
+                Expect(review.Asked==1&&g.reviewOpen&&PlayerPrefs.GetInt(ReviewAskedKey,0)==1&&PlayerPrefs.GetInt(ReviewLevelsKey,0)==6,"then Google Play's card is asked for once, and that is saved");
+                review.Close();Expect(!g.reviewOpen,"the card closes back to the result");
+                g.PlayNextLevel();if(g.sceneOpen)g.SceneGo();
+                Expect(g.level==sixth+1&&ads.Breaks==0,$"no full-screen ad straight after the rating card (level {g.level}, breaks {ads.Breaks})");
+                BreakDue();yield return Finish();yield return new WaitForSecondsRealtime(1.5f);
+                Expect(review.Asked==1&&!g.reviewDue,"the seventh level asks nothing");
+                g.PlayNextLevel();if(g.sceneOpen)g.SceneGo();Expect(ads.Breaks==1,"and the ad break comes back on the result after");
+                // The 25th level, a week on: moving on at once asks nothing; the next good level asks.
+                PlayerPrefs.SetInt(ReviewDayKey,Core.DailyFigure.Day(Today)-8);Collect(24);
+                g.LoadLevel(24);g.EnterBuild();yield return Finish();
+                Expect(g.CompletedCount==25&&g.reviewDue,"the 25th level, a week later, may ask again");
+                g.PlayNextLevel();if(g.sceneOpen)g.SceneGo();yield return new WaitForSecondsRealtime(1.5f);
+                Expect(review.Asked==1&&!g.reviewDue,"moving on before the result rests asks nothing");
+                yield return Finish();yield return new WaitForSecondsRealtime(1.5f);
+                Expect(review.Asked==2&&PlayerPrefs.GetInt(ReviewAskedKey,0)==2&&PlayerPrefs.GetInt(ReviewLevelsKey,0)==26,$"the next good level asks the second time ({review.Asked} asked)");
+                review.Close();Review=null;Ads=null;
+            }
             void SpatialPuzzleStages(int i,out int count){count=Core.SpatialPuzzle.TryFromLegacy(g.levels[i],out var p)?p.Stages.Count:0;}
+            static string Stats(System.Collections.Generic.List<double> t)
+            {
+                if(t.Count==0)return "no frames";var s=t.OrderBy(x=>x).ToList();
+                return $"{t.Count} frames, median {s[s.Count/2]:0.0} ms, p90 {s[s.Count*9/10]:0.0} ms, max {s[s.Count-1]:0.0} ms, over 33 ms {t.Count(x=>x>33)}, over 50 ms {t.Count(x=>x>50)}, slowest {string.Join(" ",s.AsEnumerable().Reverse().Take(8).Select(x=>x.ToString("0")))}";
+            }
+            void ForgetPictures()
+            {
+                foreach(var t in g.modelThumbnails.Values){t.Release();Destroy(t);}g.modelThumbnails.Clear();g.pendingModelThumbnail=-1;
+                foreach(var p in g.scenePictures.Values)if(p.image!=null){p.image.Release();Destroy(p.image);}g.scenePictures.Clear();g.pendingScenePicture=-1;
+                foreach(var t in g.levelTiles)t.art.image=null;foreach(var c in g.sceneCards)c.art.image=null;
+            }
+            // -perf: what each picture costs, and how the level list scrolls
+            // while none is drawn yet.
+            IEnumerator CheckSmooth()
+            {
+                g.homeOpen=false;var clock=new System.Diagnostics.Stopwatch();
+                var cost=new System.Collections.Generic.List<(double ms,int i)>();
+                for(int i=0;i<g.catalogCount;i++){clock.Restart();g.CreateModelThumbnail(i);cost.Add((clock.Elapsed.TotalMilliseconds,i));if(i%6==5)yield return null;}
+                double slowestPicture=cost.Max(c=>c.ms);
+                Debug.Log($"PERF figure pictures: all {cost.Sum(c=>c.ms):0} ms, median {cost.Select(c=>c.ms).OrderBy(x=>x).ElementAt(cost.Count/2):0.0} ms, slowest "+string.Join(", ",cost.OrderByDescending(c=>c.ms).Take(6).Select(c=>$"{g.levels[c.i].Name} ({g.levels[c.i].PartCount}) {c.ms:0}")));
+                ForgetPictures();yield return null;
+                // A scene's picture at once (as opening it does), then piece by piece.
+                var scenes=new System.Collections.Generic.List<string>();
+                for(int w=0;w<Core.Worlds.Count(g.catalogCount);w++){g.ForgetFigures();clock.Restart();g.CreateScenePicture(w);scenes.Add($"{w+1}:{clock.Elapsed.TotalMilliseconds:0}");yield return null;}
+                Debug.Log("PERF scene pictures at once, cold (ms): "+string.Join(" ",scenes));
+                double slowestPiece=0;int pieces=0,largest=0;
+                for(int w=0;w<Core.Worlds.Count(g.catalogCount);w++)
+                {
+                    g.ForgetFigures();
+                    for(int i=Core.Worlds.Start(w);i<Core.Worlds.Start(w)+Core.Worlds.Length(w,g.catalogCount);i++)
+                    {
+                        var f=g.FigureOf(i);while(!f.Done){clock.Restart();g.StepFigure(f);slowestPiece=System.Math.Max(slowestPiece,clock.Elapsed.TotalMilliseconds);}
+                        pieces+=f.pieces.Count;foreach(var p in f.pieces)largest=Mathf.Max(largest,p.mesh.vertexCount);
+                    }
+                    yield return null;
+                }
+                Debug.Log($"PERF figure pieces: {pieces} in 14 worlds, largest {largest} vertices, slowest piece {slowestPiece:0.0} ms");
+                ForgetPictures();g.ForgetFigures();yield return null;
+                var paint=new System.Collections.Generic.List<string>();
+                for(int w=0;w<Core.Worlds.Count(g.catalogCount);w++){clock.Restart();g.PaintWorld(w);paint.Add($"{w+1}:{clock.Elapsed.TotalMilliseconds:0}");yield return null;}
+                clock.Restart();g.PaintWorld(g.CurrentWorld);double back=clock.Elapsed.TotalMilliseconds;clock.Restart();g.PaintWorld(9);g.PaintWorld(g.CurrentWorld);double twice=clock.Elapsed.TotalMilliseconds;
+                Debug.Log($"PERF world scenery new (ms): "+string.Join(" ",paint)+$"; back to the world played {back:0.0} ms, there and back again {twice:0.0} ms");
+                var open=new System.Collections.Generic.List<string>();
+                for(int w=0;w<Core.Worlds.Count(g.catalogCount);w++){g.CloseScene();g.ForgetFigures();clock.Restart();g.OpenScene(w);g.BuildScene(w);open.Add($"{w+1}:{clock.Elapsed.TotalMilliseconds:0}");yield return null;yield return null;}
+                g.CloseScene();g.ForgetFigures();for(int i=0;i<200&&!g.StepWorldFigures(g.CurrentWorld,3f);i++)yield return null;
+                g.sceneBuiltKey=-1;clock.Restart();g.OpenScene(g.CurrentWorld);g.BuildScene(g.CurrentWorld);double warm=clock.Elapsed.TotalMilliseconds;yield return null;g.CloseScene();
+                Debug.Log("PERF opening scenes cold (ms): "+string.Join(" ",open)+$"; the world played, figures ready: {warm:0.0} ms");
+                // The list: a quick fling and a slow drag down the whole of it, with no pictures yet.
+                ForgetPictures();g.ForgetFigures();g.libraryDirty=true;clock.Restart();g.OpenLibrary(false);yield return null;double first=clock.Elapsed.TotalMilliseconds;yield return null;yield return null;
+                // Opened again, and again after a level: the list is not made anew.
+                g.libraryOpen=false;yield return null;yield return null;clock.Restart();g.OpenLibrary(false);yield return null;double again=clock.Elapsed.TotalMilliseconds;
+                g.libraryOpen=false;yield return null;PlayerPrefs.SetInt(g.CollectionKey(g.unlocked),1);g.unlocked++;g.completedCache=-1;yield return null;
+                clock.Restart();g.OpenLibrary(false);yield return null;double afterLevel=clock.Elapsed.TotalMilliseconds;yield return null;
+                Debug.Log($"PERF level list: first open {first:0} ms, opened again {again:0} ms, after a level {afterLevel:0} ms");
+                Expect(g.levelTiles.Count==g.catalogCount&&g.sceneCards.Count==Core.Worlds.Count(g.catalogCount)&&g.libraryCurrent!=null&&g.levelTiles.Select(t=>t.index).SequenceEqual(Enumerable.Range(0,g.catalogCount)),"the list made again in part still holds every level once, in order, with the one to play");
+                ForgetPictures();g.libraryScrollTries=0;g.libraryScrollView.scrollOffset=Vector2.zero;yield return new WaitForSecondsRealtime(.5f);
+                float end=g.libraryScrollView.verticalScroller.highValue;
+                var frames=new System.Collections.Generic.List<double>();
+                // What happened in each slow frame: pictures, pieces of scenes, garbage collections.
+                var why=new System.Collections.Generic.List<string>();
+                int Pieces()=>g.figures.Values.Sum(f=>f.pieces.Count);
+                IEnumerator Swipe(float step)
+                {
+                    frames.Clear();why.Clear();double last=FrameStart.Clock.Elapsed.TotalMilliseconds;string before="";
+                    for(float y=0;y<end;y+=step)
+                    {
+                        int pictures=g.modelThumbnails.Count,scenes=g.scenePictures.Count,pieces=Pieces(),gc=System.GC.CollectionCount(0);
+                        g.libraryScrollView.scrollOffset=new Vector2(0,y);yield return null;double now=FrameStart.Clock.Elapsed.TotalMilliseconds;frames.Add(now-last);
+                        // updates = the game's work this frame; the rest is drawing the frame before and waiting.
+                        string work=$"pic {g.modelThumbnails.Count-pictures} scene {g.scenePictures.Count-scenes} pieces {Pieces()-pieces} gc {System.GC.CollectionCount(0)-gc}";
+                        if(now-last>30)why.Add($"{now-last:0}ms(updates {now-FrameStart.At:0}, before {FrameStart.At-last:0}; {work}; frame before: {before})");
+                        before=work;last=now;
+                    }
+                }
+                int Drawn()=>g.levelTiles.Count(t=>t.art.image!=null)+g.sceneCards.Count(c=>c.art.image!=null);
+                int InView(){var v=g.libraryScrollView.contentViewport.worldBound;return g.levelTiles.Count(t=>t.view.worldBound.Overlaps(v))+g.sceneCards.Count(c=>c.view.worldBound.Overlaps(v));}
+                int DrawnInView(){var v=g.libraryScrollView.contentViewport.worldBound;return g.levelTiles.Count(t=>t.art.image!=null&&t.view.worldBound.Overlaps(v))+g.sceneCards.Count(c=>c.art.image!=null&&c.view.worldBound.Overlaps(v));}
+                yield return Swipe(28);var fling=Stats(frames);int afterFling=Drawn();
+                clock.Restart();while(DrawnInView()<InView()&&clock.ElapsedMilliseconds<5000)yield return null;double fill=clock.Elapsed.TotalMilliseconds;
+                Debug.Log($"PERF list opens in {first:0} ms; a fling down it ({end:0} points, about 1700 points a second): "+fling+$", pictures drawn meanwhile {afterFling}; once it stops, the {InView()} in view are in after {fill:0} ms; slow frames "+string.Join(" ",why));
+                ForgetPictures();g.ForgetFigures();g.libraryScrollView.scrollOffset=Vector2.zero;yield return new WaitForSecondsRealtime(.5f);
+                yield return Swipe(9);
+                Debug.Log("PERF a slow drag down the list, pictures drawn on the way (about 540 points a second): "+Stats(frames)+$", pictures drawn {Drawn()}; slow frames "+string.Join(" ",why));
+                frames.Clear();g.libraryScrollView.scrollOffset=Vector2.zero;yield return null;
+                yield return Swipe(9);
+                Debug.Log("PERF the same drag over pictures already drawn: "+Stats(frames)+"; slow frames "+string.Join(" ",why));
+                Expect(slowestPicture<40&&slowestPiece<40,$"no picture or piece of a scene takes a frame's worth (picture {slowestPicture:0.0} ms, piece {slowestPiece:0.0} ms)");
+                // Big level: load, then the first frames.
+                int big=Enumerable.Range(0,g.catalogCount).OrderByDescending(i=>g.levels[i].PartCount).First();g.libraryOpen=false;
+                clock.Restart();g.LoadLevel(big);g.EnterBuild();double load=clock.Elapsed.TotalMilliseconds;frames.Clear();double before=clock.Elapsed.TotalMilliseconds;
+                for(int i=0;i<30;i++){yield return null;double now=clock.Elapsed.TotalMilliseconds;frames.Add(now-before);before=now;}
+                Debug.Log($"PERF loading {g.levels[big].Name}: {load:0} ms, then "+Stats(frames));
+                g.CloseModelCard();
+            }
             // Worlds are scenes: every figure has its place, built ones in colour.
             IEnumerator CheckScenes()
             {
@@ -704,7 +848,8 @@ namespace Brickora
                 {
                     var clock=System.Diagnostics.Stopwatch.StartNew();g.OpenScene(w);g.BuildScene(w);long ms=clock.ElapsedMilliseconds;
                     int renderers=g.sceneRoot.GetComponentsInChildren<MeshRenderer>().Length;
-                    Expect(renderers<=Core.Worlds.Size+2,$"{Core.Worlds.Name(w)}: one mesh per figure ({renderers} renderers, built in {ms} ms)");
+                    int pieces=0,largest=0;for(int i=Core.Worlds.Start(w);i<Core.Worlds.Start(w)+Core.Worlds.Length(w,g.catalogCount);i++){var f=g.FigureOf(i);pieces+=f.pieces.Count;foreach(var p in f.pieces)largest=Mathf.Max(largest,p.mesh.vertexCount);}
+                    Expect(renderers==pieces+2&&largest<=PieceVertices+4000,$"{Core.Worlds.Name(w)}: figures in {pieces} pieces of one colour, the largest {largest} vertices ({renderers} renderers, built in {ms} ms)");
                     if(ms>1500)slow.Add(Core.Worlds.Name(w)+" "+ms+" ms");
                     yield return Shot("scene-"+(w+1),w==0?1.6f:.9f);
                     // No two figures overlap.

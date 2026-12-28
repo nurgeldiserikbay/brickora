@@ -14,6 +14,8 @@ The planned edition includes one advertising SDK, Google Mobile Ads (AdMob), wit
 
 **Reminders.** If you turn on the daily reminder, the game asks Android for permission to show notifications and plans short notes on your device. They are made and shown on the device only; nothing is sent to us or to anyone else. You can turn them off in Settings or in your Android settings at any time.
 
+**Ratings.** Now and then, after a level, the game asks Google Play to show its own rating card. If you rate or review Brickora there, you do so with Google Play under Google's terms; the game is not told whether you rated or what you wrote.
+
 Local game data remains on the device until the user clears the app's data or uninstalls it, subject to Android system backup and restore behavior. Confirm the actual backup configuration before finalizing this statement. Android and Google Play may process information independently under their own policies, including platform diagnostics and installation services.
 
 If we introduce features that collect or share personal data, we will update this notice and the relevant disclosures before releasing those features.

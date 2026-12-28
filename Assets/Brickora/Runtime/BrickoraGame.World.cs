@@ -48,9 +48,15 @@ namespace Brickora
         Transform backdropRoot;
         Material skyMaterial,sceneryMaterial;
         Mesh skyMesh,groundMesh;
-        readonly List<Mesh> worldMeshes=new List<Mesh>();
         struct Drifter{public Transform view;public int kind;public float angle,radius,height,speed,phase;}
-        readonly List<Drifter> drifters=new List<Drifter>();
+        // The scenery of two worlds stays built, the one played and the last
+        // one looked at: a scene of another world opens and closes without
+        // making its trees, houses and clouds again.
+        sealed class Scenery{public int world;public Transform root;public readonly List<Drifter> drifters=new List<Drifter>();public readonly List<Mesh> meshes=new List<Mesh>();}
+        readonly List<Scenery> sceneries=new List<Scenery>();
+        static readonly List<Drifter> noDrifters=new List<Drifter>();
+        Scenery shownScenery;
+        List<Drifter> drifters=>shownScenery!=null?shownScenery.drifters:noDrifters;
         int worldPainted=-1;
         // The soft shadow a model stands on: one for the build, one for the sample.
         sealed class Floor{public Transform view;public Material material;public Texture2D map;public Vector3 at;public float radius;public IReadOnlyList<SpatialPart> parts;public Vector4 frame;}
@@ -80,14 +86,13 @@ namespace Brickora
             f.view=new GameObject("Floor shadow").transform;f.view.gameObject.layer=layer;f.view.gameObject.AddComponent<MeshFilter>().sharedMesh=groundMesh;f.material.mainTexture=f.map;
             var r=f.view.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=f.material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=true;f.view.gameObject.SetActive(false);return f;
         }
-        Transform Backdrop(string name,Mesh mesh,Material material)
+        Transform Backdrop(string name,Mesh mesh,Material material,Transform parent=null)
         {
-            var g=new GameObject(name);g.layer=BackdropLayer;g.transform.SetParent(backdropRoot,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var g=new GameObject(name);g.layer=BackdropLayer;g.transform.SetParent(parent!=null?parent:backdropRoot,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;
             var r=g.AddComponent<MeshRenderer>();r.sharedMaterial=material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
             return g.transform;
         }
 
-        Transform sceneryRing;
         void PaintWorld(int world)
         {
             worldPainted=world;var p=PaletteOf(world);var kind=(ToyScenery.Kind)StyleIndex(world);
@@ -101,16 +106,21 @@ namespace Brickora
             Shader.SetGlobalColor("_ToyKey",night?new Color(.74f,.72f,.78f):warm?new Color(.84f,.72f,.58f):sea?new Color(.74f,.79f,.80f):new Color(.80f,.755f,.69f));
             var tint=p.Ground*.32f;tint.a=1;buildFloor.material.color=modelFloor.material.color=Color.Lerp(tint,new Color(.08f,.10f,.18f,1),.45f);
 
-            foreach(var d in drifters)if(d.view!=null)Destroy(d.view.gameObject);drifters.Clear();
-            if(sceneryRing!=null)Destroy(sceneryRing.gameObject);
-            foreach(var m in worldMeshes)Destroy(m);worldMeshes.Clear();
-            Mesh Keep(Mesh m){worldMeshes.Add(m);return m;}
+            // The scenery itself is the same every time for a world.
+            shownScenery=sceneries.Find(x=>x.world==world);
+            foreach(var s in sceneries)s.root.gameObject.SetActive(s==shownScenery);
+            if(shownScenery!=null)return;
+            int played=CurrentWorld;
+            foreach(var s in sceneries.FindAll(x=>x.world!=played))ForgetScenery(s);
+            var set=shownScenery=new Scenery{world=world,root=new GameObject("Scenery "+(world+1)).transform};sceneries.Add(set);
+            set.root.gameObject.layer=BackdropLayer;set.root.SetParent(backdropRoot,false);
+            Mesh Keep(Mesh m){set.meshes.Add(m);return m;}
             var maker=new ToyScenery(p,37+world*11);var random=new System.Random(world*7+3);float R(float a,float b)=>a+(b-a)*(float)random.NextDouble();
-            sceneryRing=Backdrop("Scenery",Keep(maker.Ring(kind)),sceneryMaterial);
+            Backdrop("Scenery",Keep(maker.Ring(kind)),sceneryMaterial,set.root);
             void Add(int type,Mesh mesh,float angle,float radius,float height,float speed,float scale)
             {
-                var view=Backdrop(mesh.name,mesh,sceneryMaterial);view.localScale=Vector3.one*scale;
-                drifters.Add(new Drifter{view=view,kind=type,angle=angle,radius=radius,height=height,speed=speed,phase=R(0,6.28f)});
+                var view=Backdrop(mesh.name,mesh,sceneryMaterial,set.root);view.localScale=Vector3.one*scale;
+                set.drifters.Add(new Drifter{view=view,kind=type,angle=angle,radius=radius,height=height,speed=speed,phase=R(0,6.28f)});
             }
             if(night)
             {
@@ -133,6 +143,11 @@ namespace Brickora
             else if(spooky){var bat=Keep(maker.Bat());for(int i=0;i<3;i++)Add(3,bat,i*120+R(-20,20),R(50,76),R(16,30),R(3f,4.4f),R(.8f,1.1f));}
             else if(kind==ToyScenery.Kind.Dino){var ptero=Keep(maker.Ptero());for(int i=0;i<2;i++)Add(3,ptero,i*180,R(62,80),R(22,30),R(2.6f,3.4f),R(.9f,1.2f));}
             else if(!night)Add(3,Keep(maker.Plane()),0,72,25,3.4f,.9f);
+        }
+        void ForgetScenery(Scenery s)
+        {
+            if(s.root!=null){s.root.gameObject.SetActive(false);Destroy(s.root.gameObject);}
+            foreach(var m in s.meshes)if(m!=null)Destroy(m);sceneries.Remove(s);if(shownScenery==s)shownScenery=null;
         }
 
         void UpdateBackdrop()
@@ -248,7 +263,7 @@ namespace Brickora
         void DestroyWorld()
         {
             foreach(var o in new Object[]{skyMaterial,sceneryMaterial,skyMesh,groundMesh,buildFloor?.material,buildFloor?.map,modelFloor?.material,modelFloor?.map})if(o!=null)Destroy(o);
-            foreach(var m in worldMeshes)if(m!=null)Destroy(m);
+            foreach(var s in sceneries)foreach(var m in s.meshes)if(m!=null)Destroy(m);
         }
     }
 }

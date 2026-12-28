@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
@@ -14,8 +15,8 @@ namespace Brickora
     // Every world is one scene: its twelve figures stand together on a toy
     // ground, each at its own place. A figure that is built stands there in
     // colour, one still to build only as a pale shadow, so the scene fills up
-    // level by level. Each figure is one combined mesh, so even a big scene
-    // costs a few draw calls.
+    // level by level. Each figure is a few combined meshes, one per colour,
+    // so even a big scene costs a few draw calls.
     public sealed partial class BrickoraGame
     {
         const int SceneLayer=12;
@@ -26,7 +27,6 @@ namespace Brickora
         sealed class SceneSpot{public int level;public Transform view;public Vector3 at;public Bounds box;public bool built;}
         readonly List<SceneSpot> sceneSpots=new List<SceneSpot>();
         readonly List<UnityEngine.Object> sceneGarbage=new List<UnityEngine.Object>();
-        readonly Dictionary<int,(Mesh mesh,Ink[] inks,Bounds box)> figureMeshes=new Dictionary<int,(Mesh,Ink[],Bounds)>();
         Bounds sceneBounds;
         // After a level, the scene shows where the new figure goes.
         Action sceneThen;
@@ -38,33 +38,75 @@ namespace Brickora
         // ---------------------------------------------------------------
         // The figures
         // ---------------------------------------------------------------
-        // One mesh per figure, one submesh per colour.
-        (Mesh mesh,Ink[] inks,Bounds box) FigureMesh(int index)
+        // A figure is a few meshes of one colour each, none bigger than a
+        // phone combines in a few milliseconds: a scene can be made a piece
+        // a frame while the player looks at something else.
+        sealed class Figure
         {
-            if(figureMeshes.TryGetValue(index,out var cached))return cached;
-            SpatialPuzzle.TryFromLegacy(levels[index],out var spatial);
-            var groups=new SortedDictionary<Ink,List<CombineInstance>>();
-            var box=new Bounds();bool first=true;
-            if(spatial!=null)foreach(var part in spatial.Target)
-            {
-                var visual=VisualPart(part);var key=(visual.Shape,0,true);
-                if(!brickMeshes.TryGetValue(key,out var brick)){brick=BrickGeometry.Create(visual,0,BrickGeometry.LiteSegments);brickMeshes.Add(key,brick);}
-                if(!groups.TryGetValue(part.Ink,out var list))groups.Add(part.Ink,list=new List<CombineInstance>());
-                list.Add(new CombineInstance{mesh=brick,transform=Matrix4x4.TRS(SpatialDragProjection.LocalPosition(part.Pose),SpatialDragProjection.LocalRotation(part.Pose),Vector3.one)});
-                foreach(var b in part.Bounds){var lo=PointVector(b.Min);var hi=PointVector(b.Max);if(first){box=new Bounds((lo+hi)*.5f,hi-lo);first=false;}else{box.Encapsulate(lo);box.Encapsulate(hi);}}
-            }
-            var mesh=new Mesh{name="Scene figure "+levels[index].Name,indexFormat=IndexFormat.UInt32};
-            var inks=new List<Ink>();var parts=new List<CombineInstance>();
-            foreach(var g in groups)
-            {
-                var sub=new Mesh{indexFormat=IndexFormat.UInt32};sub.CombineMeshes(g.Value.ToArray(),true,true);
-                parts.Add(new CombineInstance{mesh=sub,transform=Matrix4x4.identity});inks.Add(g.Key);
-            }
-            if(parts.Count>0)mesh.CombineMeshes(parts.ToArray(),false,false);
-            foreach(var p in parts)Destroy(p.mesh);
-            mesh.RecalculateBounds();var result=(mesh,inks.ToArray(),box);figureMeshes[index]=result;return result;
+            public readonly List<(Mesh mesh,Ink ink)> pieces=new List<(Mesh,Ink)>();
+            public Bounds box;public SpatialPart[] parts;public int next;
+            public bool Done=>parts==null||next>=parts.Length;
         }
-        void ForgetFigures(){foreach(var f in figureMeshes.Values)if(f.mesh!=null)Destroy(f.mesh);figureMeshes.Clear();}
+        readonly Dictionary<int,Figure> figures=new Dictionary<int,Figure>();
+        const int PieceVertices=32000;
+        Figure FigureOf(int index)
+        {
+            if(figures.TryGetValue(index,out var f))return f;
+            f=new Figure();figures[index]=f;
+            SpatialPuzzle.TryFromLegacy(levels[index],out var spatial);
+            // Sorted by colour, so each piece holds one.
+            if(spatial!=null&&spatial.Target.Count>0){f.parts=spatial.Target.OrderBy(p=>p.Ink).ToArray();f.box=SpatialBoundsOf(f.parts);}
+            return f;
+        }
+        // Combines the next piece; true once the figure is whole.
+        bool StepFigure(Figure f)
+        {
+            if(f.Done)return true;
+            var ink=f.parts[f.next].Ink;var list=new List<CombineInstance>();int vertices=0;
+            while(f.next<f.parts.Length&&f.parts[f.next].Ink==ink)
+            {
+                var part=f.parts[f.next];var visual=VisualPart(part);var key=(visual.Shape,0,true);
+                if(!brickMeshes.TryGetValue(key,out var brick)){brick=BrickGeometry.Create(visual,0,BrickGeometry.LiteSegments);brickMeshes.Add(key,brick);}
+                int count=brick.vertexCount;if(list.Count>0&&vertices+count>PieceVertices)break;
+                list.Add(new CombineInstance{mesh=brick,transform=Matrix4x4.TRS(SpatialDragProjection.LocalPosition(part.Pose),SpatialDragProjection.LocalRotation(part.Pose),Vector3.one)});
+                vertices+=count;f.next++;
+            }
+            var mesh=new Mesh{name="Scene figure piece",indexFormat=vertices>65535?IndexFormat.UInt32:IndexFormat.UInt16};
+            mesh.CombineMeshes(list.ToArray(),true,true);mesh.RecalculateBounds();f.pieces.Add((mesh,ink));
+            if(f.Done)f.parts=null;
+            return f.Done;
+        }
+        Figure FigureNow(int index){var f=FigureOf(index);while(!StepFigure(f)){}return f;}
+        // Pieces for a world, as many as fit a few milliseconds; true once
+        // every figure of it is whole.
+        readonly System.Diagnostics.Stopwatch figureClock=new System.Diagnostics.Stopwatch();
+        bool StepWorldFigures(int world,float budget)
+        {
+            int start=Worlds.Start(world),count=Worlds.Length(world,catalogCount);figureClock.Restart();
+            for(int i=start;i<start+count;i++)
+            {
+                var f=FigureOf(i);
+                while(!f.Done){StepFigure(f);if(figureClock.Elapsed.TotalMilliseconds>budget)return false;}
+            }
+            return true;
+        }
+        // Only the figures of the world played and of the last one asked for
+        // stay: a big world holds tens of megabytes of them.
+        void KeepFigures(int world)
+        {
+            List<int> drop=null;
+            foreach(var k in figures.Keys){int w=Worlds.Of(k);if(w!=world&&w!=CurrentWorld)(drop??=new List<int>()).Add(k);}
+            if(drop==null)return;
+            foreach(var k in drop){foreach(var p in figures[k].pieces)if(p.mesh!=null)Destroy(p.mesh);figures.Remove(k);if(Worlds.Of(k)==sceneWorld)sceneBuiltKey=-1;}
+        }
+        void ForgetFigures(){foreach(var f in figures.Values)foreach(var p in f.pieces)if(p.mesh!=null)Destroy(p.mesh);figures.Clear();sceneBuiltKey=-1;}
+        // The figures of the world played wait ready, so its scene opens at
+        // once after a level; besides them only the last scene's stay.
+        void WarmFigures()
+        {
+            int world=CurrentWorld;if(world<0||world>=Worlds.Count(catalogCount))return;
+            KeepFigures(sceneWorld);StepWorldFigures(world,2f);
+        }
 
         Material sceneShadowMaterial,sceneGroundMaterial,sceneEdgeMaterial;
         void EnsureSceneStage()
@@ -90,7 +132,7 @@ namespace Brickora
             EnsureSceneStage();int start=Worlds.Start(world),count=Worlds.Length(world,catalogCount);
             int key=world*4096;for(int i=0;i<count;i++)if(IsCollected(start+i))key+=1<<i;
             if(key==sceneBuiltKey&&sceneSpots.Count==count)return;
-            if(sceneWorld!=world)ForgetFigures();
+            KeepFigures(world);
             sceneWorld=world;sceneBuiltKey=key;
             foreach(Transform t in sceneRoot){t.gameObject.SetActive(false);Destroy(t.gameObject);}
             foreach(var o in sceneGarbage)if(o!=null)Destroy(o);sceneGarbage.Clear();sceneSpots.Clear();
@@ -99,18 +141,17 @@ namespace Brickora
             var ground=Color.Lerp(p.Near,p.Ground,.45f);ground.a=1;sceneGroundMaterial.color=ground;
             var edge=Color.Lerp(p.Rock,p.Trunk,.35f);edge.a=1;sceneEdgeMaterial.color=edge;
 
-            var sizes=new (double w,double d)[count];var figures=new (Mesh mesh,Ink[] inks,Bounds box)[count];
-            for(int i=0;i<count;i++){figures[i]=FigureMesh(start+i);sizes[i]=(figures[i].box.size.x,figures[i].box.size.z);}
+            var sizes=new (double w,double d)[count];var shown=new Figure[count];
+            for(int i=0;i<count;i++){shown[i]=FigureNow(start+i);sizes[i]=(shown[i].box.size.x,shown[i].box.size.z);}
             var places=SceneLayout.Arrange(sizes);
             var all=new Bounds(Vector3.zero,Vector3.zero);
             for(int i=0;i<count;i++)
             {
-                var f=figures[i];bool built=IsCollected(start+i);
+                var f=shown[i];bool built=IsCollected(start+i);
                 var spot=new SceneSpot{level=start+i,built=built,box=f.box};
                 var holder=new GameObject(levels[start+i].Name);holder.layer=SceneLayer;holder.transform.SetParent(sceneRoot,false);
                 spot.at=new Vector3((float)places[i].x-f.box.center.x,-f.box.min.y,(float)places[i].z-f.box.center.z);holder.transform.localPosition=spot.at;spot.view=holder.transform;
-                var materials=new Material[f.inks.Length];for(int m=0;m<materials.Length;m++)materials[m]=built?this.materials[f.inks[m]]:sceneShadowMaterial;
-                if(f.mesh.vertexCount>0)SceneObject("Figure",f.mesh,materials,holder.transform);
+                foreach(var piece in f.pieces)SceneObject("Figure",piece.mesh,new[]{built?materials[piece.ink]:sceneShadowMaterial},holder.transform);
                 all.Encapsulate(new Bounds(new Vector3((float)places[i].x,f.box.size.y*.5f,(float)places[i].z),new Vector3(f.box.size.x,f.box.size.y,f.box.size.z)));
                 sceneSpots.Add(spot);
             }
@@ -262,6 +303,15 @@ namespace Brickora
         int pendingScenePicture=-1;
         int ScenePictureKey(int world){int start=Worlds.Start(world),count=Worlds.Length(world,catalogCount),key=world*4096;for(int i=0;i<count;i++)if(IsCollected(start+i))key+=1<<i;return key;}
         Texture ScenePicture(int world)=>scenePictures.TryGetValue(world,out var p)&&p.image!=null&&p.key==ScenePictureKey(world)?p.image:null;
+        // A piece of the way to a world's picture: its figures a few pieces a
+        // frame, then the picture in a frame of its own. True once drawn.
+        bool StepScenePicture(int world)
+        {
+            if(world<0||world>=Worlds.Count(catalogCount)||sceneOpen)return true;
+            KeepFigures(world);if(!StepWorldFigures(world,3f))return false;
+            if(figureClock.Elapsed.TotalMilliseconds>1f)return false;
+            CreateScenePicture(world);return true;
+        }
         void CreateScenePicture(int world)
         {
             if(world<0||sceneOpen)return;

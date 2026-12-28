@@ -172,16 +172,15 @@ namespace Brickora
         {
             DropBuildPicture(id);buildPictureOf[id]=raw;
             if(!SpatialBuildSave.TryReadParts(raw,SpatialCatalog.Standard,pictureParts)||pictureParts.Count==0)return;
-            var stage=new GameObject("Build picture stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
             var target=new RenderTexture(320,320,0,RenderTextureFormat.ARGB32){name=BuildTitle(id)};
             try
             {
-                foreach(var part in pictureParts)MakeSpatialBrick(part,stage.transform);
-                var box=SpatialBoundsOf(pictureParts);box.center+=stage.transform.position;FrameThumbnail(box,1.08f,1.2f);
+                StageModel(pictureParts,pictureParts.Count>LargeModelParts);
+                var box=SpatialBoundsOf(pictureParts);box.center+=thumbnailStage.position;FrameThumbnail(box,1.08f,1.2f);
                 target.Create();RenderSmooth(target);buildPictures[id]=target;
             }
             catch(Exception e){target.Release();Destroy(target);Debug.LogWarning("Build picture failed: "+e.Message);}
-            finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);pictureParts.Clear();}
+            finally{thumbnailCamera.targetTexture=null;if(thumbnailStage!=null)thumbnailStage.gameObject.SetActive(false);pictureParts.Clear();}
         }
 
         // ---------------------------------------------------------------

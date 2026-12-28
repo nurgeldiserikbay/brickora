@@ -126,7 +126,9 @@ namespace Brickora
         float screenChangedAt;
         bool restartConfirm;
         Vector2 libraryScroll;
-        int CompletedCount => Enumerable.Range(0,catalogCount).Count(IsCollected);
+        // Counted from the saves once, then again only after a level is saved.
+        int completedCache=-1;
+        int CompletedCount => completedCache>=0?completedCache:(completedCache=Enumerable.Range(0,catalogCount).Count(IsCollected));
         string SaveKey(int index)=>"Brickora.Save.v1."+levels[index].Name;
         string CollectionKey(int index)=>"Brickora.Collected.v1."+levels[index].Name;
         bool IsCollected(int index)=>PlayerPrefs.GetInt(CollectionKey(index),0)!=0;
@@ -313,27 +315,61 @@ namespace Brickora
             float distance=Mathf.Max(9f,b.size.magnitude*1.2f);thumbnailCamera.farClipPlane=distance*2f+20f;thumbnailCamera.transform.rotation=turn;thumbnailCamera.transform.position=b.center-turn*Vector3.forward*distance;
             thumbnailCamera.orthographicSize=Mathf.Max(least,half*margin);
         }
+        // Figure pictures reuse one set of brick views: making and destroying
+        // hundreds of objects for each picture stalled the scrolling list.
+        Transform thumbnailStage;
+        readonly List<(GameObject view,MeshFilter filter,MeshRenderer renderer)> thumbnailBricks=new List<(GameObject,MeshFilter,MeshRenderer)>();
+        void StageModel(IReadOnlyList<SpatialPart> parts,bool lite)
+        {
+            if(thumbnailStage==null){var stage=new GameObject("Model thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);thumbnailStage=stage.transform;}
+            thumbnailStage.gameObject.SetActive(true);
+            while(thumbnailBricks.Count<parts.Count)
+            {
+                var view=new GameObject("Brick");view.layer=10;view.transform.SetParent(thumbnailStage,false);
+                thumbnailBricks.Add((view,view.AddComponent<MeshFilter>(),view.AddComponent<MeshRenderer>()));
+            }
+            for(int i=0;i<thumbnailBricks.Count;i++)
+            {
+                var b=thumbnailBricks[i];
+                if(i>=parts.Count){if(b.view.activeSelf)b.view.SetActive(false);continue;}
+                var part=parts[i];var visual=VisualPart(part);var key=(visual.Shape,0,lite);
+                if(!brickMeshes.TryGetValue(key,out var mesh)){mesh=BrickGeometry.Create(visual,0,lite?BrickGeometry.LiteSegments:BrickGeometry.FullSegments);brickMeshes.Add(key,mesh);}
+                b.filter.sharedMesh=mesh;b.renderer.sharedMaterial=materials[part.Ink];
+                b.view.transform.SetLocalPositionAndRotation(SpatialDragProjection.LocalPosition(part.Pose),SpatialDragProjection.LocalRotation(part.Pose));
+                if(!b.view.activeSelf)b.view.SetActive(true);
+            }
+        }
         void CreateModelThumbnail(int index)
         {
             if(index<0||index>=levels.Length||modelThumbnails.ContainsKey(index))return;
-            var stage=new GameObject("Model thumbnail stage");stage.layer=10;stage.transform.position=new Vector3(0,0,40);
+            var origin=new Vector3(0,0,40);GameObject stage=null;
             var model=levels[index].Target;
             var target=new RenderTexture(320,320,0,RenderTextureFormat.ARGB32){name=levels[index].Name};
             try{
                 SpatialPuzzle.TryFromLegacy(levels[index],out var thumbnailSpatial);
-                if(thumbnailSpatial!=null)foreach(var p in thumbnailSpatial.Target)MakeSpatialBrick(p,stage.transform);
-                else foreach(var b in model)MakeBrick(b,stage.transform);
                 Bounds box;
-                if(thumbnailSpatial!=null)box=SpatialModelBounds(thumbnailSpatial);
+                if(thumbnailSpatial!=null){StageModel(thumbnailSpatial.Target,thumbnailSpatial.Target.Count>LargeModelParts);box=SpatialBoundsOf(thumbnailSpatial.Target);}
                 else
                 {
+                    stage=new GameObject("Model thumbnail stage");stage.layer=10;stage.transform.position=origin;
+                    foreach(var b in model)MakeBrick(b,stage.transform);
                     box=new Bounds(new Vector3(model[0].X,0,model[0].Z),Vector3.zero);
                     foreach(var b in model){box.Encapsulate(new Vector3(b.X,b.Y*LayerHeight,b.Z));box.Encapsulate(new Vector3(b.X+b.W,b.Top*LayerHeight,b.Z+b.D));}
                 }
-                box.center+=stage.transform.position;FrameThumbnail(box,1.08f,1.2f);
+                box.center+=origin;FrameThumbnail(box,1.08f,1.2f);
                 target.Create();RenderSmooth(target);modelThumbnails.Add(index,target);
             }catch(Exception e){failedModelThumbnails.Add(index);target.Release();Destroy(target);Debug.LogWarning("Model preview failed: "+e.Message);}
-            finally{thumbnailCamera.targetTexture=null;stage.SetActive(false);Destroy(stage);}
+            finally{thumbnailCamera.targetTexture=null;if(thumbnailStage!=null)thumbnailStage.gameObject.SetActive(false);if(stage!=null){stage.SetActive(false);Destroy(stage);}}
+        }
+        // One picture a frame, or a few pieces of a scene's: the level list
+        // asks for the ones in view first (UpdateRetainedLibrary). With
+        // nothing to draw, the figures of the world played get ready.
+        void DrawPictures()
+        {
+            if(settingsOpen||helpOpen)return;
+            if(pendingModelThumbnail>=0&&(libraryOpen||homeOpen||FinishCardActive)){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
+            else if(pendingScenePicture>=0&&libraryOpen&&!sceneOpen){if(StepScenePicture(pendingScenePicture))pendingScenePicture=-1;}
+            else if(!sceneOpen&&(homeOpen&&!libraryOpen||libraryOpen&&LibraryResting||FinishCardActive))WarmFigures();
         }
         static Mesh RoundedBox(Vector3 size,float radius)
         {
@@ -413,16 +449,19 @@ namespace Brickora
                 PlayerPrefs.SetInt("Brickora.ActiveLevel",level);
                 PlayerPrefs.SetString("Brickora.ActiveLevelName.v1",levels[level].Name);
             }
-            starsDirty=true;
+            starsDirty=true;completedCache=-1;
+            bool fresh=false;
             if(BuildComplete){
-                if(!IsCollected(level)){finishGained=true;Policy.LevelFinished();if(DailyLevel)DailyFinished();}
+                fresh=!IsCollected(level);
+                if(fresh){finishGained=true;Policy.LevelFinished();if(DailyLevel)DailyFinished();}
                 PlayerPrefs.SetInt(StarsKey(level),Mathf.Max(StarsOf(level),EarnedStars));
-                PlayerPrefs.SetInt(CollectionKey(level),1);
+                PlayerPrefs.SetInt(CollectionKey(level),1);completedCache=-1;
                 if(!Special)unlocked=Mathf.Max(unlocked,Mathf.Min(level+1,catalogCount-1));
             }
             PlayerPrefs.SetInt("Brickora.Unlocked",unlocked);
             PlayerPrefs.SetString("Brickora.UnlockedName.v1",levels[unlocked].Name);
             PlayerPrefs.Save();
+            if(fresh)ConsiderReview();
         }
         void Rebuild()
         {
@@ -540,8 +579,7 @@ namespace Brickora
         void Update()
         {
             try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();else KeyboardShortcuts();}catch(InvalidOperationException){}
-            if((libraryOpen||homeOpen||FinishCardActive)&&!settingsOpen&&!helpOpen&&pendingModelThumbnail>=0){int index=pendingModelThumbnail;pendingModelThumbnail=-1;CreateModelThumbnail(index);}
-            else if(libraryOpen&&!sceneOpen&&!settingsOpen&&!helpOpen&&pendingScenePicture>=0){int world=pendingScenePicture;pendingScenePicture=-1;CreateScenePicture(world);}
+            DrawPictures();UpdateReview();
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);

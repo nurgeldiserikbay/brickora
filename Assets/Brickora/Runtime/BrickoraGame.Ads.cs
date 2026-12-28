@@ -54,7 +54,9 @@ namespace Brickora
         {
             if(adOpen)return;
             Policy.AdsRemoved=AdsRemoved;
-            if(Ads==null||!completed||!Ads.BreakReady||!Policy.MayShowBreak(level,Time.realtimeSinceStartupAsDouble)){next();return;}
+            // No full-screen ad straight after Google's rating card.
+            bool rated=reviewThisResult;reviewThisResult=false;
+            if(rated||Ads==null||!completed||!Ads.BreakReady||!Policy.MayShowBreak(level,Time.realtimeSinceStartupAsDouble)){next();return;}
             QuietForAd(true);Ads.ShowBreak(()=>{QuietForAd(false);Policy.BreakShown(Time.realtimeSinceStartupAsDouble);next();});
         }
         bool StarOffer=>Ads!=null&&completed&&!Special&&!adOpen&&Ads.RewardReady&&AdPolicy.MayOfferStar(EarnedStars,starOffered);

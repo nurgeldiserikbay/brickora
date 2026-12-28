@@ -109,6 +109,7 @@ CatalogProgressChecks.Run();
 
 LevelProgressChecks.Run();
 AdPolicyChecks.Run();
+ReviewPolicyChecks.Run();
 
 SaveCompatibilityChecks.Run();
 
