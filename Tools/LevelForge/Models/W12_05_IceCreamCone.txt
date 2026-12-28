@@ -1,0 +1,31 @@
+name: Ice Cream Cone
+file: W12_05_IceCreamCone
+stage: Cone
+part PlateBig C 0 0 @0
+part Cone T 1 1 @1
+part Cone T 2 2 @1
+part RoundTwo T 1 1 @4
+part RoundTwo T 1 1 @7
+part Four T 0 1 @10 E
+part Four T 0 2 @10 E
+part Two T 1 0 @10 E
+part Two T 1 3 @10 E
+part WideFour T 0 0 @13 E
+part WideFour T 0 2 @13 E
+stage: Scoops
+part PlateBig W 0 0 @16
+bricks @17
+IIII
+IIII
+IIII
+IIII
+part CurveSquare I 0 0 @20 N
+part CurveSquare I 2 0 @20 N
+part CurveSquare I 0 2 @20 S
+part CurveSquare I 2 2 @20 S
+part RoundTwo W 1 1 @23
+part Dome N 1 1 @26
+part RoundPlate S 0 1 @23
+part RoundPlate Y 3 1 @23
+part RoundPlate C 0 2 @23
+part RoundPlate S 3 2 @23

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Jellyfish
+Seabed|PlateSix,Tan,300,0,300,18;RoundTwo,Orange,500,32,300,0;TallStand,Clear,250,32,250,0;Cone,Yellow,550,128,250,0
+Bell|WideThreeFour,Pink,300,608,350,18;CurveSquare,Pink,200,704,200,0;CurveSquare,Pink,400,704,200,0;CurveSquare,Pink,200,704,400,4;CurveSquare,Pink,400,704,400,4;RoundOne,Pink,150,608,150,0;Eye,Pink,250,608,150,18;Dome,Glitter,300,800,300,0;Eye,Pink,350,608,150,18;RoundOne,Pink,450,608,150,0
+Tentacles|RoundOne,Clear,250,512,150,0;RoundOne,Pink,350,512,150,0;RoundOne,Pink,150,512,250,0;RoundOne,Clear,150,512,350,0;RoundOne,Clear,450,512,250,0;RoundOne,Pink,450,512,350,0;RoundOne,Pink,250,512,450,0;RoundOne,Clear,350,512,450,0;RoundOne,Pink,250,416,150,0;RoundOne,Clear,350,416,150,0;RoundPlate,Clear,150,480,250,0;RoundOne,Pink,150,416,350,0;RoundPlate,Pink,450,480,250,0;RoundPlate,Pink,350,480,450,0;RoundPlate,Clear,250,384,150,0;RoundPlate,Clear,150,384,350,0

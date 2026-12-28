@@ -1,0 +1,27 @@
+name: Stegosaurus
+file: W13_04_Stegosaurus
+stage: Body
+part Two G 2 0 @0
+part Two G 5 0 @0
+part WideFour G 0 0 @3 E
+part WideFour G 4 0 @3 E
+part Wide G 3 0 @6 E
+part SlopeSquare G 6 0 @6 E
+stage: Head
+part CurveSquare G 0 0 @6 W
+part Eye G 2 0 @6 E
+part Eye G 2 1 @6 E
+bricks @9
+..GGGG..
+..GGGG..
+stage: Plates
+part Cone W 6 0 @9
+part Cone W 6 1 @9
+part SlopeTwo O 2 0 @12 E
+part SlopeTwo O 4 0 @12 E
+part SlopeTwo Y 2 1 @12 W
+part SlopeTwo Y 4 1 @12 W
+part Cone O 2 0 @15
+part Cone O 4 0 @15
+part Cone Y 3 1 @15
+part Cone Y 5 1 @15

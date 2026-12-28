@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Angelfish
+Coral|PlateSix,Tan,400,0,100,18;RoundTwo,Pink,500,32,200,0;Stand,Clear,350,32,150,0;RoundOne,Purple,650,32,50,0;PlateSix,Tan,400,0,300,18;Cone,Orange,450,128,250,0;Cone,Orange,550,128,250,0;RoundOne,Purple,650,128,50,0;RoundOne,Green,150,32,250,0;Cone,Purple,650,224,50,0;Cone,Lime,150,128,250,0
+Body|Three,Blue,350,320,150,18;Two,Blue,500,224,150,18;Square,Yellow,200,416,200,0;Two,Black,350,416,200,0;Square,Yellow,500,416,200,0;Eye,Yellow,150,512,150,18;One,Yellow,150,512,250,0;Two,Yellow,250,512,200,0;Two,Black,350,512,200,0;Two,Yellow,450,512,200,0;SlopeSquare,Yellow,100,608,200,22;Two,Yellow,250,608,200,0;Two,Black,350,608,200,0;SlopeSquare,Yellow,500,608,200,18;Two,Yellow,50,512,200,0;Three,Blue,350,704,150,18
+Fins|Square,Blue,600,512,200,0;SlopeTwo,Blue,400,800,150,18;Square,Blue,700,416,200,0;SlopeSquare,Blue,700,608,200,22

@@ -1,0 +1,22 @@
+name: Candy Cane
+file: W12_02_CandyCane
+stage: Base
+part PlateBig W 0 0 @0
+part Cone G 0 0 @1
+part Cone R 3 0 @1
+part Cone Y 0 3 @1
+part Cone L 3 3 @1
+stage: Stem
+part RoundTwo R 1 1 @1
+part RoundTwo W 1 1 @4
+part RoundTwo R 1 1 @7
+part RoundTwo W 1 1 @10
+part RoundTwo R 1 1 @13
+part RoundTwo W 1 1 @16
+stage: Hook
+part WideSix R 1 1 @19 E
+part CurveSquare W 1 1 @22 W
+part Square W 3 1 @22
+part CurveSquare W 5 1 @22 E
+part RoundTwo W 5 1 @16
+part RoundTwo R 5 1 @13

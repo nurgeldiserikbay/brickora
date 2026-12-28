@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Giant Fern
+Trunk|PlateBig,Green,400,0,400,0;RoundTwo,Brown,400,32,400,0;RoundPlate,Lime,250,32,550,0;RoundTwo,Brown,400,128,400,0;RoundTwo,Brown,400,224,400,0;RoundTwo,Brown,400,320,400,0
+Fronds|PlateBig,Green,400,416,400,0;SlopeWide,Green,400,320,150,0;SlopeWide,Green,400,320,650,4;SlopeWide,Green,150,320,400,22;SlopeWide,Green,650,320,400,18;CurveSquare,Lime,300,448,300,0;CurveSquare,Lime,500,448,300,18;CurveSquare,Lime,500,448,500,4;CurveSquare,Lime,300,448,500,22;Cone,Green,350,544,350,0;Cone,Green,350,544,450,0
+Dragonfly|Stand,Clear,450,544,350,0;PlateFour,Blue,400,832,350,18;PlateThree,Clear,350,864,350,0;PlateThree,Clear,450,864,350,0;Eye,Blue,250,864,350,0

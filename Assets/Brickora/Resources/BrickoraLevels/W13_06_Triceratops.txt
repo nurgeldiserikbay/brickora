@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Triceratops
+Body|Two,Purple,150,0,200,0;WideThreeFour,Purple,250,96,400,0;Three,Purple,250,96,150,22;One,Purple,350,0,250,0;Two,Purple,150,0,500,0;Two,Purple,350,0,500,0;Wide,Purple,250,192,400,22;SlopeTwo,Purple,250,192,600,4;One,Purple,350,0,150,0
+Head|Three,Purple,250,192,150,22;PlateWide,Purple,250,288,100,18;Eye,Purple,150,192,50,18;Eye,Purple,350,192,50,18;One,Purple,250,192,50,0;Cone,White,150,320,50,0;Cone,White,350,320,50,0;Cone,White,250,320,50,0;One,Purple,150,96,50,0;One,Purple,350,96,50,0;SlopeTwo,Tan,250,96,0,0;Cone,White,150,416,50,0;Cone,White,350,416,50,0
+Frill|Five,Yellow,250,192,250,22;Five,Yellow,250,288,250,22;SlopeTwo,Yellow,100,384,250,22;One,Yellow,250,384,250,0;SlopeTwo,Yellow,400,384,250,18

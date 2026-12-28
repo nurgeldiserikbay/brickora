@@ -265,25 +265,82 @@ namespace Brickora
                 Expect(g.unlocked==unlocked&&PlayerPrefs.GetInt("Brickora.ActiveLevel",0)==active&&PlayerPrefs.GetString("Brickora.ActiveLevelName.v1","")==activeName,"the daily figure leaves the path alone");
                 g.PlayNextLevel();yield return null;yield return null;
                 Expect(g.homeOpen&&g.level==campaign,$"Done goes home, back on level {campaign+1} (now {g.level+1})");
+                // Once, at home after the first daily figure: a reminder?
+                for(int f=0;f<4&&!g.ConfirmOpen;f++)yield return null;
+                Expect(g.ConfirmOpen&&g.confirmTitle.text=="Daily reminder"&&!g.reminder&&g.ReminderAsked,"after the first daily figure the game asks once about a reminder");
+                yield return Shot("reminder-ask",1f);
+                g.CloseConfirm();g.confirmAction?.Invoke();yield return null;
+                var notes=g.reminderPlan;
+                Expect(g.reminder&&notes.Count==3&&notes[0].At==new DateTime(2027,3,15,18,0,0)&&notes[2].At==new DateTime(2027,3,17,18,0,0)&&notes[0].Text.Contains("2 days in a row"),$"yes plans three evening notes from tomorrow: {(notes.Count>0?notes[0].At+" "+notes[0].Title:"none")}");
                 yield return Shot("home-daily-done",1.2f);
                 Expect(CaptionOf(g.homeDaily)=="Done today","Home says the daily figure is done");
                 // Tomorrow: a new figure; yesterday's copy and its save go.
                 clockOverride=new DateTime(2027,3,15,9,0,0);yield return null;yield return null;
                 Expect(g.levels[g.DailyIndex].Name!=daily.Name&&!g.DailyDone&&g.DailyStreak==1&&!PlayerPrefs.HasKey("Brickora.Collected.v1."+daily.Name),$"a new day brings a new figure: {g.levels[g.DailyIndex].Name}");
+                Expect(CaptionOf(g.homeDaily)=="Make it 2 days"&&!g.ConfirmOpen,$"Home asks to keep the streak, and only once about the reminder: {CaptionOf(g.homeDaily)}");
                 g.OpenDaily();g.CloseModelCard();Build(9999);yield return null;while(g.Celebrating)yield return null;
                 Expect(g.DailyStreak==2&&g.DailyStars==2,$"two days in a row: streak {g.DailyStreak}");
                 g.PlayNextLevel();yield return null;yield return null;yield return Shot("home-daily-streak",1.2f);
                 Expect(CaptionOf(g.homeDaily)=="2-day streak","Home shows the streak");
+                Expect(g.reminderPlan.Count==3&&g.reminderPlan[0].At==new DateTime(2027,3,16,18,0,0)&&g.reminderPlan[0].Title=="Keep your 2-day streak"&&!g.ConfirmOpen,"a day done moves the first note to tomorrow, with the streak");
                 clockOverride=new DateTime(2027,3,17,9,0,0);yield return null;yield return null;
                 Expect(g.DailyStreak==0&&g.DailyStars==2,"a missed day starts the streak again, stars stay");
+                // A seventh day in a row: three stars more.
+                clockOverride=new DateTime(2027,3,21,9,0,0);yield return null;
+                int seventh=Core.DailyFigure.Day(clockOverride.Value);PlayerPrefs.SetInt(DailyKey+"Done",seventh-1);PlayerPrefs.SetInt(DailyKey+"Streak",6);
+                int bonusBefore=g.DailyStars,starsBefore=g.Stars;yield return null;yield return null;
+                Expect(CaptionOf(g.homeDaily)=="Make it 7 days",$"Home before a seventh day: {CaptionOf(g.homeDaily)}");
+                g.OpenDaily();g.CloseModelCard();Build(9999);yield return null;while(g.Celebrating)yield return null;yield return null;
+                Expect(g.DailyStreak==7&&g.DailyStars==bonusBefore+4&&g.Stars==starsBefore+4&&g.finishCaption.text=="+4 stars. 7 days in a row!"&&PlayerPrefs.GetInt(DailyKey+"Best",0)==7,$"seventh day: {g.finishCaption.text}, bonus {bonusBefore} -> {g.DailyStars}");
+                yield return Shot("daily-seventh",2.4f);
+                g.PlayNextLevel();yield return null;yield return null;
+                g.ToggleReminder();Expect(!g.reminder&&g.reminderPlan.Count==0,"the switch in Settings turns the reminder off");
+                g.ToggleReminder();Expect(g.reminder&&g.reminderPlan.Count==3&&g.reminderPlan[0].At==new DateTime(2027,3,22,18,0,0),"and back on");
                 clockOverride=null;yield return null;
+            }
+            // Gold, Clear and Glitter open with stars; a clear stand holds a bird up.
+            IEnumerator CheckSpecialInks()
+            {
+                int stars=g.Stars,daily=g.DailyStars;
+                g.paletteOpen=true;yield return null;yield return null;
+                UnityEngine.UIElements.Label Lock(Core.Ink ink){var s=g.freeSwatches.Find(x=>x.name=="Swatch "+ink);return s==null?null:UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(s,"Glyph");}
+                var shut=Core.SpecialInks.Next(stars);
+                Expect(shut!=null,$"a special colour is still locked with {stars} stars");
+                if(shut!=null)
+                {
+                    var ink=shut.Value;int need=Core.SpecialInks.StarsFor(ink);
+                    g.TapSwatch(ink);yield return null;yield return null;yield return Shot("free-build-palette-locked",.6f);
+                    Expect(g.freeInk==Core.Ink.Azure&&g.paletteOpen&&Shown(Lock(ink))&&g.freePaletteNote.text==$"{ink} opens at {need} stars. You have {stars}.",$"a locked colour stays locked and says what it needs: {g.freePaletteNote.text}");
+                    Expect(Core.SpecialInks.All.All(i=>Shown(Lock(i))==!g.InkOpen(i)),"only the colours still locked show a lock");
+                    Expect(g.freePalette.worldBound.Contains(g.freePaletteNote.worldBound.center)&&g.freeSwatches.Count==17&&g.freeSwatches.All(s=>g.freePalette.worldBound.Contains(s.worldBound.center)),"seventeen swatches and the note fit in the palette");
+                }
+                var locked=Lock(Core.Ink.Glitter);
+                // Plenty of stars: every special colour opens.
+                PlayerPrefs.SetInt(DailyKey+"Stars",daily+150);g.starsDirty=true;yield return null;yield return null;
+                Expect(g.InkOpen(Core.Ink.Gold)&&g.InkOpen(Core.Ink.Clear)&&g.InkOpen(Core.Ink.Glitter)&&locked!=null&&!Shown(locked)&&g.freePaletteNote.text=="Gold, Clear and Glitter are yours!","with 150 stars more, all three open");
+                PlayerPrefs.DeleteKey("Brickora.Inks.v1.Told");
+                Expect(g.InkNews()=="New colours in free build!"&&g.InkNews()==null,"the finish card tells once about colours just opened");
+                yield return Shot("free-build-palette-open",.6f);
+                // A gold, a glitter and a clear brick, and a bird held up by a stand.
+                Expect(g.materials[Core.Ink.Clear].renderQueue>=3000&&g.materials[Core.Ink.Gold].GetFloat("_Metal")>.5f&&g.materials[Core.Ink.Glitter].GetFloat("_Sparkle")>.5f&&g.materials[Core.Ink.Red].renderQueue<3000,"gold is metal, glitter sparkles, clear is see-through");
+                int made=0;SpatialPart part;
+                foreach(var (key,ink,x,y,z) in new[]{("Square",Core.Ink.Gold,-500,0,-250),("Square",Core.Ink.Glitter,-300,0,-250),("Square",Core.Ink.Clear,-100,0,-250),("Stand",Core.Ink.Clear,-450,0,150),("Square",Core.Ink.Yellow,-400,288,200),("SlopeTwo",Core.Ink.Orange,-450,384,200),("TallStand",Core.Ink.Clear,-150,0,150),("Wide",Core.Ink.Gold,-100,576,150)})
+                {
+                    if(g.spatialBuild.TryPreviewPlace(key,ink,new SpatialPose(new SpatialPoint(x,y,z),0),140,out part)&&g.spatialBuild.Place(part)){made++;g.AfterSpatialEdit(VisualPart(part));}
+                    else Debug.Log($"Capture: special part not placed: {key} {ink} at {x},{y},{z}");
+                }
+                yield return null;
+                var up=g.spatialBuild.Parts.Where(p=>p.Pose.Position.Y>=288&&p.Ink!=Core.Ink.Clear).ToList();
+                Expect(made>=6&&up.Count>=2,$"special bricks and stands go in, and bricks sit up in the air on the stands ({made} placed, {up.Count} up high)");
+                g.paletteOpen=false;g.ResetView();g.FitSpatialView(g.spatialBuild.Parts);for(int f=0;f<4;f++)yield return null;yield return Shot("free-build-specials",2f);
+                PlayerPrefs.SetInt(DailyKey+"Stars",daily);g.starsDirty=true;yield return null;
             }
             // Free build: every kind in every colour, nothing to finish, saved.
             IEnumerator CheckFreeBuild()
             {
                 int campaign=g.level;g.OpenFreeBuild();yield return Shot("free-build-start",1.4f);
                 Expect(g.Sandbox&&Shown(g.hudColour)&&!Shown(g.hudHint)&&!Shown(g.hudSteps)&&!g.ModelWindowActive,"free build: a colour button, no hint, steps or model");
-                Expect(g.trayParts.Length==Core.FreeBuild.Shapes.Length&&g.trayParts.All(p=>p.Ink==g.freeInk),$"free build tray: {g.trayParts.Length} kinds in one colour");
+                Expect(g.trayParts.Length==Core.FreeBuild.Shapes.Length&&g.trayParts.All(p=>p.Ink==Core.FreeBuild.InkFor(p.Shape,g.freeInk)),$"free build tray: {g.trayParts.Length} kinds in one colour, stands clear");
                 var inks=new[]{Core.Ink.Red,Core.Ink.Yellow,Core.Ink.Azure,Core.Ink.Lime,Core.Ink.Orange,Core.Ink.Purple};int placed=0;
                 for(int i=0;i<12;i++)
                 {
@@ -297,8 +354,9 @@ namespace Brickora
                 g.paletteOpen=true;yield return Shot("free-build-palette",.8f);
                 Expect(Shown(g.freePalette)&&g.freeSwatches.Count==Enum.GetValues(typeof(Core.Ink)).Length&&g.freeSwatches.All(s=>s.worldBound.width>20&&g.freePalette.worldBound.Contains(s.worldBound.center)),"the palette shows every colour inside its card");
                 var before=g.freeInk;g.SetFreeInk(Core.Ink.Azure);yield return Shot("free-build-blue",1f);
-                Expect(g.freeInk==Core.Ink.Azure&&!g.paletteOpen&&g.trayParts.All(p=>p.Ink==Core.Ink.Azure)&&!g.thumbnails.Keys.Any(p=>p.Ink==before&&Core.FreeBuild.Shapes.Contains(p.Shape)),"a new colour fills the tray; the old colour's pictures go");
+                Expect(g.freeInk==Core.Ink.Azure&&!g.paletteOpen&&g.trayParts.All(p=>p.Ink==Core.FreeBuild.InkFor(p.Shape,Core.Ink.Azure))&&!g.thumbnails.Keys.Any(p=>p.Ink==before&&Core.FreeBuild.Shapes.Contains(p.Shape)),"a new colour fills the tray; the old colour's pictures go");
                 Expect(PlayerPrefs.GetInt("Brickora.Free.v1.Ink",-1)==(int)Core.Ink.Azure,"the colour is kept");
+                yield return CheckSpecialInks();
                 // All bricks: one sheet with every kind; a tap takes one and closes it.
                 Expect(Shown(g.hudAllBricksCell)&&g.hudTray.style.right.value.value>0&&g.hudFooter.worldBound.Contains(g.hudAllBricks.worldBound.center),"free build: an All bricks button at the end of the tray");
                 g.OpenBrickMenu();for(int f=0;f<6;f++)yield return null;yield return Shot("free-build-all-bricks",1f);
@@ -571,7 +629,7 @@ namespace Brickora
                 CheckStars();yield return null;while(g.Celebrating)yield return null;yield return Shot("level-2-complete",2.4f);
                 yield return CheckAds();
                 Collect(12);
-                for(int world=1;world<6;world++){g.LoadLevel(Core.Worlds.Start(world)+2);g.EnterBuild();g.CloseModelCard();Build(g.TargetCount*2/3);yield return Shot("world-"+(world+1),1.3f);}
+                foreach(int world in new[]{1,2,3,4,5,10,11,12,13}){g.LoadLevel(Core.Worlds.Start(world)+2);g.EnterBuild();g.CloseModelCard();Build(g.TargetCount*2/3);yield return Shot("world-"+(world+1),1.3f);}
                 yield return CheckScenes();
                 int staged=Enumerable.Range(0,g.catalogCount).First(i=>{SpatialPuzzleStages(i,out int n);return n>2;});
                 g.LoadLevel(staged);g.EnterBuild();yield return Shot("big-level-start");g.CloseModelCard();
@@ -612,7 +670,7 @@ namespace Brickora
             IEnumerator CheckScenes()
             {
                 int worlds=Core.Worlds.Count(g.catalogCount);
-                Expect(g.catalogCount==120&&worlds==10&&Enumerable.Range(0,worlds).All(w=>Core.Worlds.Length(w,g.catalogCount)==12),$"120 levels in 10 worlds of 12 (got {g.catalogCount})");
+                Expect(g.catalogCount==168&&worlds==14&&Enumerable.Range(0,worlds).All(w=>Core.Worlds.Length(w,g.catalogCount)==12),$"168 levels in 14 worlds of 12 (got {g.catalogCount})");
                 var planned=Core.WorldPlan.Names.ToArray();int misplaced=Enumerable.Range(0,Mathf.Min(planned.Length,g.catalogCount)).Count(i=>g.levels[i].Name!=planned[i]);
                 Expect(misplaced==0,$"every figure stands in its planned world ({misplaced} misplaced)");
                 // Every fresh result passes the scene: the figure lands.

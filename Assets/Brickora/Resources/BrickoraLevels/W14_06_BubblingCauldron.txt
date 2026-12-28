@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Bubbling Cauldron
+Fire|PlateSix,Gray,100,0,300,0;Square,Black,200,32,300,0;Three,Brown,50,32,350,0;PlateSix,Gray,300,0,300,0;Cone,Yellow,50,128,350,0;Cone,Orange,50,128,250,0;Three,Brown,350,32,50,18;PlateSix,Gray,500,0,300,0;Cone,Orange,450,128,50,0;Cone,Yellow,250,128,50,0;Cone,Orange,350,128,50,0
+Pot|WideThreeFour,Black,350,128,300,0;Four,Black,150,128,300,0;WideSix,Black,200,224,300,0;Four,Black,50,224,300,0;Two,Black,400,224,50,22;WideThreeFour,Black,450,224,300,0;Four,Black,300,320,50,18;Four,Black,300,320,550,18;Four,Black,50,320,300,0;Four,Black,550,320,300,0;Two,Black,400,224,550,22
+Potion|PlateBig,Lime,300,320,300,0;Dome,Lime,300,352,300,0;RoundPlate,Glitter,150,352,150,0;RoundPlate,Glitter,450,352,350,0;RoundOne,Lime,450,352,150,0;RoundOne,Brown,150,352,450,0;RoundOne,Brown,150,448,450,0

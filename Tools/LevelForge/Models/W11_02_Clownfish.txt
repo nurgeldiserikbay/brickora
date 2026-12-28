@@ -1,0 +1,27 @@
+name: Clownfish
+file: W11_02_Clownfish
+stage: Anemone
+part PlateSix T 1 1 @0 E
+part RoundTwo P 4 1 @1
+part Cone I 4 1 @4
+part Cone I 5 2 @4
+part RoundPlate I 5 1 @4
+part Stand X 2 1 @1
+stage: Body
+part PlateLong O 0 1 @10 E
+part PlateWide O 4 1 @10 E
+part Wide O 0 1 @11 E
+part Two W 3 1 @11
+part Two O 4 1 @11
+part Two W 5 1 @11
+part Two O 6 1 @11
+part Eye O 2 1 @14 E
+part One O 2 2 @14
+part Two W 3 1 @14
+part Two O 4 1 @14
+part Two W 5 1 @14
+part PlateLong O 2 1 @17 E
+stage: Fins
+part CurveSquare O 0 1 @14 W
+part SlopeSquare O 6 1 @14 W
+part SlopeSquare O 3 1 @18 E

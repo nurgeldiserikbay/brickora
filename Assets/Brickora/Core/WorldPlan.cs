@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Brickora.Core
 {
-    // The catalog as ten themed worlds of twelve. Every figure of a world has
+    // The catalog as fourteen themed worlds of twelve. Every figure of a world has
     // its own place in that world's scene: build all twelve and the scene is
     // whole. Progress is kept by level name, so the order here can change
     // without losing anything; it may only open more levels.
@@ -20,8 +20,9 @@ namespace Brickora.Core
             public World(string name, int style, params string[] levels) { Name = name; Style = style; Levels = levels; }
         }
 
-        public const int Meadow = 0, Seaside = 1, Sunset = 2, Candy = 3, Forest = 4, Snow = 5, Night = 6, Farm = 7, Safari = 8, Kingdom = 9;
-        public const int Styles = 10;
+        public const int Meadow = 0, Seaside = 1, Sunset = 2, Candy = 3, Forest = 4, Snow = 5, Night = 6, Farm = 7, Safari = 8, Kingdom = 9,
+            Reef = 10, Sweets = 11, Dino = 12, Spooky = 13;
+        public const int Styles = 14;
 
         public static readonly World[] All =
         {
@@ -45,6 +46,14 @@ namespace Brickora.Core
                 "Reindeer", "Polar Bear", "Ski Gondola", "Snow Plow", "Igloo", "Alpine Chalet"),
             new World("Castle Kingdom", Kingdom, "Double Tower", "Stone Gate", "Color Castle", "Chess Rook", "Castle Well", "Grand Castle",
                 "Royal Throne", "Pagoda", "Catapult", "Royal Carriage", "Dragon", "Royal Fortress"),
+            new World("Underwater Reef", Reef, "Starfish", "Clownfish", "Pufferfish", "Crab", "Seahorse", "Jellyfish",
+                "Octopus", "Angelfish", "Anglerfish", "Shark", "Whale", "Coral Palace"),
+            new World("Candy Land", Sweets, "Lollipop", "Candy Cane", "Cupcake", "Donut", "Ice Cream Cone", "Gummy Bear",
+                "Chocolate Bar", "Gumball Machine", "Candy Train", "Candy Carousel", "Sweet Shop", "Candy Castle"),
+            new World("Dino Valley", Dino, "Dino Egg", "Giant Fern", "Baby Dino", "Stegosaurus", "Pterodactyl", "Triceratops",
+                "Stone Hut", "Fossil Dig", "Ankylosaurus", "T-Rex", "Brachiosaurus", "Volcano Island"),
+            new World("Spooky Night", Spooky, "Jack-o-Lantern", "Witch Hat", "Little Ghost", "Black Cat", "Night Bat", "Bubbling Cauldron",
+                "Friendly Spider", "Flying Broom", "Candelabra", "Potion Shelf", "Crooked Tree", "Haunted House"),
         };
 
         // The catalog in plan order. A figure the plan does not name keeps its

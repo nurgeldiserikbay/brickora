@@ -1,0 +1,27 @@
+name: Baby Dino
+file: W13_03_BabyDino
+stage: Body
+bricks @0
+...L.L..
+...L.L..
+bricks @3
+..YYYYL.
+..LLLLL.
+bricks @6
+...LLL..
+...LLL..
+part SlopeSquare L 6 0 @6 E
+stage: Head
+bricks @6
+LLL.....
+LLL.....
+part CurveSquare L 0 0 @9 W
+part Eye L 2 0 @9 E
+part Eye L 2 1 @9 E
+part PlateSquare L 1 0 @12
+part CurveSquare L 1 0 @13 W
+stage: Spikes
+part Cone O 2 1 @16
+part Cone O 3 1 @9
+part Cone O 4 0 @9
+part Cone O 5 1 @9

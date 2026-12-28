@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Friendly Spider
+Legs|Six,Purple,450,128,400,0;PlateEight,Black,400,96,250,18;PlateEight,Black,400,96,450,18;PlateEight,Black,400,96,650,18;PlateSquare,Purple,400,224,100,0;Square,Purple,300,128,300,0;Five,Purple,550,128,450,0;CurveTwo,Black,100,0,250,22;CurveTwo,Black,700,0,250,18;Wide,Purple,300,128,550,0;CurveTwo,Black,100,0,450,22;CurveTwo,Black,700,0,450,18;CurveTwo,Black,100,0,650,22;CurveTwo,Black,700,0,650,18;One,Purple,350,128,150,0;Eye,Purple,350,128,50,18;Eye,Purple,450,128,50,18;PlateEight,Black,400,96,50,18;CurveTwo,Black,100,0,50,22;CurveTwo,Black,700,0,50,18
+Knees|SlopeTwo,Black,100,128,50,22;SlopeTwo,Black,100,128,250,22;SlopeTwo,Black,100,128,450,22;SlopeTwo,Black,100,128,650,22;SlopeTwo,Black,700,128,50,18;SlopeTwo,Black,700,128,250,18;SlopeTwo,Black,700,128,450,18;SlopeTwo,Black,700,128,650,18
+Back|CurveSquare,Purple,300,224,300,22;CurveSquare,Purple,500,224,300,18;CurveSquare,Orange,300,224,500,22;CurveSquare,Orange,500,224,500,18;CurveTwo,Purple,300,224,650,22;CurveTwo,Purple,500,224,650,18

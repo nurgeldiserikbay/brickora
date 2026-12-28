@@ -1,0 +1,77 @@
+name: Coral Palace
+file: W11_12_CoralPalace
+stage: Foundation
+part PlateSix T 0 0 @0
+part PlateSix T 2 0 @0
+part PlateSix T 4 0 @0
+part PlateSix T 6 0 @0
+part PlateSix T 8 0 @0
+part RoundTwo I 1 1 @1
+part RoundTwo O 7 1 @1
+part RoundTwo P 1 4 @1
+part RoundTwo I 7 4 @1
+part Two I 3 2 @1
+part Two I 6 2 @1
+part Two K 4 3 @1 E
+part WideFour I 3 4 @1 E
+part Arch I 3 2 @4 E
+part WideThreeFour I 3 3 @4 E
+stage: Towers
+part RoundTwo I 1 1 @4
+part RoundTwo I 1 1 @7
+part RoundTwoPlate U 1 1 @10
+part ConeTwo I 1 1 @11
+part RoundTwo O 7 1 @4
+part RoundTwoPlate U 7 1 @7
+part Dome O 7 1 @8
+part RoundTwo P 1 4 @4
+part RoundTwo P 1 4 @7
+part RoundTwo P 1 4 @10
+part RoundTwoPlate U 1 4 @13
+part ConeTwo P 1 4 @14
+part RoundTwo I 7 4 @4
+part RoundTwo I 7 4 @7
+part Dome I 7 4 @10
+part RoundOne O 0 3 @1
+part PlateTwo O 0 3 @4
+part RoundOne O 0 3 @5
+part Cone O 0 3 @8
+part Cone O 0 4 @5
+part RoundOne G 0 0 @1
+part Cone L 0 0 @4
+part RoundOne G 9 0 @1
+part RoundOne G 9 0 @4
+part Cone L 9 0 @7
+part RoundOne I 9 3 @1
+part PlateTwo I 9 2 @4
+part Cone I 9 2 @5
+part Cone I 9 3 @5
+stage: Hall
+part One I 3 2 @7
+part Window U 4 2 @7 E
+part One I 6 2 @7
+part Window U 3 3 @7
+part One I 3 5 @7
+part SquareThree I 4 3 @7
+part PlateLong U 3 2 @10 E
+part PlateLong U 3 4 @10 E
+part CurveSquare P 3 2 @11 N
+part CurveSquare P 5 2 @11 N
+part CurveSquare P 3 4 @11 S
+part CurveSquare P 5 4 @11 S
+stage: Treasure
+part RoundTwo P 4 3 @14
+part RoundTwo P 4 3 @17
+part RoundTwoPlate U 4 3 @20
+part Dome S 4 3 @21
+part Cone I 3 3 @14
+part Cone I 6 3 @14
+part TileTwo I 4 1 @1 E
+part Two N 4 0 @1 E
+part TileTwo U 4 0 @4 E
+part RoundPlate U 3 0 @1
+part RoundPlate U 6 1 @1
+part PlateTwo W 7 0 @1 E
+part RoundPlate I 7 0 @2
+part RoundPlate X 9 0 @10
+part RoundPlate X 9 0 @11

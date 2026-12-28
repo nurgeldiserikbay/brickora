@@ -1,0 +1,23 @@
+name: Dino Egg
+file: W13_01_DinoEgg
+stage: Nest
+part PlateSix N 0 0 @0 E
+part PlateSix N 0 2 @0 E
+bricks @1
+.NNNN.
+N....N
+N....N
+.NNNN.
+part RoundPlate L 0 0 @1
+part RoundPlate L 5 3 @1
+stage: Eggs
+part RoundTwo S 1 1 @1
+part RoundTwo S 1 1 @4
+part Dome S 1 1 @7
+part RoundTwo W 3 1 @1
+part RoundTwo W 3 1 @4
+stage: Baby
+part Eye L 3 1 @7 E
+part Eye L 4 1 @7 E
+part Two L 3 2 @7 E
+part Dome W 3 1 @10

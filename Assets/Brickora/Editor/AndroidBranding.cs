@@ -54,6 +54,45 @@ namespace Brickora.Editor
 #endif
         }
 
+        // The daily reminder's icon in the status bar: a white brick, drawn
+        // here so it always matches the package's rules (square, alpha only).
+        const string NotifyFile="brickora-notify.png",NotifyId="brickora_notify";
+        internal static void ConfigureNotifications()
+        {
+#if UNITY_ANDROID
+            Directory.CreateDirectory(AssetFolder);
+            var icon=Import(NotifyFile,NotifyIcon(192),true);
+            Unity.Notifications.NotificationSettings.AndroidSettings.RemoveDrawableResource(NotifyId);
+            Unity.Notifications.NotificationSettings.AndroidSettings.AddDrawableResource(NotifyId,icon,Unity.Notifications.NotificationIconType.Small);
+            // Reminders come back after the phone restarts.
+            Unity.Notifications.NotificationSettings.AndroidSettings.RescheduleOnDeviceRestart=true;
+            Debug.Log("BRICKORA_NOTIFICATION_ICON_APPLIED");
+#endif
+        }
+        static byte[] NotifyIcon(int size)
+        {
+            // A 2x1 brick from the side: a rounded body and two studs on top.
+            bool Inside(float x,float y)
+            {
+                bool Box(float x0,float y0,float x1,float y1,float r)
+                {
+                    if(x<x0||x>x1||y<y0||y>y1)return false;
+                    float dx=Mathf.Max(x0+r-x,0,x-(x1-r)),dy=Mathf.Max(y0+r-y,0,y-(y1-r));return dx*dx+dy*dy<=r*r;
+                }
+                return Box(.12f,.22f,.88f,.68f,.07f)||Box(.22f,.62f,.42f,.80f,.04f)||Box(.58f,.62f,.78f,.80f,.04f);
+            }
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,false);
+            try{
+                var pixels=new Color32[size*size];const int n=4;
+                for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+                    int hits=0;
+                    for(int sy=0;sy<n;sy++)for(int sx=0;sx<n;sx++)if(Inside((x+(sx+.5f)/n)/size,(y+(sy+.5f)/n)/size))hits++;
+                    pixels[y*size+x]=new Color32(255,255,255,(byte)(255*hits/(n*n)));
+                }
+                tex.SetPixels32(pixels);tex.Apply();return tex.EncodeToPNG();
+            }finally{UnityEngine.Object.DestroyImmediate(tex);}
+        }
+
 #if UNITY_ANDROID
         static void Validate(byte[] png,int size,bool transparent)
         {
@@ -75,7 +114,7 @@ namespace Brickora.Editor
             }finally{UnityEngine.Object.DestroyImmediate(tex);}
         }
         static int ReadInt(byte[] data,int i)=>(data[i]<<24)|(data[i+1]<<16)|(data[i+2]<<8)|data[i+3];
-        static Texture2D Import(string file,byte[] bytes)
+        static Texture2D Import(string file,byte[] bytes,bool readable=false)
         {
             string path=AssetFolder+"/"+file;
             File.WriteAllBytes(path,bytes);
@@ -87,6 +126,8 @@ namespace Brickora.Editor
             importer.mipmapEnabled=false;
             importer.maxTextureSize=1024;
             importer.textureCompression=TextureImporterCompression.Uncompressed;
+            importer.isReadable=readable;
+            if(readable)importer.alphaIsTransparency=true;
             importer.SaveAndReimport();
             var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if(texture==null)throw new BuildFailedException("Launcher texture not imported.");

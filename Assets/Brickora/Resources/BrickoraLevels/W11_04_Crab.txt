@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Crab
+Legs|PlateSix,Tan,400,0,200,18;WideThreeFour,Red,400,32,350,18;SlopeTwo,Red,100,32,250,22;SlopeTwo,Red,700,32,250,18;RoundOne,Red,150,32,150,0;RoundOne,Red,650,32,150,0;PlateSix,Tan,400,0,400,18;SlopeTwo,Red,100,32,350,22;SlopeTwo,Red,700,32,350,18
+Shell|PlateSix,Red,400,128,300,18;Four,Red,400,128,450,18;CurveSquare,Red,300,160,300,0;CurveSquare,Red,500,160,300,0;RoundPlate,Red,250,256,350,0;RoundPlate,Red,550,256,350,0;Eye,Red,250,288,350,18;Eye,Red,550,288,350,18
+Claws|RoundOne,Red,150,128,150,0;RoundOne,Red,650,128,150,0;Square,Red,100,224,100,0;Square,Red,700,224,100,0;Cone,Red,50,320,50,0;Cone,Red,150,320,50,0;Cone,Red,650,320,50,0;Cone,Red,750,320,50,0

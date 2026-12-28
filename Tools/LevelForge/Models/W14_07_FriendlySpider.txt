@@ -1,0 +1,42 @@
+name: Friendly Spider
+file: W14_07_FriendlySpider
+stage: Legs
+part CurveTwo K 0 0 @0 W
+part CurveTwo K 0 2 @0 W
+part CurveTwo K 0 4 @0 W
+part CurveTwo K 0 6 @0 W
+part CurveTwo K 6 0 @0 E
+part CurveTwo K 6 2 @0 E
+part CurveTwo K 6 4 @0 E
+part CurveTwo K 6 6 @0 E
+part PlateEight K 0 0 @3 E
+part PlateEight K 0 2 @3 E
+part PlateEight K 0 4 @3 E
+part PlateEight K 0 6 @3 E
+bricks @4
+........
+...PP...
+..PPPP..
+..PPPP..
+..PPPP..
+..PPPP..
+..PPPP..
+part Eye P 3 0 @4 E
+part Eye P 4 0 @4 E
+part PlateSquare P 3 0 @7
+stage: Knees
+part SlopeTwo K 0 0 @4 W
+part SlopeTwo K 0 2 @4 W
+part SlopeTwo K 0 4 @4 W
+part SlopeTwo K 0 6 @4 W
+part SlopeTwo K 6 0 @4 E
+part SlopeTwo K 6 2 @4 E
+part SlopeTwo K 6 4 @4 E
+part SlopeTwo K 6 6 @4 E
+stage: Back
+part CurveSquare P 2 2 @7 W
+part CurveSquare P 4 2 @7 E
+part CurveSquare O 2 4 @7 W
+part CurveSquare O 4 4 @7 E
+part CurveTwo P 2 6 @7 W
+part CurveTwo P 4 6 @7 E

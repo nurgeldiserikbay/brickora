@@ -1,0 +1,46 @@
+name: Crooked Tree
+file: W14_11_CrookedTree
+stage: Ground
+part PlateHuge G 0 0 @0 E
+part SlopeTwo N 1 3 @1 W
+part SlopeTwo N 5 3 @1 E
+part SlopeTwo N 3 0 @1 N
+part Square A 5 0 @1
+part BarrelSquare A 5 0 @4 E
+part Lamp O 1 0 @1 E
+part PlateOne G 1 0 @4
+part RoundOne O 2 1 @1
+part RoundPlate L 2 1 @4
+part One K 0 2 @1
+part One K 0 5 @1
+part PlateFour K 0 2 @4
+part Cone K 0 2 @5
+part Cone K 0 5 @5
+part Dome L 6 4 @1
+part RoundPlate P 2 5 @1
+part RoundPlate S 1 4 @1
+stage: Trunk
+part Square N 3 2 @1
+part Two K 3 2 @4 E
+part Two N 3 3 @4 E
+part Eye N 3 2 @7 E
+part Eye N 4 2 @7 E
+part Two N 3 3 @7 E
+part Square N 4 2 @10
+part Square N 3 2 @13
+part Three N 5 2 @13 E
+part SlopeTwo N 6 2 @16 E
+part Lamp O 7 2 @10 E
+stage: Branches
+part Four N 0 3 @16 E
+part Lamp P 1 3 @13 E
+part Cone N 0 3 @19
+part Two N 3 2 @16 E
+part CurveTwo N 4 2 @19 E
+part One N 3 3 @19
+part One N 3 3 @22
+part CurveTwo N 2 3 @25 W
+part Eye K 1 3 @19 E
+part Eye K 2 3 @19 E
+part Cone K 1 3 @22
+part Cone K 2 3 @22

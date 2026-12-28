@@ -1,0 +1,30 @@
+name: Night Bat
+file: W14_05_NightBat
+stage: Graveyard
+part PlateBig L 2 1 @0
+part Stand X 3 3 @1
+part Lamp O 2 1 @1 E
+part PlateOne G 2 1 @4
+part RoundOne O 5 4 @1
+part RoundPlate G 5 4 @4
+part Square A 4 1 @1
+part BarrelSquare A 4 1 @4 E
+stage: Body
+part Square K 3 2 @10
+part RoundPlate K 3 2 @9
+part RoundPlate K 4 2 @9
+part PlateLong P 0 2 @13 E
+part PlateLong P 4 2 @13 E
+stage: Wings
+part SlopeSquare P 0 2 @14 W
+part SlopeSquare P 6 2 @14 E
+part Two K 2 2 @14
+part Two K 5 2 @14
+part SlopeSquare K 1 2 @17 W
+part SlopeSquare K 5 2 @17 E
+stage: Head
+part Eye K 3 2 @14 E
+part Eye K 4 2 @14 E
+part Two K 3 3 @14 E
+part Cone K 3 3 @17
+part Cone K 4 3 @17

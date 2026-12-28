@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Stone Hut
+Walls|Four,Gray,300,32,550,22;Three,Gray,450,128,450,0;Two,Gray,150,128,500,0;One,White,250,128,550,0;One,Gray,350,128,550,0;PlateSix,Tan,200,0,300,0;PlateSix,Tan,400,0,300,0;Three,Gray,450,32,350,0;Three,Gray,450,224,450,0;Three,Gray,150,32,350,0;Three,Gray,150,224,450,0;Two,Gray,300,224,550,22;RoundTwoPlate,Gray,500,32,100,0;One,White,450,128,250,0;One,Gray,150,128,250,0;One,White,150,128,350,0;PlateSix,Tan,600,0,300,0;Four,Gray,300,224,250,22
+Roof|SlopeSquare,Tan,200,320,200,0;SlopeSquare,Tan,400,320,200,0;SlopeSquare,Tan,200,320,600,4;SlopeSquare,Tan,400,320,600,4;SlopeSquare,Tan,100,320,400,22;SlopeSquare,Tan,500,320,400,18;CurveSquare,Yellow,200,416,300,0;CurveSquare,Yellow,400,416,300,18;CurveSquare,Yellow,200,416,500,22;CurveSquare,Yellow,400,416,500,4;ConeTwo,Brown,300,512,400,0
+Campfire|Cone,Orange,450,64,50,0;Cone,Yellow,550,64,150,0;Cone,Red,550,64,50,0;Two,Brown,200,32,50,18

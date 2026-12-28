@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Brickora
 {
-    /// <summary>Opaque finishes only. Caller caches and destroys returned materials.</summary>
+    /// <summary>Toy plastic finishes: opaque, plus gold, clear and glitter. Caller caches and destroys returned materials.</summary>
     public static class BrickoraFinish
     {
         public static Color Palette(Ink ink)
@@ -17,7 +17,24 @@ namespace Brickora
         public static Color StudColor => new Color32(220,224,227,255);
 
         // Keep the board visually subordinate to the molded ABS-like parts.
-        public static Material Plastic(Ink ink) => Opaque(Palette(ink),.64f);
+        public static Material Plastic(Ink ink)
+        {
+            var m=Opaque(Palette(ink),ink==Ink.Gold?.86f:ink==Ink.Clear?.92f:ink==Ink.Glitter?.72f:.64f);
+            if(ink==Ink.Gold&&m.HasProperty("_Metal"))m.SetFloat("_Metal",1);
+            if(ink==Ink.Glitter&&m.HasProperty("_Sparkle"))m.SetFloat("_Sparkle",1);
+            if(ink==Ink.Clear)SeeThrough(m);
+            return m;
+        }
+        // Drawn after the opaque parts, without depth or a shadow of its own,
+        // so the scene shows through. Other shaders keep it opaque.
+        public static void SeeThrough(Material m)
+        {
+            if(!m.HasProperty("_Clear"))return;
+            m.SetFloat("_Clear",1);
+            m.SetFloat("_SrcBlend",(float)BlendMode.One);m.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);m.SetFloat("_ZWrite",0);
+            m.SetOverrideTag("RenderType","Transparent");m.renderQueue=(int)RenderQueue.Transparent;
+            m.SetShaderPassEnabled("ShadowCaster",false);
+        }
         public static Material Board() => Opaque(BoardColor,.20f);
         public static Material Stud() => Opaque(StudColor,.30f);
 

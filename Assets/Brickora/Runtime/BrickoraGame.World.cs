@@ -30,6 +30,14 @@ namespace Brickora
             new ToyScenery.Palette{Top=Rgb(0x5aa9d6),Horizon=Rgb(0xfbe4b4),Ground=Rgb(0xe0c081),Near=Rgb(0xecd39e),Leaf=Rgb(0x96ad57),Leaf2=Rgb(0xc4b65c),Trunk=Rgb(0x8a6446),Wall=Rgb(0xf1dcb6),Roof=Rgb(0xc9875a),Rock=Rgb(0xc99b6c),Cloud=Rgb(0xfff6e8),Accent=Rgb(0xe9784f),Accent2=Rgb(0xf5c85a)},
             // Castle Kingdom: stone towers with purple roofs on green hills.
             new ToyScenery.Palette{Top=Rgb(0x8a9fe0),Horizon=Rgb(0xf0ebfa),Ground=Rgb(0xb7d1a5),Near=Rgb(0xd1e2c0),Leaf=Rgb(0x68a673),Leaf2=Rgb(0x92be74),Trunk=Rgb(0x8f6f5a),Wall=Rgb(0xe6dfd2),Roof=Rgb(0x7d6cc9),Rock=Rgb(0xa8aec6),Cloud=Rgb(0xffffff),Accent=Rgb(0xe06a7a),Accent2=Rgb(0xf3cd63)},
+            // Underwater Reef: deep blue water over sand, seaweed and coral.
+            new ToyScenery.Palette{Top=Rgb(0x2f7fb5),Horizon=Rgb(0xbfe6ea),Ground=Rgb(0xe3d3a4),Near=Rgb(0xeee0b8),Leaf=Rgb(0x4fae8c),Leaf2=Rgb(0x7cc796),Trunk=Rgb(0x9a7a62),Wall=Rgb(0xf7ecd9),Roof=Rgb(0xef8f86),Rock=Rgb(0x8fb3b9),Cloud=Rgb(0xf0fcff),Accent=Rgb(0xf47c62),Accent2=Rgb(0xffd66b)},
+            // Candy Land: a baby-blue sky over mint and pink, cakes for hills.
+            new ToyScenery.Palette{Top=Rgb(0x9fd4ec),Horizon=Rgb(0xfff1f6),Ground=Rgb(0xbfe9d6),Near=Rgb(0xfde2ec),Leaf=Rgb(0xf58fb4),Leaf2=Rgb(0xa7e3c8),Trunk=Rgb(0x8a5a44),Wall=Rgb(0xd29a68),Roof=Rgb(0xfff7f2),Rock=Rgb(0xf3b6cc),Cloud=Rgb(0xffffff),Accent=Rgb(0xf0607a),Accent2=Rgb(0xffd66e)},
+            // Dino Valley: warm haze over ferns, stone huts and volcanoes.
+            new ToyScenery.Palette{Top=Rgb(0x79b4c9),Horizon=Rgb(0xf6e9c8),Ground=Rgb(0xaac27a),Near=Rgb(0xc9d49a),Leaf=Rgb(0x4f9358),Leaf2=Rgb(0x8fb34e),Trunk=Rgb(0x86644a),Wall=Rgb(0xcdbb9c),Roof=Rgb(0xb5724f),Rock=Rgb(0x8c7a70),Cloud=Rgb(0xf7f1e6),Accent=Rgb(0xec6a3c),Accent2=Rgb(0xf6bf4f)},
+            // Spooky Night: a friendly purple night, a big moon, pumpkins.
+            new ToyScenery.Palette{Top=Rgb(0x261d45),Horizon=Rgb(0x8f72a8),Ground=Rgb(0x6e6488),Near=Rgb(0x847a9c),Leaf=Rgb(0x51466a),Leaf2=Rgb(0x7dbd6a),Trunk=Rgb(0x433857),Wall=Rgb(0x9a93b4),Roof=Rgb(0x4c3b6a),Rock=Rgb(0x5d5479),Cloud=Rgb(0xfff0c2),Accent=Rgb(0xf28a3a),Accent2=Rgb(0x9be08c)},
         };
         static int StyleIndex(int world)=>Worlds.Style(world)%palettes.Length;
         static ToyScenery.Palette PaletteOf(int world)=>palettes[StyleIndex(world)];
@@ -88,8 +96,9 @@ namespace Brickora
             // The world tints the bounce light a little, never the bricks' identity.
             Shader.SetGlobalColor("_ToySky",Color.Lerp(new Color(.44f,.48f,.55f),p.Top,.10f));
             Shader.SetGlobalColor("_ToyBounce",Color.Lerp(new Color(.25f,.235f,.23f),p.Ground*.45f,.35f));
-            bool night=kind==ToyScenery.Kind.Night,warm=kind==ToyScenery.Kind.Sunset||kind==ToyScenery.Kind.Safari;InkSky(night);
-            Shader.SetGlobalColor("_ToyKey",night?new Color(.74f,.72f,.78f):warm?new Color(.84f,.72f,.58f):new Color(.80f,.755f,.69f));
+            bool night=kind==ToyScenery.Kind.Night||kind==ToyScenery.Kind.Spooky,warm=kind==ToyScenery.Kind.Sunset||kind==ToyScenery.Kind.Safari||kind==ToyScenery.Kind.Dino;
+            bool sea=kind==ToyScenery.Kind.Reef,spooky=kind==ToyScenery.Kind.Spooky;InkSky(night);
+            Shader.SetGlobalColor("_ToyKey",night?new Color(.74f,.72f,.78f):warm?new Color(.84f,.72f,.58f):sea?new Color(.74f,.79f,.80f):new Color(.80f,.755f,.69f));
             var tint=p.Ground*.32f;tint.a=1;buildFloor.material.color=modelFloor.material.color=Color.Lerp(tint,new Color(.08f,.10f,.18f,1),.45f);
 
             foreach(var d in drifters)if(d.view!=null)Destroy(d.view.gameObject);drifters.Clear();
@@ -106,15 +115,24 @@ namespace Brickora
             if(night)
             {
                 var star=Keep(maker.Star());for(int i=0;i<60;i++)Add(4,star,i*6+R(-2,2),R(90,110),R(14,58),0,R(.7f,1.9f));
+                if(spooky){var moon=Keep(maker.Moon());for(int i=0;i<3;i++)Add(4,moon,i*120+38,108,27,0,1f);}
+            }
+            else if(sea)
+            {
+                // Under water bubbles rise from the sand instead of clouds.
+                var bubble=Keep(maker.Bubble());for(int i=0;i<44;i++)Add(5,bubble,i*8.2f+R(-3,3),R(38,96),R(-2,4),R(1.4f,2.8f),R(.6f,1.7f));
             }
             else
             {
-                var a=Keep(maker.Cloud(0));var b=Keep(maker.Cloud(1));
+                var a=Keep(maker.Cloud(0));var b=Keep(maker.Cloud(1,kind==ToyScenery.Kind.Sweets?Color.Lerp(p.Cloud,p.Leaf,.35f):(Color?)null));
                 for(int i=0;i<15;i++)Add(0,i%2==0?a:b,i*24+R(-6,6),R(58,96),R(20,42),R(.25f,.5f),R(1f,2f));
             }
-            var island=Keep(maker.Island(kind));for(int i=0;i<3;i++)Add(1,island,i*120+20+R(-4,4),88,17+i*2f,0,1.35f);
-            var balloon=Keep(maker.Balloon());for(int i=0;i<3;i++)Add(2,balloon,i*120+74+R(-6,6),70,17f+i*2.5f,.35f,1.05f);
-            if(!night)Add(3,Keep(maker.Plane()),0,72,25,3.4f,.9f);
+            if(!sea){var island=Keep(maker.Island(kind));for(int i=0;i<3;i++)Add(1,island,i*120+20+R(-4,4),88,17+i*2f,0,1.35f);}
+            var balloon=Keep(sea?maker.Jelly():spooky?maker.Ghost():maker.Balloon());for(int i=0;i<3;i++)Add(2,balloon,i*120+74+R(-6,6),70,17f+i*2.5f,.35f,1.05f);
+            if(sea){var fish=Keep(maker.Fish());for(int i=0;i<4;i++)Add(3,fish,i*90+R(-20,20),R(56,84),R(12,30),R(2.2f,3.8f),R(.8f,1.3f));}
+            else if(spooky){var bat=Keep(maker.Bat());for(int i=0;i<3;i++)Add(3,bat,i*120+R(-20,20),R(50,76),R(16,30),R(3f,4.4f),R(.8f,1.1f));}
+            else if(kind==ToyScenery.Kind.Dino){var ptero=Keep(maker.Ptero());for(int i=0;i<2;i++)Add(3,ptero,i*180,R(62,80),R(22,30),R(2.6f,3.4f),R(.9f,1.2f));}
+            else if(!night)Add(3,Keep(maker.Plane()),0,72,25,3.4f,.9f);
         }
 
         void UpdateBackdrop()
@@ -128,7 +146,9 @@ namespace Brickora
             backdropCamera.transform.localRotation=Quaternion.Euler(down,view/3f,0);
             foreach(var d in drifters)
             {
-                float angle=d.angle+time*d.speed,bob=d.kind==1||d.kind==2?Mathf.Sin(time*.5f+d.phase)*.7f:0;
+                // Bubbles (kind 5) wobble and rise, then start again at the sand.
+                float angle=d.kind==5?d.angle+Mathf.Sin(time*.3f+d.phase)*1.5f:d.angle+time*d.speed,bob=d.kind==1||d.kind==2?Mathf.Sin(time*.5f+d.phase)*.7f:0;
+                if(d.kind==5)bob=Mathf.Repeat(time*d.speed+d.phase*9f,62f);
                 d.view.localPosition=new Vector3(Mathf.Sin(angle*Mathf.Deg2Rad)*d.radius,d.height+bob,Mathf.Cos(angle*Mathf.Deg2Rad)*d.radius);
                 d.view.localRotation=Quaternion.Euler(d.kind==3?-4+3*Mathf.Sin(time*.6f):0,d.kind==3?angle+90:angle,d.kind==3?-10:0);
             }

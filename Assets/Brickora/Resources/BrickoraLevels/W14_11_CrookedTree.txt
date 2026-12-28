@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Crooked Tree
+Ground|PlateHuge,Green,400,0,300,18;SlopeTwo,Brown,200,32,350,22;SlopeTwo,Brown,600,32,350,18;SlopeTwo,Brown,350,32,100,0;Square,Gray,600,32,100,0;Lamp,Orange,150,32,50,18;RoundOne,Orange,250,32,150,0;One,Black,50,32,250,0;One,Black,50,32,550,0;Dome,Lime,700,32,500,0;RoundPlate,Purple,250,32,550,0;RoundPlate,Glitter,150,32,450,0;BarrelSquare,Gray,600,128,100,18;PlateOne,Green,150,128,50,0;RoundPlate,Lime,250,128,150,0;PlateFour,Black,50,128,400,0;Cone,Black,50,160,250,0;Cone,Black,50,160,550,0
+Trunk|Square,Brown,400,32,300,0;Two,Black,400,128,250,18;Two,Brown,400,128,350,18;Eye,Brown,350,224,250,18;Eye,Brown,450,224,250,18;Two,Brown,400,224,350,18;Square,Brown,500,320,300,0;Square,Brown,400,416,300,0;Three,Brown,650,416,250,18;SlopeTwo,Brown,700,512,250,18;Lamp,Orange,750,320,250,18
+Branches|Four,Brown,200,512,350,18;Two,Brown,400,512,250,18;Lamp,Purple,150,416,350,18;Cone,Brown,50,608,350,0;One,Brown,350,608,350,0;Eye,Black,150,608,350,18;Eye,Black,250,608,350,18;CurveTwo,Brown,500,608,250,18;One,Brown,350,704,350,0;Cone,Black,150,704,350,0;Cone,Black,250,704,350,0;CurveTwo,Brown,300,800,350,22

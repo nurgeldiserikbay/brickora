@@ -1,0 +1,29 @@
+name: Pufferfish
+file: W11_03_Pufferfish
+stage: Sand
+part PlateSix T 0 0 @0 E
+part PlateSix T 0 2 @0 E
+part RoundTwo Y 2 1 @1
+part Cone G 0 3 @1
+stage: Body
+part Two Y 2 1 @4 E
+part WideFour Y 1 2 @4 E
+part Eye Y 2 0 @4 E
+part Eye Y 3 0 @4 E
+part Two Y 1 0 @4
+part Two Y 4 0 @4
+part PlateFour Y 1 0 @7 E
+part PlateSquare O 0 1 @7
+part PlateSquare Y 2 1 @7
+part PlateSquare O 4 1 @7
+part PlateFour Y 1 3 @7 E
+part PlateTwo I 2 0 @3 E
+stage: Spikes
+part CurveSquare Y 1 0 @8 N
+part CurveSquare Y 3 0 @8 N
+part CurveSquare Y 1 2 @8 S
+part CurveSquare Y 3 2 @8 S
+part Cone O 1 1 @11
+part Cone O 3 1 @11
+part Cone O 2 2 @11
+part Cone O 4 2 @11

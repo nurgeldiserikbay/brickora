@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Chocolate Bar
+Wrapper|WideSix,Red,300,32,200,22;Two,Red,50,128,200,0;One,White,150,128,150,0;Two,Gold,300,128,150,22;One,White,450,128,150,0;Two,Red,550,128,200,0;Four,Red,300,128,250,22;PlateSix,White,300,0,100,18;PlateSix,White,300,0,300,18;PlateLong,Gold,200,224,200,22;PlateSquare,Gold,500,224,200,0;RoundPlate,Gold,50,32,50,0;RoundPlate,Gold,150,32,50,0;Two,Brown,400,32,50,18;RoundPlate,Gold,50,64,50,0
+Chocolate|Square,Brown,100,256,200,0;Square,Brown,300,256,200,0;Square,Brown,500,256,200,0;RoundPlate,Gold,550,32,350,0;Square,Brown,100,352,200,0;Square,Brown,300,352,200,0;Square,Brown,500,352,200,0;Square,Brown,100,448,200,0;Square,Brown,300,448,200,0;Square,Brown,500,448,200,0;Square,Brown,100,544,200,0;Square,Brown,300,544,200,0

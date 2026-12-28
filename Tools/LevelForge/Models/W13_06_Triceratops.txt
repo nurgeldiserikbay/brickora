@@ -1,0 +1,52 @@
+name: Triceratops
+file: W13_06_Triceratops
+stage: Body
+bricks @0
+.....
+.P.P.
+.P.P.
+.....
+.P.P.
+.P.P.
+bricks @3
+.....
+.PPP.
+.PPP.
+.PPP.
+.PPP.
+.PPP.
+bricks @6
+.....
+.....
+.....
+.PPP.
+.PPP.
+part SlopeTwo P 2 5 @6 S
+stage: Head
+part One P 1 0 @3
+part One P 3 0 @3
+part SlopeTwo T 2 -1 @3 N
+part Eye P 1 0 @6 E
+part Eye P 3 0 @6 E
+bricks @6
+.....
+.PPP.
+part One P 2 0 @6
+part PlateWide P 1 0 @9 E
+part Cone W 1 0 @10
+part Cone W 3 0 @10
+part Cone W 1 0 @13
+part Cone W 3 0 @13
+part Cone W 2 0 @10
+stage: Frill
+bricks @6
+.....
+.....
+YYYYY
+bricks @9
+.....
+.....
+YYYYY
+part SlopeTwo Y 0 2 @12 W
+part One Y 2 2 @12
+part SlopeTwo Y 3 2 @12 E

@@ -1,0 +1,25 @@
+name: Witch Hat
+file: W14_02_WitchHat
+stage: Brim
+part PlateSix P 1 0 @0
+part PlateSix P 3 0 @0
+part PlateFour P 0 1 @0
+part PlateFour P 5 1 @0
+part PlateLong P 0 1 @1
+part PlateLong P 2 1 @1
+part PlateLong P 4 1 @1
+stage: Band
+part One K 1 1 @2
+part Two U 2 1 @2 E
+part One K 4 1 @2
+part Wide K 1 2 @2
+part Wide K 3 2 @2
+stage: Cone
+part SlopeSquare P 1 1 @5 N
+part SlopeSquare P 3 1 @5 E
+part SlopeSquare P 3 3 @5 S
+part SlopeSquare P 1 3 @5 W
+part Square P 2 2 @8
+part SlopeSquare P 2 2 @11 N
+part One P 3 3 @14
+part SlopeTwo P 3 3 @17 E

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Baby Dino
+Body|One,Lime,350,0,50,0;Four,Yellow,400,96,50,22;One,Lime,550,0,50,0;Wide,Lime,450,192,100,22;Five,Lime,450,96,150,22;One,Lime,350,0,150,0;One,Lime,550,0,150,0;SlopeSquare,Lime,700,192,100,18;One,Lime,650,96,50,0
+Head|Wide,Lime,150,192,100,22;CurveSquare,Lime,100,288,100,22;Eye,Lime,250,288,50,18;Eye,Lime,250,288,150,18;PlateSquare,Lime,200,384,100,0;CurveSquare,Lime,200,416,100,22
+Spikes|Cone,Orange,250,512,150,0;Cone,Orange,350,288,150,0;Cone,Orange,450,288,50,0;Cone,Orange,550,288,150,0

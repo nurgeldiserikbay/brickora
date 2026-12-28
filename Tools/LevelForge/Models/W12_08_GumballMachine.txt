@@ -1,0 +1,47 @@
+name: Gumball Machine
+file: W12_08_GumballMachine
+stage: Stand
+part PlateBig R 0 0 @0
+part Arch R 0 0 @1 E
+bricks @1
+....
+RRRR
+RRRR
+RRRR
+part One R 0 0 @4
+part Lamp U 1 0 @4 E
+part Lamp U 2 0 @4 E
+part One R 3 0 @4
+bricks @4
+....
+RRRR
+RRRR
+RRRR
+stage: Globe
+bricks @7
+X..X
+...X
+...X
+XXXX
+part RoundOne R 1 0 @7
+part RoundOne Y 2 0 @7
+part RoundOne C 0 1 @7
+part RoundOne L 0 2 @7
+part RoundOne P 1 1 @7
+part RoundOne O 2 1 @7
+part RoundOne I 1 2 @7
+part RoundOne Y 2 2 @7
+bricks @10
+XX.X
+.XXX
+XXXX
+XXXX
+part RoundOne I 2 0 @10
+part RoundOne R 0 1 @10
+stage: Cap
+part CurveSquare X 0 0 @13 N
+part CurveSquare X 2 0 @13 N
+part CurveSquare X 0 2 @13 S
+part CurveSquare X 2 2 @13 S
+part RoundTwoPlate R 1 1 @16
+part Dome R 1 1 @17

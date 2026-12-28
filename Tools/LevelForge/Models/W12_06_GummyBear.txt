@@ -1,0 +1,31 @@
+name: Gummy Bear
+file: W12_06_GummyBear
+stage: Legs
+part PlateSix W 0 1 @0 E
+part RoundTwo R 1 1 @1
+part RoundTwo R 3 1 @1
+part Cone Y 0 1 @1
+part RoundPlate S 0 2 @1
+part TallStand X 5 2 @1
+stage: Body
+part WideFour R 1 1 @4 E
+part CurveTwo R 0 1 @7 W
+part Two R 2 1 @7 E
+part CurveTwo R 4 1 @7 E
+part Four R 1 2 @7 E
+stage: Head
+part One R 1 1 @10
+part Two I 2 1 @10 E
+part One R 4 1 @10
+part Four R 1 2 @10 E
+part One R 1 1 @13
+part Eye R 2 1 @13 E
+part Eye R 3 1 @13 E
+part One R 4 1 @13
+part Four R 1 2 @13 E
+part PlateLong R 1 1 @16 E
+part RoundOne R 1 2 @17
+part RoundOne R 4 2 @17
+stage: Balloon
+part RoundTwo C 5 2 @19
+part Dome C 5 2 @22

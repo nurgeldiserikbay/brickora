@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Pterodactyl
+Rock|PlateBig,Tan,400,0,200,0;Square,Gray,400,32,200,0;Two,Gray,250,32,300,0;RoundPlate,Lime,550,32,350,0;RoundPlate,Lime,250,32,50,0;One,Gray,550,32,150,0;RoundOne,Gray,350,128,250,0
+Body|Stand,Clear,350,224,250,0;Wide,Orange,400,512,250,0;RoundPlate,Yellow,350,480,350,0;RoundPlate,Yellow,450,480,350,0;PlateEight,Orange,400,608,250,18;PlateWide,Orange,250,608,400,18;PlateWide,Orange,550,608,400,18;Two,Orange,400,608,150,18;SlopeTwo,Orange,100,512,250,22;SlopeTwo,Orange,700,512,250,18;TileTwo,Yellow,200,640,450,18;TileTwo,Yellow,600,640,450,18
+Head|PlateSquare,Orange,400,704,100,0;Eye,Orange,350,608,50,18;Eye,Orange,450,608,50,18;SlopeWide,Red,400,736,250,4;SlopeWide,Yellow,400,512,-50,0

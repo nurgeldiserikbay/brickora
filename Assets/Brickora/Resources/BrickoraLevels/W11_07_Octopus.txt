@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Octopus
+Tentacles|WideFour,Purple,300,32,300,0;WideFour,Purple,300,128,200,18;WideFour,Purple,300,128,400,18;CurveTwo,Purple,150,32,100,0;CurveTwo,Purple,450,32,100,0;CurveTwo,Purple,100,32,250,22;CurveTwo,Purple,500,32,250,18;CurveTwo,Purple,100,32,350,22;CurveTwo,Purple,500,32,350,18;CurveTwo,Purple,150,32,500,4;CurveTwo,Purple,450,32,500,4
+Head|Four,Purple,300,224,250,22;One,Pink,150,224,350,0;Wide,Purple,350,224,400,22;One,Purple,150,224,450,0;RoundOne,Purple,150,224,150,0;Eye,Purple,250,224,150,18;Eye,Purple,350,224,150,18;RoundOne,Purple,450,224,150,0;CurveSquare,Purple,200,320,200,0;CurveSquare,Purple,400,320,200,0;CurveSquare,Purple,200,320,400,4;CurveSquare,Purple,400,320,400,4
+Spots|Dome,Purple,300,416,300,0;RoundPlate,Pink,150,416,250,0;RoundPlate,Pink,450,416,250,0;RoundPlate,Pink,150,416,350,0;RoundPlate,Pink,450,416,350,0

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Jack-o-Lantern
+Pumpkin|One,Orange,50,0,50,0;Two,Orange,50,96,100,0;WideFive,Orange,250,0,200,18;Two,Orange,250,96,100,0;Two,Orange,450,96,100,0;WideFive,Orange,250,96,300,18;Three,Black,250,0,50,18;One,Orange,450,0,50,0;Five,Orange,250,0,350,18
+Face and Stem|Lamp,Orange,150,96,50,18;Lamp,Orange,350,96,50,18;CurveSquare,Orange,100,192,100,0;CurveTwo,Orange,250,192,100,0;CurveSquare,Orange,400,192,100,0;CurveSquare,Orange,100,192,300,4;CurveTwo,Orange,250,192,300,4;CurveSquare,Orange,400,192,300,4;RoundOne,Green,250,288,150,0

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Whale
+Sea|PlateLong,Azure,200,0,100,18;WideThreeFour,White,300,32,250,18;RoundPlate,White,50,32,50,0;RoundPlate,White,150,32,50,0;PlateLong,Azure,600,0,100,18;PlateLong,Azure,200,0,300,18;PlateLong,Azure,600,0,300,18;Three,White,550,32,250,0;RoundPlate,White,450,32,50,0;TileTwo,White,700,32,50,18;SlopeTwo,Azure,700,32,150,18;SlopeTwo,Azure,700,32,350,18
+Body|PlateWide,Blue,100,128,250,0;PlateSquare,Blue,300,128,100,0;PlateLong,Blue,400,128,300,18;PlateTwo,Blue,500,128,150,18;PlateThree,Blue,650,128,250,0;Three,Blue,50,160,250,0;Eye,Blue,150,160,150,18;One,Blue,150,160,250,0;Eye,Blue,150,160,350,18;WideThreeFour,Blue,400,160,250,18;Three,Blue,650,160,250,0;Wide,Blue,100,256,250,0;Wide,Blue,300,256,250,0;Three,Blue,450,256,250,0;Wide,Blue,600,256,250,0
+Tail|CurveSquare,Blue,100,352,200,22;CurveTwo,Blue,100,352,350,22;WideThreeFour,Blue,400,352,250,18;Two,Blue,700,352,250,18;RoundOne,Clear,350,448,250,0;PlateSix,Blue,700,448,200,0;RoundOne,Clear,350,544,250,0;SlopeSquare,Blue,700,480,0,0;SlopeSquare,Blue,700,480,400,4;RoundTwoPlate,Clear,400,640,300,0;RoundPlate,Clear,450,672,350,0;RoundPlate,Clear,350,672,350,0

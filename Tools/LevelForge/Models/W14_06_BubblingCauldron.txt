@@ -1,0 +1,41 @@
+name: Bubbling Cauldron
+file: W14_06_BubblingCauldron
+stage: Fire
+part PlateSix A 0 0 @0
+part PlateSix A 2 0 @0
+part PlateSix A 4 0 @0
+part Square K 1 2 @1
+part Three N 2 0 @1 E
+part Three N 0 2 @1
+part Cone O 4 0 @4
+part Cone Y 2 0 @4
+part Cone O 3 0 @4
+part Cone Y 0 3 @4
+part Cone O 0 2 @4
+stage: Pot
+bricks @4
+......
+.KKKK.
+.KKKK.
+.KKKK.
+.KKKK.
+......
+bricks @7
+.KKKK.
+KKKKKK
+KKKKKK
+KKKKKK
+KKKKKK
+.KKKK.
+part Four K 1 0 @10 E
+part Four K 1 5 @10 E
+part Four K 0 1 @10
+part Four K 5 1 @10
+stage: Potion
+part PlateBig L 1 1 @10
+part Dome L 2 2 @11
+part RoundPlate S 1 1 @11
+part RoundPlate S 4 3 @11
+part RoundOne L 4 1 @11
+part RoundOne N 1 4 @11
+part RoundOne N 1 4 @14

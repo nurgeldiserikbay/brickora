@@ -1,0 +1,45 @@
+name: Candy Carousel
+file: W12_10_CandyCarousel
+stage: Platform
+part PlateSix P 0 0 @0 E
+part PlateSix P 0 2 @0 E
+part PlateSix P 0 4 @0 E
+part PlateSix W 0 0 @1
+part PlateSix W 2 0 @1
+part PlateSix W 4 0 @1
+part RoundTwo I 2 2 @2
+part RoundTwo W 2 2 @5
+part RoundTwo I 2 2 @8
+part RoundTwo W 2 2 @11
+part RoundTwo I 2 2 @14
+stage: Horses
+part Stand X 2 0 @2
+part Two Y 1 0 @11 E
+part Eye Y 1 0 @14 E
+part RoundOne U 2 0 @14
+part Stand X 0 3 @2
+part Two C 0 3 @11
+part Eye C 0 4 @14 N
+part RoundOne U 0 3 @14
+part Stand X 3 5 @2
+part Two L 3 5 @11 E
+part Eye L 4 5 @14 E
+part RoundOne U 3 5 @14
+part Stand X 5 2 @2
+part Two R 5 1 @11
+part Eye R 5 1 @14 N
+part RoundOne U 5 2 @14
+stage: Roof
+part PlateSix I 0 0 @17 E
+part PlateSix I 0 2 @17 E
+part PlateSix I 0 4 @17 E
+part SlopeSquare W 0 0 @18 N
+part SlopeSquare I 2 0 @18 N
+part SlopeSquare W 4 0 @18 N
+part SlopeSquare I 0 2 @18 W
+part SlopeSquare I 4 2 @18 E
+part SlopeSquare W 0 4 @18 S
+part SlopeSquare I 2 4 @18 S
+part SlopeSquare W 4 4 @18 S
+part RoundTwo W 2 2 @18
+part ConeTwo I 2 2 @21

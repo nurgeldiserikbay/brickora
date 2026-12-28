@@ -1,0 +1,27 @@
+name: Giant Fern
+file: W13_02_GiantFern
+stage: Trunk
+part PlateBig G 2 2 @0
+part RoundTwo N 3 3 @1
+part RoundTwo N 3 3 @4
+part RoundTwo N 3 3 @7
+part RoundTwo N 3 3 @10
+part RoundPlate L 2 5 @1
+stage: Fronds
+part SlopeWide G 3 0 @10 N
+part SlopeWide G 3 5 @10 S
+part SlopeWide G 0 3 @10 W
+part SlopeWide G 5 3 @10 E
+part PlateBig G 2 2 @13
+part CurveSquare L 2 2 @14 N
+part CurveSquare L 4 2 @14 E
+part CurveSquare L 4 4 @14 S
+part CurveSquare L 2 4 @14 W
+part Cone G 3 3 @17
+part Cone G 3 4 @17
+stage: Dragonfly
+part Stand X 4 3 @17
+part PlateFour B 2 3 @26 E
+part PlateThree X 3 2 @27
+part PlateThree X 4 2 @27
+part Eye B 2 3 @27

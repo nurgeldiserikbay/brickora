@@ -1,0 +1,46 @@
+name: Ankylosaurus
+file: W13_09_Ankylosaurus
+stage: Body
+bricks @0
+........
+..T..T..
+.TT.....
+.TT.....
+..T..T..
+bricks @3
+........
+..TTTT..
+..TTTTT.
+..TTTTT.
+..TTTT..
+bricks @6
+........
+..NNNN..
+..NNNN..
+..NNNN..
+..NNNN..
+stage: Head
+part Eye T 1 2 @3 E
+part Eye T 1 3 @3 E
+part Two T 0 2 @3
+part PlateSquare T 0 2 @6
+part Cone N 1 2 @7
+part Cone N 1 3 @7
+stage: Armour
+part PlateSix N 2 0 @9
+part PlateSix N 4 0 @9
+part CurveSquare N 2 1 @10 N
+part CurveSquare N 4 1 @10 N
+part CurveSquare N 2 3 @10 S
+part CurveSquare N 4 3 @10 S
+part Cone T 2 2 @13
+part Cone T 4 2 @13
+part Cone T 3 3 @13
+part Cone T 5 3 @13
+part Cone T 2 0 @10
+part Cone T 4 0 @10
+part Cone T 3 5 @10
+part Cone T 5 5 @10
+stage: Club
+part RoundTwo A 6 2 @6
+part Dome A 6 2 @9

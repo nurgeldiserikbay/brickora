@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Brachiosaurus
+Body|Two,Blue,300,32,150,22;Two,Blue,300,128,150,22;PlateHuge,Green,400,0,300,18;Four,Azure,400,224,150,22;Two,Blue,600,32,150,22;Two,Blue,300,32,450,22;Two,Blue,600,32,450,22;Two,Blue,600,128,150,22;WideThreeFour,Blue,350,320,300,0;SlopeSquare,Blue,600,320,200,18;Two,Blue,300,128,450,22;Two,Blue,600,128,450,22;One,Blue,650,224,150,0;WideThreeFour,Blue,400,224,350,22;Square,Blue,700,224,300,0;One,Blue,650,224,450,0;SlopeSquare,Blue,600,320,400,18
+Neck|Square,Blue,300,416,300,0;RoundPlate,Azure,450,416,150,0;RoundPlate,Azure,450,416,450,0;RoundPlate,Azure,350,416,450,0;RoundPlate,Azure,550,416,250,0;Square,Blue,300,512,300,0;Square,Blue,200,608,300,0;Square,Blue,200,704,300,0
+Head|Eye,Blue,150,800,250,18;Eye,Blue,150,800,350,18;Two,Blue,250,800,300,0;CurveSquare,Blue,100,896,300,22;PlateTwo,Blue,250,896,300,0;Two,Blue,50,800,300,0
+Garden|RoundPlate,Lime,50,32,50,0;RoundPlate,Lime,750,32,550,0;Cone,Green,50,32,550,0;Cone,Lime,150,32,550,0;Cone,Green,50,32,450,0;RoundPlate,Yellow,750,32,50,0;RoundPlate,Pink,650,32,50,0

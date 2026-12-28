@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Gummy Bear
+Legs|PlateSix,White,300,0,200,18;RoundTwo,Red,200,32,200,0;RoundTwo,Red,400,32,200,0;Cone,Yellow,50,32,150,0;RoundPlate,Glitter,50,32,250,0;TallStand,Clear,550,32,250,0
+Body|WideFour,Red,300,128,200,18;CurveTwo,Red,100,224,150,22;Two,Red,300,224,150,18;CurveTwo,Red,500,224,150,18;Four,Red,300,224,250,18
+Head|One,Red,150,320,150,0;Two,Pink,300,320,150,18;One,Red,450,320,150,0;Four,Red,300,320,250,18;One,Red,150,416,150,0;Eye,Red,250,416,150,18;Eye,Red,350,416,150,18;One,Red,450,416,150,0;Four,Red,300,416,250,18;PlateLong,Red,300,512,200,18;RoundOne,Red,150,544,250,0;RoundOne,Red,450,544,250,0
+Balloon|RoundTwo,Azure,600,608,300,0;Dome,Azure,600,704,300,0

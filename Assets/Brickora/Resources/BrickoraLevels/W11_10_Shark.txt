@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Shark
+Reef|PlateLong,Tan,200,0,100,18;RoundTwo,Pink,400,32,200,0;RoundPlate,Gold,150,32,50,0;RoundPlate,Gold,250,32,50,0;PlateLong,Tan,600,0,100,18;PlateLong,Tan,200,0,300,18;PlateLong,Tan,600,0,300,18;Cone,Orange,350,128,150,0;Cone,Orange,450,128,250,0;RoundOne,Purple,750,32,50,0;Stand,Clear,550,32,150,0;RoundOne,Green,50,32,250,0;RoundOne,Purple,750,128,50,0;RoundOne,Green,50,128,250,0;Cone,Purple,750,224,50,0;Cone,Lime,50,224,250,0
+Body|Wide,White,450,320,200,18;WideFour,Gray,500,416,200,18;Wide,Gray,350,512,200,18;Two,Gray,550,512,200,0;SlopeSquare,Gray,700,512,200,22;Two,Gray,250,416,200,0;Two,Gray,750,416,200,0;Cone,White,250,320,150,0;Two,Black,200,320,250,18;One,Gray,150,416,250,0;SlopeSquare,Gray,100,512,200,22;Two,Gray,50,416,200,0;Eye,Gray,150,416,150,18;Cone,White,150,320,150,0
+Fins|SlopeTwo,Gray,300,608,150,22;SlopeTwo,Gray,700,608,150,22;Two,Gray,750,320,200,0;PlateTwo,Gray,350,288,100,0;SlopeTwo,Gray,400,704,150,22

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Lollipop
+Base|SquareThree,Lime,250,0,150,0;Cone,Red,150,96,50,0;Cone,Yellow,350,96,250,0
+Stick|RoundOne,White,250,96,150,0;RoundOne,White,250,192,150,0;RoundOne,White,250,288,150,0
+Candy|Two,Pink,200,384,150,22;Two,Pink,100,480,150,22;Three,White,350,480,150,22;One,Pink,50,576,150,0;Three,White,250,576,150,22;One,White,350,384,150,0;One,Pink,450,576,150,0;Three,White,150,672,150,22;Two,Pink,400,672,150,22;CurveTwo,White,100,768,150,22;One,Pink,250,768,150,0;CurveTwo,Pink,400,768,150,18

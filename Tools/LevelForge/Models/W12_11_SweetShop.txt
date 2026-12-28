@@ -1,0 +1,64 @@
+name: Sweet Shop
+file: W12_11_SweetShop
+stage: Shop
+part PlateSix W 0 0 @0 E
+part PlateSix W 0 2 @0 E
+part PlateSix W 0 4 @0 E
+part Window C 2 1 @1 E
+part Window C 4 1 @1 E
+part Window C 2 1 @4 E
+part Window C 4 1 @4 E
+part Window C 0 3 @4
+bricks @1
+......
+IN....
+IIIIII
+IIIIII
+IIIIII
+IIIIII
+bricks
+......
+IN....
+IIIIII
+.IIIII
+.IIIII
+IIIIII
+bricks
+......
+WWWWWW
+IIIIII
+IIIIII
+IIIIII
+IIIIII
+stage: Awning
+part SlopeTwo R 0 0 @10
+part SlopeTwo W 1 0 @10
+part SlopeTwo R 2 0 @10
+part SlopeTwo W 3 0 @10
+part SlopeTwo R 4 0 @10
+part SlopeTwo W 5 0 @10
+bricks @10
+......
+......
+IIIIII
+IIIIII
+IIIIII
+IIIIII
+bricks
+......
+......
+YYYYYY
+IIIIII
+IIIIII
+IIIIII
+stage: Roof
+part SlopeSquare W 0 2 @16 N
+part SlopeSquare I 2 2 @16 N
+part SlopeSquare W 4 2 @16 N
+part SlopeSquare W 0 4 @16 S
+part SlopeSquare I 2 4 @16 S
+part SlopeSquare W 4 4 @16 S
+part RoundTwo C 2 3 @19
+part Dome I 2 3 @22
+part Cone R 0 3 @19
+part Cone L 5 4 @19

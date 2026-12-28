@@ -1,0 +1,34 @@
+name: Little Ghost
+file: W14_03_LittleGhost
+stage: Base
+part PlateBig P 1 0 @0
+part Stand X 2 2 @1
+part RoundOne O 4 0 @1
+part PlateOne G 4 0 @4
+stage: Ghost
+part RoundOne W 1 1 @7
+part RoundOne W 4 1 @7
+part RoundOne W 2 1 @7
+part RoundOne W 3 1 @7
+bricks @10
+......
+.WWWW.
+.WWWW.
+.WWWW.
+bricks @13
+......
+.WKKW.
+WWWWWW
+.WWWW.
+stage: Face
+bricks @16
+......
+.W..W.
+.WWWW.
+.WWWW.
+part Eye W 2 1 @16 E
+part Eye W 3 1 @16 E
+part CurveSquare W 1 1 @19 N
+part CurveSquare W 3 1 @19 N
+part CurveTwo W 1 3 @19 W
+part CurveTwo W 3 3 @19 E

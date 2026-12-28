@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Black Cat
+Body|One,White,150,0,50,0;Wide,Black,250,96,100,18;One,White,350,0,50,0;WideFive,Black,250,0,200,18;PlateOne,Purple,150,192,50,0;RoundPlate,Gold,250,192,50,0;PlateOne,Purple,350,192,50,0;PlateWide,Purple,250,192,200,18;WideFour,Black,200,96,300,18;One,Black,450,96,250,0;Three,Black,250,0,350,18
+Head|Two,Black,100,224,50,18;One,Pink,250,224,50,0;Two,Black,400,224,50,18;WideFive,Black,250,224,200,18;Three,Black,50,320,150,0;Lamp,Black,150,320,50,18;One,Black,250,320,50,0;Lamp,Black,350,320,50,18;Three,Black,450,320,150,0;Wide,Black,250,320,200,18
+Ears and Tail|Cone,Black,50,416,150,0;Cone,Black,450,416,150,0;One,Black,50,192,350,0;One,Black,50,288,350,0;CurveTwo,Black,50,384,400,4

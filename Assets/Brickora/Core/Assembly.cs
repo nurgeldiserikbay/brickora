@@ -12,17 +12,22 @@ namespace Brickora.Core
         // Character parts (append only): each one makes a model readable at a glance.
         Wheels, RoundTwo, RoundTwoPlate, Cone, ConeTwo, Dome, CurveTwo, CurveSquare, CurveWide, Barrel, BarrelSquare, Arch, Eye, Lamp, Window, PlateSix,
         // Free build extras (append only): long beams, big bases, smooth floors, a long roof, a wide arch.
-        Eight, PlateEight, PlateBig, PlateHuge, TileFour, TileLong, SlopeLong, ArchSix }
-    public enum Ink { Red, Blue, Yellow, Green, White, Orange, Purple, Black, Tan, Gray, Azure, Lime, Brown, Pink }
+        Eight, PlateEight, PlateBig, PlateHuge, TileFour, TileLong, SlopeLong, ArchSix,
+        // Clear stands (append only): a thin pole that holds a bird or a plane up in the air.
+        Stand, TallStand }
+    // Gold, Clear and Glitter are special finishes (append only); free build
+    // earns them with stars (see SpecialInks).
+    public enum Ink { Red, Blue, Yellow, Green, White, Orange, Purple, Black, Tan, Gray, Azure, Lime, Brown, Pink, Gold, Clear, Glitter }
     // Brick: studs on every cell. Tile: smooth top. Slope: studs on the back
     // row (+Z) only, sloping down to the front. Round: a 1x1 cylinder.
     // Curve: a slope with a rounded face. Barrel: a half cylinder lying along Z
     // with studs on its centre line. Face: a brick with a round lens on both X sides.
-    public enum PartStyle { Brick, Tile, Slope, Round, Wheels, Cone, Dome, Curve, Barrel, Arch, Face, Window }
+    // Stand: a clear pole on a round foot, one stud on top.
+    public enum PartStyle { Brick, Tile, Slope, Round, Wheels, Cone, Dome, Curve, Barrel, Arch, Face, Window, Stand }
     public static class PartRange
     {
-        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.ArchSix;
-        public const Ink LastClassicInk = Ink.Black, LastInk = Ink.Pink;
+        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.TallStand;
+        public const Ink LastClassicInk = Ink.Black, LastInk = Ink.Glitter;
         public static bool ValidInk(Ink ink) => (uint)ink <= (uint)LastInk;
     }
     public readonly struct Part : IEquatable<Part>
@@ -42,7 +47,8 @@ namespace Brickora.Core
                 or Shape.TileLong or Shape.SlopeLong => 2,
             Shape.SquareThree or Shape.WideThreeFour => 3, Shape.PlateBig => 4, Shape.PlateHuge => 6, _ => 1 };
         public int Depth => Shape switch {
-            Shape.One or Shape.PlateOne or Shape.RoundOne or Shape.RoundPlate or Shape.TileOne or Shape.Wheels or Shape.Cone or Shape.Eye or Shape.Lamp => 1,
+            Shape.One or Shape.PlateOne or Shape.RoundOne or Shape.RoundPlate or Shape.TileOne or Shape.Wheels or Shape.Cone or Shape.Eye or Shape.Lamp
+                or Shape.Stand or Shape.TallStand => 1,
             Shape.Three or Shape.Wide or Shape.SquareThree or Shape.PlateThree or Shape.PlateWide or Shape.SlopeWide or Shape.CurveWide or Shape.Barrel => 3,
             Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong or Shape.Arch
                 or Shape.PlateBig or Shape.TileFour or Shape.TileLong or Shape.SlopeLong => 4,
@@ -51,7 +57,8 @@ namespace Brickora.Core
         public int Height => Shape switch {
             Shape.PlateTwo or Shape.PlateSquare or Shape.PlateOne or Shape.PlateThree or Shape.PlateFour or Shape.PlateWide or Shape.PlateLong
                 or Shape.TileTwo or Shape.TileSquare or Shape.TileOne or Shape.RoundPlate or Shape.RoundTwoPlate or Shape.PlateSix
-                or Shape.PlateEight or Shape.PlateBig or Shape.PlateHuge or Shape.TileFour or Shape.TileLong => 1, _ => 3 };
+                or Shape.PlateEight or Shape.PlateBig or Shape.PlateHuge or Shape.TileFour or Shape.TileLong => 1,
+            Shape.Stand => 9, Shape.TallStand => 18, _ => 3 };
         public PartStyle Style => Shape switch {
             Shape.TileOne or Shape.TileTwo or Shape.TileSquare or Shape.TileFour or Shape.TileLong => PartStyle.Tile,
             Shape.SlopeTwo or Shape.SlopeSquare or Shape.SlopeWide or Shape.SlopeLong => PartStyle.Slope,
@@ -64,6 +71,7 @@ namespace Brickora.Core
             Shape.Arch or Shape.ArchSix => PartStyle.Arch,
             Shape.Eye or Shape.Lamp => PartStyle.Face,
             Shape.Window => PartStyle.Window,
+            Shape.Stand or Shape.TallStand => PartStyle.Stand,
             _ => PartStyle.Brick };
         // Local cell (x, z) in the unturned footprint carries a top stud.
         public bool StudAt(int x, int z) => Style switch {
@@ -82,12 +90,13 @@ namespace Brickora.Core
             PartStyle.Wheels => "wheels", PartStyle.Cone => "cone", PartStyle.Dome => "dome", PartStyle.Curve => "curve",
             PartStyle.Barrel => "barrel", PartStyle.Arch => "arch", PartStyle.Window => "window",
             PartStyle.Face => Shape == Shape.Eye ? "eye" : "lamp",
+            PartStyle.Stand => Shape == Shape.TallStand ? "tall stand" : "stand",
             _ => Height == 1 ? "plate" : "brick" };
         public bool Equals(Part other) => Shape == other.Shape && Ink == other.Ink;
         public override bool Equals(object obj) => obj is Part p && Equals(p);
         public override int GetHashCode() => ((int)Shape * 397) ^ (int)Ink;
         // Compact tray caption, e.g. "2×4", "2×2 plate", "1×2 slope", "1×1 round", "1×6 arch".
-        public string TrayLabel => Style == PartStyle.Wheels || Style == PartStyle.Face || Style == PartStyle.Dome || Style == PartStyle.Window ? char.ToUpperInvariant(Kind[0]) + Kind.Substring(1)
+        public string TrayLabel => Style == PartStyle.Wheels || Style == PartStyle.Face || Style == PartStyle.Dome || Style == PartStyle.Window || Style == PartStyle.Stand ? char.ToUpperInvariant(Kind[0]) + Kind.Substring(1)
             : Width + "\u00d7" + Depth + (Style == PartStyle.Round ? (Height == 1 ? " round plate" : " round") : Style == PartStyle.Brick && Height == 3 ? "" : " " + Kind);
         public override string ToString() => Ink + " " + Width + "x" + Depth + " " + Kind;
     }

@@ -62,6 +62,7 @@ namespace Brickora
             Slider(list,"Sound volume",()=>volume,(v,done)=>{ChangeVolume(v,done);if(done)Play(false);});Rule(list);
             Switch(list,"Vibration","A light tap when bricks click",()=>haptics,()=>{haptics=!haptics;SaveSettings();});Rule(list);
             Switch(list,"Reduced motion","Fewer moving things on screen",()=>reducedMotion,ToggleMotion);Rule(list);
+            Switch(list,"Daily reminder","A note in the evening when a new figure is ready",()=>reminder,ToggleReminder);Rule(list);
             var name=ToyLabel("Graphics",17,Kit.Ink);name.style.unityTextAlign=TextAnchor.MiddleLeft;name.style.height=24;name.style.marginTop=14;list.Add(name);
             var row=HudRow();row.style.height=48;row.style.marginTop=6;row.style.backgroundColor=Kit.Sand;RoundElement(row,24);row.style.paddingLeft=4;row.style.paddingRight=4;row.style.paddingTop=4;list.Add(row);
             for(int i=0;i<3;i++){int n=i;var b=Press(row,qualityNames[i],null,()=>SetQuality(n),Kit.Sand,0,40,20,15);b.style.flexGrow=1;b.style.flexBasis=0;b.style.minWidth=0;b.style.paddingLeft=4;b.style.paddingRight=4;qualityButtons[i]=b;}
@@ -79,7 +80,7 @@ namespace Brickora
                 if(homeDocument==null)CreateRetainedHome();if(settingsHud==null)CreateSettingsScreen();if(settingsShownAt<0)settingsHud.BringToFront();
                 bool privacy=PrivacyChoices;privacyButton.style.display=privacy?DisplayStyle.Flex:DisplayStyle.None;
                 UpdateShop();
-                settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);PlaceCard(settingsCard,ref settingsShownAt,w,h,400,(HasMusic?560:498)+(privacy?84:0)+(ShopShown?AdsRemoved?70:196:0));
+                settingsHud.style.display=DisplayStyle.Flex;HudPosition(settingsHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);PlaceCard(settingsCard,ref settingsShownAt,w,h,400,(HasMusic?560:498)+80+(privacy?84:0)+(ShopShown?AdsRemoved?70:196:0));
                 for(int i=0;i<3;i++)Paint(qualityButtons[i],i==quality?Color.white:Kit.Sand);if(qualityNote.text!=qualityNotes[quality])qualityNote.text=qualityNotes[quality];
             }
             catch(Exception error){retainedSettingsFailed=true;if(settingsHud!=null)settingsHud.style.display=DisplayStyle.None;Debug.LogWarning("Brickora retained settings unavailable; using legacy settings. "+error);}

@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Clownfish
+Anemone|PlateSix,Tan,400,0,200,18;RoundTwo,Purple,500,32,200,0;Stand,Clear,250,32,150,0;Cone,Pink,450,128,150,0;Cone,Pink,550,128,250,0;RoundPlate,Pink,550,128,150,0
+Body|PlateLong,Orange,200,320,200,18;Wide,Orange,150,352,200,18;Two,White,350,352,200,0;Eye,Orange,250,448,150,18;One,Orange,250,448,250,0;Two,White,350,448,200,0;PlateLong,Orange,400,544,200,18;Two,Orange,450,448,200,0;Two,White,550,448,200,0;Two,Orange,450,352,200,0;Two,White,550,352,200,0;PlateWide,Orange,550,320,200,18;Two,Orange,650,352,200,0
+Fins|CurveSquare,Orange,100,448,200,22;SlopeSquare,Orange,700,448,200,22;SlopeSquare,Orange,400,576,200,18

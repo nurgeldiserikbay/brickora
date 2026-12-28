@@ -1,0 +1,29 @@
+name: Pterodactyl
+file: W13_05_Pterodactyl
+stage: Rock
+part PlateBig T 2 0 @0
+part Square A 3 1 @1
+part Two A 2 2 @1
+part RoundOne A 3 2 @4
+part RoundPlate L 5 3 @1
+part RoundPlate L 2 0 @1
+part One A 5 1 @1
+stage: Body
+part Stand X 3 2 @7
+part Wide O 3 1 @16
+part RoundPlate Y 3 3 @15
+part RoundPlate Y 4 3 @15
+part PlateEight O 0 2 @19 E
+part PlateWide O 1 3 @19 E
+part PlateWide O 4 3 @19 E
+part Two O 3 1 @19 E
+part SlopeTwo O 0 2 @16 W
+part SlopeTwo O 6 2 @16 E
+part TileTwo Y 1 4 @20 E
+part TileTwo Y 5 4 @20 E
+stage: Head
+part SlopeWide Y 3 -2 @16 N
+part Eye O 3 0 @19 E
+part Eye O 4 0 @19 E
+part PlateSquare O 3 0 @22
+part SlopeWide R 3 1 @23 S

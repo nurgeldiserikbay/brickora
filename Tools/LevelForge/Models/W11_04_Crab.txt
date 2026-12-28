@@ -1,0 +1,30 @@
+name: Crab
+file: W11_04_Crab
+stage: Legs
+part PlateSix T 1 1 @0 E
+part PlateSix T 1 3 @0 E
+part WideThreeFour R 2 2 @1 E
+part SlopeTwo R 0 2 @1 W
+part SlopeTwo R 0 3 @1 W
+part SlopeTwo R 6 2 @1 E
+part SlopeTwo R 6 3 @1 E
+part RoundOne R 1 1 @1
+part RoundOne R 6 1 @1
+stage: Shell
+part PlateSix R 1 2 @4 E
+part CurveSquare R 2 2 @5 N
+part CurveSquare R 4 2 @5 N
+part Four R 2 4 @4 E
+part RoundPlate R 2 3 @8
+part RoundPlate R 5 3 @8
+part Eye R 2 3 @9 E
+part Eye R 5 3 @9 E
+stage: Claws
+part RoundOne R 1 1 @4
+part RoundOne R 6 1 @4
+part Square R 0 0 @7
+part Square R 6 0 @7
+part Cone R 0 0 @10
+part Cone R 1 0 @10
+part Cone R 6 0 @10
+part Cone R 7 0 @10

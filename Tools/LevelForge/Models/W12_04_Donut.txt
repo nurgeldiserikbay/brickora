@@ -1,0 +1,31 @@
+name: Donut
+file: W12_04_Donut
+stage: Dough
+part PlateLong T 0 1 @0
+part PlateLong T 4 1 @0
+part PlateFour T 1 0 @0 E
+part PlateTwo T 2 1 @0 E
+part PlateFour T 1 5 @0 E
+part PlateTwo T 2 4 @0 E
+part WideFour T 1 0 @1 E
+part WideFour T 1 4 @1 E
+part Four T 0 1 @1
+part Two T 1 2 @1
+part Four T 5 1 @1
+part Two T 4 2 @1
+stage: Icing
+plates @4
+.IIII.
+IIIIII
+II..II
+II..II
+IIIIII
+.IIII.
+stage: Sprinkles
+part TileOne S 1 0 @5
+part TileOne W 4 0 @5
+part TileOne Y 0 2 @5
+part TileOne C 5 3 @5
+part TileOne L 2 1 @5
+part TileOne S 3 4 @5
+part TileOne Y 4 5 @5

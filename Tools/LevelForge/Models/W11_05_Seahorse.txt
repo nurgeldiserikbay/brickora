@@ -1,0 +1,29 @@
+name: Seahorse
+file: W11_05_Seahorse
+stage: Tail
+part PlateSix T 0 0 @0 E
+part PlateSix T 0 2 @0 E
+part Wide Y 2 1 @1 E
+part Two Y 2 1 @4
+part Two Y 4 1 @4
+part RoundOne G 5 0 @1
+part RoundOne G 5 0 @4
+part Cone L 5 0 @7
+part RoundOne I 0 1 @1
+part Cone I 0 1 @4
+stage: Body
+part Two Y 4 1 @7
+part Two T 3 1 @7
+part Square T 2 1 @10
+part SlopeSquare O 4 1 @10 E
+part Square Y 3 1 @13
+stage: Head
+part Three Y 0 1 @16 E
+part One Y 2 2 @16
+part Square Y 3 1 @16
+part Eye Y 2 1 @19 E
+part One Y 2 2 @19
+part Square Y 3 1 @19
+part PlateWide Y 2 1 @22 E
+part Cone O 3 1 @23
+part Cone O 4 2 @23

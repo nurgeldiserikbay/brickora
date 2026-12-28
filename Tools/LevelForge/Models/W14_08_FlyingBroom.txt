@@ -1,0 +1,36 @@
+name: Flying Broom
+file: W14_08_FlyingBroom
+stage: Pumpkin Patch
+part PlateBig P 2 1 @0
+part Stand X 4 2 @1
+part TallStand X 5 4 @1
+part Square A 2 1 @1
+part BarrelSquare A 2 1 @4 E
+part Lamp O 4 4 @1 E
+part PlateOne G 4 4 @4
+part RoundOne O 3 4 @1
+part RoundPlate G 3 4 @4
+stage: Broom
+part Eight N 0 2 @10 E
+part PlateWide T 0 1 @9
+part CurveTwo T 0 1 @10 W
+part CurveTwo T 0 3 @10 W
+part PlateThree P 2 1 @9
+part One P 2 1 @10
+part One P 2 3 @10
+part PlateThree P 2 1 @13
+stage: Riders
+part Square K 4 1 @13
+part Lamp K 4 1 @16 E
+part Lamp K 5 1 @16 E
+part Two K 4 2 @16 E
+part Cone K 4 2 @19
+part Cone K 5 2 @19
+part Lamp O 3 2 @13 E
+part PlateOne G 3 2 @16
+part CurveTwo K 6 2 @13 E
+stage: Moon
+part CurveTwo Y 5 4 @19 E
+part One Y 5 4 @22
+part Two Y 5 4 @25 E
+part RoundPlate S 6 4 @28

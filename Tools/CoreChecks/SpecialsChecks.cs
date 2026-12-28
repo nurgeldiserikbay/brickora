@@ -37,12 +37,35 @@ internal static class SpecialsChecks
 
         // Streak: one more for the next day, back to one after a gap, same on the same day.
         Require(DailyFigure.Streak(int.MinValue, 0, today) == 1 && DailyFigure.Streak(today - 1, 4, today) == 5 && DailyFigure.Streak(today - 2, 4, today) == 1 && DailyFigure.Streak(today, 4, today) == 4, "the streak counts days in a row");
+        Require(DailyFigure.StreakBonus(7) == 3 && DailyFigure.StreakBonus(14) == 3 && DailyFigure.StreakBonus(6) == 0 && DailyFigure.StreakBonus(8) == 0 && DailyFigure.StreakBonus(0) == 0, "every seventh day in a row brings three stars");
+        Require(DailyFigure.Alive(today - 1, 4, today) == 4 && DailyFigure.Alive(today, 5, today) == 5 && DailyFigure.Alive(today - 2, 4, today) == 0 && DailyFigure.Alive(int.MinValue, 0, today) == 0, "a streak is alive until a day is missed");
+
+        // Reminder: early evening, the next three days, none on a day already done.
+        var morning = new DateTime(2026, 12, 26, 9, 30, 0); int day = DailyFigure.Day(morning);
+        var plan = DailyReminder.Plan(morning, day - 1, 4);
+        Require(plan.Count == 3 && plan[0].At == new DateTime(2026, 12, 26, 18, 0, 0) && plan[1].At == plan[0].At.AddDays(1) && plan[2].At == plan[0].At.AddDays(2), "three notes at six in the evening from today");
+        Require(plan[0].Title == "Keep your 4-day streak" && plan[0].Text.Contains("5 days") && plan[1].Title == "Today's figure is ready" && plan[2].Title == plan[1].Title, "only the first note keeps a streak");
+        var doneToday = DailyReminder.Plan(morning, day, 5);
+        Require(doneToday.Count == 3 && doneToday[0].At == new DateTime(2026, 12, 27, 18, 0, 0) && doneToday[0].Title == "Keep your 5-day streak", "a day done skips today's note");
+        var evening = DailyReminder.Plan(new DateTime(2026, 12, 26, 18, 30, 0), int.MinValue, 0);
+        Require(evening.Count == 3 && evening[0].At == new DateTime(2026, 12, 27, 18, 0, 0) && evening.All(n => n.Title == "Today's figure is ready"), "after six the first note waits for tomorrow");
+        var bonus = DailyReminder.Plan(morning, day - 1, 6);
+        Require(bonus[0].Text.Contains("7 days") && bonus[0].Text.Contains("3 bonus stars"), "the note before a seventh day tells about the bonus");
+        Require(DailyReminder.Plan(morning, day - 1, 4).All(n => n.Title.Length <= 40 && n.Text.Length <= 90), "notes are short enough for one line and two");
+        var second = DailyReminder.Plan(morning, day - 1, 1);
+        Require(second[0].Title == "Today's figure is ready" && second[0].Text.Contains("2 days in a row"), "a one-day streak gets no streak title");
 
         // Free build: plenty of every listed brick in every colour, never complete.
         var free = FreeBuild.Create(SpatialCatalog.Standard);
         Require(free != null && free.Name == FreeBuild.Name && catalog.All(p => p.Name != free.Name), "free build is a puzzle of its own");
         int inks = Enum.GetValues(typeof(Ink)).Length;
-        Require(free.Spatial.Supply.Count == FreeBuild.Shapes.Length * inks && free.Spatial.Supply.All(s => s.Count == FreeBuild.Each), $"free build has {FreeBuild.Each} of {FreeBuild.Shapes.Length} kinds in {inks} colours");
+        int stands = FreeBuild.Shapes.Count(FreeBuild.IsStand);
+        Require(stands == 2 && free.Spatial.Supply.Count == (FreeBuild.Shapes.Length - stands) * inks + stands && free.Spatial.Supply.All(s => s.Count == FreeBuild.Each), $"free build has {FreeBuild.Each} of {FreeBuild.Shapes.Length} kinds in {inks} colours, stands in clear only");
+        Require(free.Spatial.Supply.Where(s => s.Key == "Stand" || s.Key == "TallStand").All(s => s.Ink == Ink.Clear) && FreeBuild.InkFor(Shape.Stand, Ink.Red) == Ink.Clear && FreeBuild.InkFor(Shape.One, Ink.Gold) == Ink.Gold, "a stand is always clear");
+        Require(SpecialInks.All.All(SpecialInks.IsSpecial) && !SpecialInks.IsSpecial(Ink.Pink) && SpecialInks.StarsFor(Ink.Gold) == 50 && SpecialInks.StarsFor(Ink.Clear) == 100 && SpecialInks.StarsFor(Ink.Glitter) == 150 && SpecialInks.StarsFor(Ink.Red) == 0, "gold, clear and glitter cost 50, 100 and 150 stars");
+        Require(!SpecialInks.Unlocked(Ink.Gold, 49) && SpecialInks.Unlocked(Ink.Gold, 50) && SpecialInks.Unlocked(Ink.Red, 0) && SpecialInks.Next(0) == Ink.Gold && SpecialInks.Next(120) == Ink.Glitter && SpecialInks.Next(150) == null, "special colours open in order");
+        Require(SpecialInks.Opened(49, 51) == Ink.Gold && SpecialInks.Opened(50, 99) == null && SpecialInks.Opened(140, 150) == Ink.Glitter && SpecialInks.Opened(10, 10) == null, "the star that opens a colour is found");
+        Require(new Part(Shape.Stand, Ink.Clear).Height == 9 && new Part(Shape.TallStand, Ink.Clear).Height == 18 && new Part(Shape.Stand, Ink.Clear).Width == 1 && new Part(Shape.Stand, Ink.Clear).Depth == 1 && new Part(Shape.Stand, Ink.Clear).StudAt(0, 0) && new Part(Shape.Stand, Ink.Clear).SocketAt(0, 0), "stands are 1x1 poles three and six bricks tall, a stud on top, a socket below");
         Require(FreeBuild.Shapes.Distinct().Count() == FreeBuild.Shapes.Length, "free build lists each kind once");
         Require(FreeBuild.Shapes.Length == Enum.GetValues(typeof(Shape)).Length, $"free build offers every kind of brick ({FreeBuild.Shapes.Length})");
         var named = FreeBuild.Create(SpatialCatalog.Standard, FreeBuild.Name + " #2");
@@ -55,6 +78,13 @@ internal static class SpecialsChecks
         Require(FreeBuild.CleanName(new string('a', 40)).Length == FreeBuild.NameLength && FreeBuild.CleanName("abcdefghijklmnopqrs tuvw") == "abcdefghijklmnopqrs", "a build name is at most " + FreeBuild.NameLength + " letters, with no space left at the end");
         var labels = FreeBuild.Shapes.Select(s => new Part(s, Ink.Red).TrayLabel).ToList();
         Require(labels.Distinct().Count() == labels.Count, "every kind in free build has its own caption: " + string.Join(", ", labels.GroupBy(l => l).Where(g => g.Count() > 1).Select(g => g.Key)));
+        // A stand holds a brick up in the air; without it the brick has nothing to sit on.
+        var stand = free.Spatial.CreateBuild();
+        Require(SpatialCatalog.Standard.TryCreate("Stand", 1, Ink.Clear, new SpatialPose(new SpatialPoint(0, 0, 0), 0), out var pole) && stand.Place(pole), "a stand stands on the floor");
+        Require(stand.TryPreviewPlace("Square", Ink.Yellow, new SpatialPose(new SpatialPoint(50, 288, 50), 0), 120, out var bird) && bird.Pose.Position.Y == 288 && stand.Place(bird), "a brick sits on the stand, three bricks up");
+        Require(stand.TryPreviewPlace("TallStand", Ink.Clear, new SpatialPose(new SpatialPoint(300, 0, 0), 0), 60, out var tall) && stand.Place(tall) && tall.Pose.Position.Y == 0, "a tall stand stands beside it");
+        var nothing = free.Spatial.CreateBuild();
+        Require(SpatialCatalog.Standard.TryCreate("One", 1, Ink.Red, new SpatialPose(new SpatialPoint(0, 0, 0), 0), out var foot) && nothing.Place(foot) && !nothing.TryPreviewPlace("Square", Ink.Yellow, new SpatialPose(new SpatialPoint(250, 288, 250), 0), 120, out _), "no brick floats without a stand");
         var sandbox = free.Spatial.CreateBuild();
         int placed = 0;
         foreach (var shape in new[] { Shape.Four, Shape.Two, Shape.SlopeTwo })

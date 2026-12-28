@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Gumball Machine
+Stand|WideThreeFour,Red,200,32,250,22;WideThreeFour,Red,200,128,250,22;PlateBig,Red,200,0,200,0;Arch,Red,200,32,50,18;One,Red,50,128,50,0;Lamp,Gold,150,128,50,18;Lamp,Gold,250,128,50,18;One,Red,350,128,50,0
+Globe|One,Clear,50,224,50,0;Four,Clear,350,224,200,0;Three,Clear,150,224,350,22;RoundOne,Red,150,224,50,0;RoundOne,Yellow,250,224,50,0;RoundOne,Azure,50,224,150,0;RoundOne,Lime,50,224,250,0;RoundOne,Purple,150,224,150,0;RoundOne,Orange,250,224,150,0;RoundOne,Pink,150,224,250,0;RoundOne,Yellow,250,224,250,0;Two,Clear,100,320,50,22;Four,Clear,350,320,200,0;Wide,Clear,200,320,250,0;Two,Clear,50,320,300,0;RoundOne,Pink,250,320,50,0;RoundOne,Red,50,320,150,0
+Cap|CurveSquare,Clear,100,416,100,0;CurveSquare,Clear,300,416,100,0;CurveSquare,Clear,100,416,300,4;CurveSquare,Clear,300,416,300,4;RoundTwoPlate,Red,200,512,200,0;Dome,Red,200,544,200,0

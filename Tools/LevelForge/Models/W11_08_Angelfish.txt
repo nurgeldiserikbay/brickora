@@ -1,0 +1,36 @@
+name: Angelfish
+file: W11_08_Angelfish
+stage: Coral
+part PlateSix T 1 0 @0 E
+part PlateSix T 1 2 @0 E
+part RoundTwo I 4 1 @1
+part Cone O 4 2 @4
+part Cone O 5 2 @4
+part RoundOne G 1 2 @1
+part Cone L 1 2 @4
+part Stand X 3 1 @1
+part RoundOne P 6 0 @1
+part RoundOne P 6 0 @4
+part Cone P 6 0 @7
+stage: Body
+part Three B 2 1 @10 E
+part Two B 4 1 @7 E
+part Square Y 1 1 @13
+part Two K 3 1 @13
+part Square Y 4 1 @13
+part Two Y 0 1 @16
+part Eye Y 1 1 @16 E
+part One Y 1 2 @16
+part Two Y 2 1 @16
+part Two K 3 1 @16
+part Two Y 4 1 @16
+part SlopeSquare Y 0 1 @19 W
+part Two Y 2 1 @19
+part Two K 3 1 @19
+part SlopeSquare Y 4 1 @19 E
+part Three B 2 1 @22 E
+stage: Fins
+part Square B 5 1 @16
+part Square B 6 1 @13
+part SlopeSquare B 6 1 @19 W
+part SlopeTwo B 3 1 @25 E

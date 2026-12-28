@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Pufferfish
+Sand|PlateSix,Tan,300,0,100,18;RoundTwo,Yellow,300,32,200,0;PlateSix,Tan,300,0,300,18;Cone,Green,50,32,350,0
+Body|Two,Yellow,300,128,150,18;WideFour,Yellow,300,128,300,18;PlateSquare,Yellow,300,224,200,0;PlateSquare,Orange,100,224,200,0;PlateSquare,Orange,500,224,200,0;PlateFour,Yellow,300,224,350,18;Two,Yellow,150,128,100,0;Two,Yellow,450,128,100,0;PlateFour,Yellow,300,224,50,18;Eye,Yellow,250,128,50,18;Eye,Yellow,350,128,50,18;PlateTwo,Pink,300,96,50,18
+Spikes|CurveSquare,Yellow,200,256,100,0;CurveSquare,Yellow,400,256,100,0;CurveSquare,Yellow,200,256,300,4;CurveSquare,Yellow,400,256,300,4;Cone,Orange,150,352,150,0;Cone,Orange,350,352,150,0;Cone,Orange,250,352,250,0;Cone,Orange,450,352,250,0

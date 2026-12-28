@@ -1,0 +1,31 @@
+name: Black Cat
+file: W14_04_BlackCat
+stage: Body
+part One W 1 0 @0
+part One W 3 0 @0
+part WideFive K 0 1 @0 E
+part Three K 1 3 @0 E
+part Wide K 1 0 @3 E
+part WideFour K 0 2 @3 E
+part One K 4 2 @3
+part PlateOne P 1 0 @6
+part RoundPlate U 2 0 @6
+part PlateOne P 3 0 @6
+part PlateWide P 1 1 @6 E
+stage: Head
+part Two K 0 0 @7 E
+part One I 2 0 @7
+part Two K 3 0 @7 E
+part WideFive K 0 1 @7 E
+part Three K 0 0 @10
+part Lamp K 1 0 @10 E
+part One K 2 0 @10
+part Lamp K 3 0 @10 E
+part Three K 4 0 @10
+part Wide K 1 1 @10 E
+stage: Ears and Tail
+part Cone K 0 1 @13
+part Cone K 4 1 @13
+part One K 0 3 @6
+part One K 0 3 @9
+part CurveTwo K 0 3 @12 S

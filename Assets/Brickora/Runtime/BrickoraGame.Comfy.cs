@@ -339,10 +339,12 @@ namespace Brickora
         }
 
         UiButton pauseLevels;
-        VisualElement confirmOverlay;Label confirmTitle,confirmText;UiButton confirmYes;Action confirmAction;
+        VisualElement confirmOverlay;Label confirmTitle,confirmText;UiButton confirmYes,confirmNo;Action confirmAction;
         bool ConfirmOpen=>confirmOverlay!=null&&confirmOverlay.style.display.value==DisplayStyle.Flex;
         void CloseConfirm(){if(confirmOverlay!=null)confirmOverlay.style.display=DisplayStyle.None;}
-        void Confirm(string title,string text,string yes,Action action)
+        // A careful question (delete, start over) answers in coral; a friendly
+        // offer answers in the main yellow.
+        void Confirm(string title,string text,string yes,Action action,string no="Cancel",bool careful=true)
         {
             if(confirmOverlay==null)
             {
@@ -352,10 +354,11 @@ namespace Brickora
                 confirmTitle=ToyLabel("",25,Kit.Ink);confirmTitle.style.height=34;card.Add(confirmTitle);
                 confirmText=Text("",16,Kit.Soft);confirmText.style.whiteSpace=WhiteSpace.Normal;confirmText.style.overflow=Overflow.Visible;confirmText.style.marginTop=6;card.Add(confirmText);
                 var row=HudRow();row.style.marginTop=20;card.Add(row);
-                var no=Press(row,"Cancel",null,CloseConfirm,Kit.Sand,0,54,23,18);no.style.flexGrow=1;no.style.flexBasis=0;no.style.marginRight=10;
+                confirmNo=Press(row,"Cancel",null,CloseConfirm,Kit.Sand,0,54,23,18);confirmNo.style.flexGrow=1;confirmNo.style.flexBasis=0;confirmNo.style.marginRight=10;
                 confirmYes=Press(row,"Yes",null,()=>{CloseConfirm();confirmAction?.Invoke();},Kit.Coral,0,54,23,18,Color.white);confirmYes.style.flexGrow=1;confirmYes.style.flexBasis=0;
             }
-            confirmTitle.text=title;confirmText.text=text;Caption(confirmYes,yes);confirmAction=action;confirmOverlay.BringToFront();confirmOverlay.style.display=DisplayStyle.Flex;
+            confirmTitle.text=title;confirmText.text=text;Caption(confirmYes,yes);Caption(confirmNo,no);confirmAction=action;confirmOverlay.BringToFront();confirmOverlay.style.display=DisplayStyle.Flex;
+            Paint(confirmYes,careful?Kit.Coral:Kit.Sun);var yesLabel=confirmYes.Q<Label>("Caption");if(yesLabel!=null)yesLabel.style.color=careful?Color.white:Kit.Ink;
             if(!reducedMotion){var card=confirmOverlay[0];card.style.transitionDuration=new List<TimeValue>{new TimeValue(0)};SetScale(card,.9f);card.schedule.Execute(()=>{Ease(card,.25f,EasingMode.EaseOutBack,"scale");SetScale(card,1);}).StartingIn(20);}
         }
 

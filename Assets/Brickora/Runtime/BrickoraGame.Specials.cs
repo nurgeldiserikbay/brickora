@@ -63,12 +63,16 @@ namespace Brickora
             get{int last=PlayerPrefs.GetInt(DailyKey+"Done",int.MinValue);return last==dailyDay||last==dailyDay-1?PlayerPrefs.GetInt(DailyKey+"Streak",0):0;}
         }
         int DailyStars=>Mathf.Max(0,PlayerPrefs.GetInt(DailyKey+"Stars",0));
-        // Once a day: a bonus star and one more day in the streak.
+        int DailyBest=>Mathf.Max(DailyStreak,PlayerPrefs.GetInt(DailyKey+"Best",0));
+        // Once a day: a bonus star and one more day in the streak; every
+        // seventh day in a row three stars more.
         void DailyFinished()
         {
             int last=PlayerPrefs.GetInt(DailyKey+"Done",int.MinValue);if(last==dailyDay)return;
-            PlayerPrefs.SetInt(DailyKey+"Streak",DailyFigure.Streak(last,PlayerPrefs.GetInt(DailyKey+"Streak",0),dailyDay));
-            PlayerPrefs.SetInt(DailyKey+"Done",dailyDay);PlayerPrefs.SetInt(DailyKey+"Stars",DailyStars+1);starsDirty=true;
+            int streak=DailyFigure.Streak(last,PlayerPrefs.GetInt(DailyKey+"Streak",0),dailyDay);
+            PlayerPrefs.SetInt(DailyKey+"Streak",streak);PlayerPrefs.SetInt(DailyKey+"Best",Mathf.Max(streak,PlayerPrefs.GetInt(DailyKey+"Best",0)));
+            PlayerPrefs.SetInt(DailyKey+"Done",dailyDay);PlayerPrefs.SetInt(DailyKey+"Stars",DailyStars+1+DailyFigure.StreakBonus(streak));starsDirty=true;
+            PlayerPrefs.Save();if(!reminder&&!ReminderAsked)reminderPromptDue=true;PlanReminders();
         }
 
         void OpenDaily()
@@ -86,24 +90,42 @@ namespace Brickora
         // Free build: one colour at a time in the tray
         // ---------------------------------------------------------------
         Ink freeInk=Ink.Red;bool freeInkLoaded,paletteOpen;
-        UiButton hudColour;VisualElement freePalette;readonly System.Collections.Generic.List<UiButton> freeSwatches=new System.Collections.Generic.List<UiButton>();
+        UiButton hudColour;VisualElement freePalette;Label freePaletteNote;readonly System.Collections.Generic.List<UiButton> freeSwatches=new System.Collections.Generic.List<UiButton>();
+        Ink paletteAsked=Ink.Red;float paletteAskedAt=-10;
+        bool InkOpen(Ink ink)=>SpecialInks.Unlocked(ink,Stars);
         Part[] FreeTray()
         {
-            if(!freeInkLoaded){freeInkLoaded=true;int saved=PlayerPrefs.GetInt("Brickora.Free.v1.Ink",(int)Ink.Red);freeInk=PartRange.ValidInk((Ink)saved)?(Ink)saved:Ink.Red;}
-            return FreeBuild.Shapes.Select(s=>new Part(s,freeInk)).ToArray();
+            if(!freeInkLoaded){freeInkLoaded=true;int saved=PlayerPrefs.GetInt("Brickora.Free.v1.Ink",(int)Ink.Red);freeInk=PartRange.ValidInk((Ink)saved)&&InkOpen((Ink)saved)?(Ink)saved:Ink.Red;}
+            return FreeBuild.Shapes.Select(s=>new Part(s,FreeBuild.InkFor(s,freeInk))).ToArray();
+        }
+        // The finish card tells about a special colour the stars just opened.
+        string inkNews;
+        string InkNews()
+        {
+            const string Told="Brickora.Inks.v1.Told";
+            int open=SpecialInks.All.Count(InkOpen),told=PlayerPrefs.GetInt(Told,0);
+            if(open<=told)return null;
+            PlayerPrefs.SetInt(Told,open);PlayerPrefs.Save();
+            return open-told==1?$"New colour in free build: {SpecialInks.All[open-1]}!":"New colours in free build!";
+        }
+        // A locked special colour says how many stars it needs.
+        void TapSwatch(Ink ink)
+        {
+            if(InkOpen(ink)){SetFreeInk(ink);return;}
+            paletteAsked=ink;paletteAskedAt=Time.unscaledTime;Play(false);if(haptics)HapticFeedback.Select();
         }
         void SetFreeInk(Ink ink)
         {
-            paletteOpen=false;if(!Sandbox||ink==freeInk)return;
+            paletteOpen=false;if(!Sandbox||ink==freeInk||!InkOpen(ink))return;
             freeInk=ink;PlayerPrefs.SetInt("Brickora.Free.v1.Ink",(int)ink);
-            // Pictures of the colour left behind go: every part in all fourteen
+            // Pictures of the colour left behind go: every part in all seventeen
             // colours would take far too much memory on a phone.
-            foreach(var part in thumbnails.Keys.Where(p=>p.Ink!=ink&&FreeBuild.Shapes.Contains(p.Shape)).ToList())
+            foreach(var part in thumbnails.Keys.Where(p=>p.Ink!=ink&&FreeBuild.Shapes.Contains(p.Shape)&&!FreeBuild.IsStand(p.Shape)).ToList())
             {
                 var picture=thumbnails[part];thumbnails.Remove(part);if(picture!=null){picture.Release();Destroy(picture);}
             }
             trayParts=FreeTray();foreach(var p in trayParts)Thumbnail(p);
-            selected=new Part(selected.Shape,ink);if(RemainingPart(selected)<=0)selected=trayParts[0];
+            selected=new Part(selected.Shape,FreeBuild.InkFor(selected.Shape,ink));if(RemainingPart(selected)<=0)selected=trayParts[0];
             spatialThumbnailOrientation=-1;hudLevelIndex=-1;trayReveal=true;Play(false);if(haptics)HapticFeedback.Select();
         }
 
@@ -111,15 +133,28 @@ namespace Brickora
         {
             hudColour=Press(header,null,null,()=>{paletteOpen=!paletteOpen;Play(false);},Colour(freeInk),50,50);hudColour.tooltip="Colour";hudColour.style.display=DisplayStyle.None;
             var ring=new VisualElement{pickingMode=PickingMode.Ignore};ring.style.position=Position.Absolute;ring.style.left=13;ring.style.top=11;ring.style.width=24;ring.style.height=24;RoundElement(ring,12);Border(ring,3,new Color(1,1,1,.85f));hudColour.Add(ring);
-            // Fourteen colours in two rows of seven.
+            // Fourteen colours in two rows of seven, the special ones below
+            // with a lock until the stars open them.
             freePalette=new VisualElement();freePalette.style.position=Position.Absolute;freePalette.style.justifyContent=Justify.Center;freePalette.style.alignItems=Align.Center;freePalette.style.display=DisplayStyle.None;buildHud.Add(freePalette);
             Sheet(freePalette,24);freePalette.RegisterCallback<PointerDownEvent>(e=>e.StopPropagation());
-            var inks=(Ink[])Enum.GetValues(typeof(Ink));int perRow=(inks.Length+1)/2;VisualElement row=null;
-            for(int i=0;i<inks.Length;i++)
+            var inks=(Ink[])Enum.GetValues(typeof(Ink));VisualElement row=null;int plain=0;
+            foreach(var colour in inks)
             {
-                if(i%perRow==0){row=HudRow();row.style.justifyContent=Justify.Center;row.pickingMode=PickingMode.Ignore;freePalette.Add(row);}
-                var colour=inks[i];var swatch=Press(row,null,null,()=>SetFreeInk(colour),Colour(colour),38,38);swatch.tooltip=colour.ToString();Margins(swatch,3);swatch.name="Swatch "+colour;freeSwatches.Add(swatch);
+                bool special=SpecialInks.IsSpecial(colour);
+                if(special?colour==SpecialInks.All[0]:plain++%7==0){row=HudRow();row.style.justifyContent=Justify.Center;row.pickingMode=PickingMode.Ignore;freePalette.Add(row);}
+                var swatch=Press(row,null,special?"Lock":null,()=>TapSwatch(colour),Colour(colour),38,38,-1,17,Color.white);swatch.tooltip=colour.ToString();Margins(swatch,3);swatch.name="Swatch "+colour;freeSwatches.Add(swatch);
+                if(colour==Ink.Clear)Paint(swatch,new Color(.71f,.84f,.92f,.55f));
+                if(colour==Ink.Glitter)
+                    for(int k=0;k<4;k++){var dot=new VisualElement{pickingMode=PickingMode.Ignore};dot.style.position=Position.Absolute;dot.style.width=dot.style.height=k%2==0?4:3;dot.style.left=Length.Percent(new[]{24,62,40,70}[k]);dot.style.top=Length.Percent(new[]{26,34,64,66}[k]);dot.style.backgroundColor=new Color(1,1,.92f,.9f);RoundElement(dot,2);dot.name="Sparkle";swatch.Add(dot);}
             }
+            freePaletteNote=Text("",13,Kit.Soft);freePaletteNote.style.height=22;freePaletteNote.style.marginTop=4;freePaletteNote.style.unityTextAlign=TextAnchor.MiddleCenter;freePaletteNote.pickingMode=PickingMode.Ignore;freePalette.Add(freePaletteNote);
+        }
+        string PaletteNote()
+        {
+            int stars=Stars;
+            if(Time.unscaledTime-paletteAskedAt<3f&&!InkOpen(paletteAsked))return $"{paletteAsked} opens at {SpecialInks.StarsFor(paletteAsked)} stars. You have {stars}.";
+            var next=SpecialInks.Next(stars);
+            return next==null?"Gold, Clear and Glitter are yours!":$"Next special colour: {next.Value} at {SpecialInks.StarsFor(next.Value)} stars ({stars} now)";
         }
         void UpdateFreeHud(float w)
         {
@@ -132,13 +167,18 @@ namespace Brickora
             Paint(hudColour,Colour(freeInk));
             if(!open)return;
             // Swatches shrink on a narrow phone so a row always fits.
-            float size=Mathf.Clamp(Mathf.Floor((w-2*Kit.Edge-24)/7f)-6,26,38),width=7*(size+6)+24;
-            HudPosition(freePalette,w-width-Kit.Edge,66,width,2*(size+6)+24);
+            float size=Mathf.Clamp(Mathf.Floor((w-2*Kit.Edge-24)/7f)-6,26,38),width=Mathf.Max(7*(size+6)+24,300);
+            HudPosition(freePalette,w-width-Kit.Edge,66,width,3*(size+6)+24+26);
+            int stars=Stars;
             foreach(var swatch in freeSwatches)
             {
                 if(swatch.style.width.value.value!=size){swatch.style.width=size;swatch.style.height=size;swatch.style.minHeight=size;}
                 SetScale(swatch,swatch.name=="Swatch "+freeInk?1.15f:1f);
+                var glyph=swatch.Q<Label>("Glyph");if(glyph==null)continue;
+                bool unlocked=Enum.TryParse(swatch.name.Substring(7),out Ink ink)&&SpecialInks.Unlocked(ink,stars);
+                glyph.style.display=unlocked?DisplayStyle.None:DisplayStyle.Flex;glyph.style.fontSize=Mathf.Round(size*.46f);swatch.style.opacity=unlocked?1f:.62f;
             }
+            string note=PaletteNote();if(freePaletteNote.text!=note)freePaletteNote.text=note;
         }
 
         // ---------------------------------------------------------------
@@ -229,7 +269,7 @@ namespace Brickora
         }
         void PickBrick(Shape shape)
         {
-            var part=new Part(shape,freeInk);CloseBrickMenu();
+            var part=new Part(shape,FreeBuild.InkFor(shape,freeInk));CloseBrickMenu();
             if(!Sandbox||RemainingPart(part)<=0)return;
             SelectSpatial(part);trayPicked=true;trayReveal=true;hudTray.Velocity=0;KeepFreeShape();
             if(haptics)HapticFeedback.Select();
@@ -260,7 +300,7 @@ namespace Brickora
                     HudPosition(cell.image,10,8,size-20,size-24);cell.label.style.top=size-14;
                 }
             }
-            if(brickMenuInk!=freeInk){brickMenuInk=freeInk;brickMenuMark=-1;foreach(var cell in brickCells)cell.image.image=Thumbnail(new Part(cell.shape,freeInk));}
+            if(brickMenuInk!=freeInk){brickMenuInk=freeInk;brickMenuMark=-1;foreach(var cell in brickCells)cell.image.image=Thumbnail(new Part(cell.shape,FreeBuild.InkFor(cell.shape,freeInk)));}
             if(brickMenuMark!=(int)selected.Shape)
             {
                 brickMenuMark=(int)selected.Shape;

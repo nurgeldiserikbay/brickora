@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Little Ghost
+Base|PlateBig,Purple,300,0,200,0;Stand,Clear,250,32,250,0;RoundOne,Orange,450,32,50,0;PlateOne,Green,450,128,50,0
+Ghost|WideThreeFour,White,300,320,250,22;Six,White,300,416,250,22;One,White,150,416,150,0;Two,Black,300,416,150,22;One,White,450,416,150,0;Four,White,300,416,350,22;RoundOne,White,150,224,150,0;RoundOne,White,450,224,150,0;RoundOne,White,250,224,150,0;RoundOne,White,350,224,150,0
+Face|Three,White,150,512,250,0;Three,White,450,512,250,0;Square,White,300,512,300,0;Eye,White,250,512,150,18;Eye,White,350,512,150,18;CurveSquare,White,200,608,200,0;CurveTwo,White,200,608,350,22;CurveSquare,White,400,608,200,0;CurveTwo,White,400,608,350,18

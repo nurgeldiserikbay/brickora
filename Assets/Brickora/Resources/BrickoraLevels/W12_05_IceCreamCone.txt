@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Ice Cream Cone
+Cone|PlateBig,Azure,200,0,200,0;Cone,Tan,150,32,150,0;Cone,Tan,250,32,250,0;RoundTwo,Tan,200,128,200,0;RoundTwo,Tan,200,224,200,0;Four,Tan,200,320,150,18;Four,Tan,200,320,250,18;WideFour,Tan,200,416,100,18;WideFour,Tan,200,416,300,18;Two,Tan,200,320,50,18;Two,Tan,200,320,350,18
+Scoops|PlateBig,White,200,512,200,0;WideThreeFour,Pink,200,544,150,22;Four,Pink,200,544,350,22;CurveSquare,Pink,100,640,100,0;CurveSquare,Pink,300,640,100,0;CurveSquare,Pink,100,640,300,4;CurveSquare,Pink,300,640,300,4;RoundTwo,White,200,736,200,0;RoundPlate,Glitter,50,736,150,0;RoundPlate,Yellow,350,736,150,0;RoundPlate,Azure,50,736,250,0;RoundPlate,Glitter,350,736,250,0;Dome,Brown,200,832,200,0

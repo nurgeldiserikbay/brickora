@@ -1,0 +1,37 @@
+name: Chocolate Bar
+file: W12_07_ChocolateBar
+stage: Wrapper
+part PlateSix W 0 0 @0 E
+part PlateSix W 0 2 @0 E
+bricks @1
+......
+RRRRRR
+RRRRRR
+......
+bricks
+......
+RWUUWR
+RRRRRR
+......
+plates
+......
+UUUUUU
+UUUUUU
+......
+part RoundPlate U 0 0 @1
+part RoundPlate U 0 0 @2
+part RoundPlate U 1 0 @1
+part Two N 3 0 @1 E
+stage: Chocolate
+part Square N 0 1 @8
+part Square N 2 1 @8
+part Square N 4 1 @8
+part Square N 0 1 @11
+part Square N 2 1 @11
+part Square N 4 1 @11
+part Square N 0 1 @14
+part Square N 2 1 @14
+part Square N 4 1 @14
+part Square N 0 1 @17
+part Square N 2 1 @17
+part RoundPlate U 5 3 @1

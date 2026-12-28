@@ -148,7 +148,8 @@ static class Forge
 
     static readonly Dictionary<char, Ink> Colours = new Dictionary<char, Ink>
     { ['R'] = Ink.Red, ['B'] = Ink.Blue, ['Y'] = Ink.Yellow, ['G'] = Ink.Green, ['W'] = Ink.White, ['O'] = Ink.Orange, ['P'] = Ink.Purple, ['K'] = Ink.Black,
-      ['T'] = Ink.Tan, ['A'] = Ink.Gray, ['C'] = Ink.Azure, ['L'] = Ink.Lime, ['N'] = Ink.Brown, ['I'] = Ink.Pink };
+      ['T'] = Ink.Tan, ['A'] = Ink.Gray, ['C'] = Ink.Azure, ['L'] = Ink.Lime, ['N'] = Ink.Brown, ['I'] = Ink.Pink,
+      ['U'] = Ink.Gold, ['X'] = Ink.Clear, ['S'] = Ink.Glitter };
 
     // Orientation that keeps +Y up and turns the part's local +Z (the back,
     // where a slope keeps its studs) to the given world axis.

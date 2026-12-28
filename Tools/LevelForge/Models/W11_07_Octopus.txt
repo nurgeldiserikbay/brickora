@@ -1,0 +1,35 @@
+name: Octopus
+file: W11_07_Octopus
+stage: Tentacles
+part WideFour P 2 1 @1
+part CurveTwo P 1 0 @1 N
+part CurveTwo P 4 0 @1 N
+part CurveTwo P 0 2 @1 W
+part CurveTwo P 0 3 @1 W
+part CurveTwo P 4 2 @1 E
+part CurveTwo P 4 3 @1 E
+part CurveTwo P 1 4 @1 S
+part CurveTwo P 4 4 @1 S
+part WideFour P 1 1 @4 E
+part WideFour P 1 3 @4 E
+stage: Head
+bricks @7
+......
+......
+.PPPP.
+.IPPP.
+.PPPP.
+part RoundOne P 1 1 @7
+part Eye P 2 1 @7 E
+part Eye P 3 1 @7 E
+part RoundOne P 4 1 @7
+part CurveSquare P 1 1 @10 N
+part CurveSquare P 3 1 @10 N
+part CurveSquare P 1 3 @10 S
+part CurveSquare P 3 3 @10 S
+stage: Spots
+part Dome P 2 2 @13
+part RoundPlate I 1 2 @13
+part RoundPlate I 4 2 @13
+part RoundPlate I 1 3 @13
+part RoundPlate I 4 3 @13

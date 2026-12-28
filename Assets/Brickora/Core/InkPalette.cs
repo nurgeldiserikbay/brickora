@@ -23,10 +23,36 @@ namespace Brickora.Core
                 case Ink.Lime: return (166, 206, 57);
                 case Ink.Brown: return (124, 78, 48);
                 case Ink.Pink: return (240, 140, 182);
+                // Special finishes: the shader adds the metal, the see-through and the sparkle.
+                case Ink.Gold: return (214, 164, 52);
+                case Ink.Clear: return (180, 215, 235);
+                case Ink.Glitter: return (180, 40, 150);
                 default: return (255, 0, 255);
             }
         }
         // Display name in English (in-game text stays English).
         public static string Name(Ink ink) => ink.ToString();
+    }
+
+    // Gold, Clear and Glitter: free build earns them with the stars of the
+    // levels and the daily figure. A stand is always clear and always there.
+    public static class SpecialInks
+    {
+        public static readonly Ink[] All = { Ink.Gold, Ink.Clear, Ink.Glitter };
+        public static bool IsSpecial(Ink ink) => ink == Ink.Gold || ink == Ink.Clear || ink == Ink.Glitter;
+        public static int StarsFor(Ink ink) => ink switch { Ink.Gold => 50, Ink.Clear => 100, Ink.Glitter => 150, _ => 0 };
+        public static bool Unlocked(Ink ink, int stars) => stars >= StarsFor(ink);
+        // The special colour the next stars open, if any is still locked.
+        public static Ink? Next(int stars)
+        {
+            foreach (var ink in All) if (!Unlocked(ink, stars)) return ink;
+            return null;
+        }
+        // The colour a number of stars has just opened, going from `before` to `after`.
+        public static Ink? Opened(int before, int after)
+        {
+            foreach (var ink in All) if (!Unlocked(ink, before) && Unlocked(ink, after)) return ink;
+            return null;
+        }
     }
 }

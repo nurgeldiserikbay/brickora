@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Candelabra
+Spell Book|PlateLong,Purple,300,0,100,22;WideFive,White,350,32,100,22;PlateThree,Purple,550,0,150,0;PlateWide,Purple,200,128,150,0;PlateWide,Purple,450,128,100,22;Five,Purple,350,32,250,22;TileOne,Gold,150,160,50,0;TileOne,Gold,150,160,250,0;Lamp,Orange,550,160,50,18;PlateFour,Purple,300,0,250,22;PlateThree,Purple,450,128,250,22;PlateOne,Green,550,256,50,0;TileOne,Gold,550,160,250,0
+Stand|PlateThree,Gold,350,160,150,0;PlateThree,Gold,350,192,150,18;RoundOne,Gold,350,224,150,0;RoundOne,Gold,350,320,150,0;PlateThree,Gold,350,416,150,18;PlateThree,Gold,150,448,150,18;PlateOne,Gold,350,448,150,0;PlateThree,Gold,550,448,150,18
+Candles|RoundPlate,Gold,50,480,150,0;RoundPlate,Gold,350,480,150,0;RoundPlate,Gold,650,480,150,0;RoundOne,Purple,50,512,150,0;RoundOne,White,350,512,150,0;RoundOne,Purple,650,512,150,0;RoundOne,Purple,50,608,150,0;RoundOne,White,350,608,150,0;RoundOne,Purple,650,608,150,0;Cone,Orange,50,704,150,0;RoundOne,White,350,704,150,0;Cone,Orange,650,704,150,0;Cone,Orange,350,800,150,0

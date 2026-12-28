@@ -1,0 +1,106 @@
+name: Haunted House
+file: W14_12_HauntedHouse
+stage: Ground
+part PlateHuge G 0 0 @0
+part PlateBig G 6 0 @0
+part PlateBig G 6 4 @0
+part Square A 5 0 @1
+part BarrelSquare A 5 0 @4 E
+bricks @1
+..........
+..........
+......KKKK
+PPNNPPKKKK
+P....PKKKK
+P....PKKKK
+P....P....
+PPPPPP....
+stage: Walls
+bricks @4
+..........
+..........
+......K.KK
+P.NN.PKKKK
+.....PKKKK
+P....PKKKK
+.....P....
+PPPPPP....
+part Lamp K 1 3 @4 E
+part Lamp K 4 3 @4 E
+part Lamp K 0 4 @4 N
+part Lamp K 0 6 @4 N
+part Lamp K 7 2 @4 E
+bricks @7
+..........
+..........
+......KKKK
+PPPPPPKKKK
+P....PKKKK
+P....PKKKK
+P....P....
+PPPPPP....
+bricks @10
+..........
+..........
+.......KKK
+......KKKK
+......KKKK
+......KKKK
+..........
+..........
+part Lamp K 6 2 @10 E
+plates @10
+..........
+..........
+..........
+KKKKKK....
+KKKKKK....
+KKKKKK....
+KKKKKK....
+KKKKKK....
+stage: Roof
+part SlopeSquare K 0 3 @11 W
+part SlopeSquare K 0 5 @11 W
+part SlopeTwo K 0 7 @11 W
+part SlopeSquare K 4 3 @11 E
+part SlopeSquare K 4 5 @11 E
+part SlopeTwo K 4 7 @11 E
+part Lamp K 2 3 @11 E
+part Lamp K 3 3 @11 E
+part Two P 2 7 @11 E
+part SlopeSquare K 1 3 @14 W
+part SlopeSquare K 1 5 @14 W
+part SlopeTwo K 1 7 @14 W
+part SlopeSquare K 3 3 @14 E
+part SlopeSquare K 3 5 @14 E
+part SlopeTwo K 3 7 @14 E
+part PlateLong K 2 3 @17
+part PlateTwo K 2 7 @17 E
+part SlopeSquare P 6 2 @13 N
+part SlopeSquare P 8 2 @13 E
+part SlopeSquare P 8 4 @13 S
+part SlopeSquare P 6 4 @13 W
+part Square P 7 3 @16
+part SlopeSquare P 7 3 @19 N
+part One P 8 4 @22
+part SlopeTwo P 8 4 @25 E
+stage: Spooks
+part Stand X 8 1 @1
+part RoundOne W 8 0 @7
+part RoundOne W 9 0 @7
+part Square W 8 0 @10
+part Eye W 8 0 @13 E
+part Eye W 9 0 @13 E
+part Two W 8 1 @13 E
+part CurveSquare W 8 0 @16 N
+part Lamp O 1 2 @1 E
+part PlateOne G 1 2 @4
+part Lamp O 4 2 @1 E
+part PlateOne G 4 2 @4
+part TileSquare A 2 1 @1
+part TileTwo A 2 0 @1 E
+part One K 0 0 @1
+part One K 0 2 @1
+part PlateThree K 0 0 @4
+part Cone K 0 0 @5
+part Cone K 0 2 @5

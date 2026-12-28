@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Potion Shelf
+Shelf|PlateSix,Brown,300,0,100,18;Two,Brown,50,32,100,0;Two,Brown,550,32,100,0;Four,Purple,300,32,150,18;Two,Brown,50,128,100,0;Two,Brown,550,128,100,0;Four,Purple,300,128,150,18;PlateSix,Brown,300,224,100,18;Two,Brown,50,256,100,0;Two,Brown,550,256,100,0;Four,Purple,300,256,150,18;Two,Brown,50,352,100,0;Two,Brown,550,352,100,0;Four,Purple,300,352,150,18;PlateSix,Brown,300,448,100,18
+Potions|RoundOne,Clear,150,32,50,0;RoundOne,Clear,150,128,50,0;Cone,Lime,250,32,50,0;RoundOne,Glitter,350,32,50,0;Eye,Clear,450,32,50,18;Cone,Purple,150,256,50,0;RoundOne,Orange,250,256,50,0;RoundOne,Clear,250,352,50,0;RoundOne,Lime,350,256,50,0;Cone,Clear,350,352,50,0;Cone,Glitter,450,256,50,0;RoundPlate,Brown,250,128,50,0;RoundPlate,Brown,350,128,50,0;RoundPlate,Brown,450,128,50,0;RoundPlate,Brown,150,352,50,0;RoundPlate,Brown,450,352,50,0
+Top|RoundTwoPlate,Gold,300,480,100,0;Lamp,Orange,50,480,50,18;RoundOne,White,550,480,50,0;Dome,Clear,300,512,100,0;PlateOne,Green,50,576,50,0;RoundOne,White,550,576,50,0;Cone,Orange,550,672,50,0

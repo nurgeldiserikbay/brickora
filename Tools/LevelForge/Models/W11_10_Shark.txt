@@ -1,0 +1,40 @@
+name: Shark
+file: W11_10_Shark
+stage: Reef
+part PlateLong T 0 0 @0 E
+part PlateLong T 4 0 @0 E
+part PlateLong T 0 2 @0 E
+part PlateLong T 4 2 @0 E
+part RoundTwo I 3 1 @1
+part Cone O 3 1 @4
+part Cone O 4 2 @4
+part RoundOne G 0 2 @1
+part RoundOne G 0 2 @4
+part Cone L 0 2 @7
+part RoundOne P 7 0 @1
+part RoundOne P 7 0 @4
+part Cone P 7 0 @7
+part RoundPlate U 1 0 @1
+part RoundPlate U 2 0 @1
+part Stand X 5 1 @1
+stage: Body
+part Wide W 3 1 @10 E
+part Cone W 1 1 @10
+part Cone W 2 1 @10
+part Two K 1 2 @10 E
+part Two A 0 1 @13
+part Eye A 1 1 @13 E
+part One A 1 2 @13
+part Two A 2 1 @13
+part WideFour A 3 1 @13 E
+part Two A 7 1 @13
+part SlopeSquare A 0 1 @16 W
+part Wide A 2 1 @16 E
+part Two A 5 1 @16
+part SlopeSquare A 6 1 @16 W
+stage: Fins
+part SlopeTwo A 2 1 @19 W
+part SlopeTwo A 3 1 @22 W
+part SlopeTwo A 6 1 @19 W
+part Two A 7 1 @10
+part PlateTwo A 3 0 @9

@@ -70,6 +70,7 @@ namespace Brickora
             {
                 if(homeDocument==null)CreateRetainedHome();homePanel.scale=uiScale;
                 bool on=homeOpen&&!libraryOpen&&!sceneOpen;homeSafe.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
+                if(reminderPromptDue)OfferReminder();
                 HudPosition(homeSafe,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);var area=HomeModelArea(w,h);HudPosition(homeSpin,area.x,area.y,area.width,area.height);
                 bool wide=w>h;float side=Mathf.Min(400,w*.46f),width=wide?side-20:Mathf.Min(w-48,380),x=wide?w-side-6:(w-width)*.5f,logo=wide?side-10:Mathf.Min(w-28,420);
                 homeSettings.style.left=Kit.Edge;homeSettings.style.top=8;homeHelp.style.left=Kit.Edge+58;homeHelp.style.top=8;
@@ -84,7 +85,7 @@ namespace Brickora
                 float rowW=wide?Mathf.Min(w-side-40,440):width,rowX=wide?20+(w-side-40-rowW)*.5f:x,rowY=wide?h-60:go+148;
                 bool daily=DailyReady;float half=daily?(rowW-10)*.5f:rowW;
                 homeDaily.style.display=daily?DisplayStyle.Flex:DisplayStyle.None;HudPosition(homeDaily,rowX,rowY,half,48);HudPosition(homeFree,daily?rowX+half+10:rowX,rowY,half,48);
-                int streak=DailyStreak;bool done=DailyDone;Caption(homeDaily,done?streak>1?$"{streak}-day streak":"Done today":"Daily figure");
+                int streak=DailyStreak;bool done=DailyDone;Caption(homeDaily,done?streak>1?$"{streak}-day streak":"Done today":streak>0?$"Make it {streak+1} days":"Daily figure");
                 ShowGlyph(homeDaily.Q<Label>("Glyph"),done?"Check":"Star");
 
                 homeStarCount.text=Stars.ToString();homeLevel.text=$"{Worlds.Name(CurrentWorld)}, level {level+1}";homeName.text=game.Puzzle.Name;

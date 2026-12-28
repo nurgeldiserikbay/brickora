@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Brickora.Core;
 
-// Ten worlds, each a scene of twelve figures of one theme.
+// Fourteen worlds, each a scene of twelve figures of one theme.
 internal static class WorldPlanChecks
 {
     static void Require(bool ok, string label) { if (!ok) throw new Exception(label); Console.WriteLine("PASS " + label); }
@@ -11,7 +11,7 @@ internal static class WorldPlanChecks
     public static void Run(IReadOnlyList<Puzzle> catalog)
     {
         var planned = WorldPlan.Names.ToArray();
-        Require(WorldPlan.All.Length == WorldPlan.Styles && WorldPlan.All.All(w => w.Levels.Length == Worlds.Size), "the plan has ten worlds of twelve");
+        Require(WorldPlan.All.Length == WorldPlan.Styles && WorldPlan.All.All(w => w.Levels.Length == Worlds.Size), "the plan has fourteen worlds of twelve");
         Require(planned.Distinct(StringComparer.OrdinalIgnoreCase).Count() == planned.Length, "every planned figure appears once");
         Require(WorldPlan.All.Select(w => w.Name).Distinct().Count() == WorldPlan.All.Length && WorldPlan.All.Select(w => w.Style).Distinct().Count() == WorldPlan.Styles, "worlds have their own names and looks");
         var names = new HashSet<string>(catalog.Select(p => p.Name));

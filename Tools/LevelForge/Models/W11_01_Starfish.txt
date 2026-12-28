@@ -1,0 +1,26 @@
+name: Starfish
+file: W11_01_Starfish
+stage: Legs
+bricks @0
+OO...OO
+OO...OO
+bricks @3
+.OO.OO.
+.OOOOO.
+stage: Arms
+bricks @6
+...O...
+..OOO..
+part One R 3 0 @3
+part Eye O 2 0 @6 E
+part Eye O 4 0 @6 E
+part SlopeSquare O 0 0 @6 W
+part SlopeSquare O 5 0 @6 E
+stage: Top
+bricks @9
+..OOO..
+..OOO..
+part One O 3 0 @12
+part Cone O 3 0 @15
+part RoundPlate Y 1 0 @9
+part RoundPlate Y 5 0 @9

@@ -1,0 +1,43 @@
+name: Anglerfish
+file: W11_09_Anglerfish
+stage: Jaw
+part PlateSix B 0 0 @0
+part PlateSix B 2 0 @0
+part PlateSix B 4 0 @0
+part PlateSix B 6 0 @0
+part WideSix P 1 1 @1 E
+part WideSix P 1 3 @1 E
+part RoundPlate U 1 0 @1
+part RoundPlate U 2 0 @1
+part TileTwo U 5 0 @1 E
+part CurveTwo P 0 2 @1 N
+part CurveTwo P 7 2 @1 N
+stage: Mouth
+part Cone W 1 1 @4
+part Cone W 3 1 @4
+part Cone W 5 1 @4
+part Six R 1 2 @4 E
+part WideSix P 1 3 @4 E
+part WideSix P 1 1 @7 E
+part WideSix P 1 3 @7 E
+part PlateOne W 2 1 @6
+part PlateOne W 4 1 @6
+part PlateOne W 6 1 @6
+stage: Head
+part Two P 1 1 @10 E
+part Eye P 3 1 @10 E
+part Eye P 4 1 @10 E
+part Two P 5 1 @10 E
+part Six P 1 2 @10 E
+part WideSix P 1 3 @10 E
+part CurveSquare P 1 1 @13 N
+part CurveSquare P 3 1 @13 N
+part CurveSquare P 5 1 @13 N
+part CurveSquare P 1 3 @13 S
+part CurveSquare P 3 3 @13 S
+part CurveSquare P 5 3 @13 S
+stage: Lure
+part RoundOne P 3 3 @16
+part RoundOne P 3 3 @19
+part PlateFour P 3 0 @22
+part Lamp Y 3 0 @19 E

@@ -2,6 +2,10 @@
 // fill, sky and ground bounce, a studio reflection and a thin rim. Contact
 // shading (around studs, at seams and corners) comes from the part layout in
 // UV0, so hundreds of bricks need no textures and no screen effects.
+// Special finishes: _Metal tints the gloss and the studio with the colour
+// (gold), _Sparkle adds tiny flakes that glint as the view turns (glitter),
+// _Clear lets the scene show through while the edges and glints stay
+// (clear, drawn after the opaque parts without writing depth).
 Shader "Brickora/Toy"
 {
     Properties
@@ -9,6 +13,12 @@ Shader "Brickora/Toy"
         _Color ("Plastic", Color) = (1,1,1,1)
         _Glossiness ("Gloss", Range(0,1)) = 0.72
         _Glow ("Glow", Color) = (0,0,0,0)
+        _Metal ("Metal", Range(0,1)) = 0
+        _Sparkle ("Sparkle", Range(0,1)) = 0
+        _Clear ("Clear", Range(0,1)) = 0
+        [HideInInspector] _SrcBlend ("Src", Float) = 1
+        [HideInInspector] _DstBlend ("Dst", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
     }
     CGINCLUDE
     #include "UnityCG.cginc"
@@ -30,13 +40,15 @@ Shader "Brickora/Toy"
         {
             Name "FORWARD"
             Tags { "LightMode"="ForwardBase" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
             #pragma multi_compile_instancing
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
-            half4 _Color, _Glow; half _Glossiness;
+            half4 _Color, _Glow; half _Glossiness, _Metal, _Sparkle, _Clear;
             half3 _ToySky, _ToyBounce, _ToyKey;
             samplerCUBE _ToyStudio;
             #if defined(SHADOWS_SCREEN) && defined(UNITY_NO_SCREENSPACE_SHADOWS) && defined(SHADOWS_NATIVE)
@@ -108,22 +120,46 @@ Shader "Brickora/Toy"
                 half up = n.y * .5 + .5;
                 half3 light = _ToyKey * key + lerp(_ToyBounce, _ToySky, up) * ao;
                 light += half3(.13, .16, .21) * saturate(dot(n, half3(.80, .40, -.45))) * ao;
-                half3 c = albedo * light;
+                // Metal takes less light into its body and gives it back as coloured gloss.
+                half3 body = albedo * light * (1 - .45 * _Metal);
 
                 // Gloss: a tight lamp glint, its broad halo and the studio around.
                 half3 h = normalize(sun + view); half nh = saturate(dot(n, h)), nv = saturate(dot(n, view));
                 half edge = 1 - nv; half fresnel = .04 + .34 * edge * edge * edge * edge * edge;
                 half lit = lerp(.25, 1, shadow) * ao;
-                c += _ToyKey * (pow(nh, 140) * .55 + pow(nh, 26) * .055) * lit * _Glossiness;
+                half3 tint = lerp(half3(1, 1, 1), albedo * 2.4 + .04, _Metal);
+                half3 shine = _ToyKey * tint * (pow(nh, 140) * .55 + pow(nh, 26) * (.055 + .45 * _Metal)) * lit * _Glossiness;
                 half3 studio = texCUBElod(_ToyStudio, half4(reflect(-view, n), lerp(4, .8, _Glossiness))).rgb;
-                c += studio * studio * fresnel * 1.5 * _Glossiness * lerp(.4, 1, ao);
-                c += (albedo * .7 + .06) * edge * edge * edge * up * .26 * ao;
-                c += _Glow.rgb * _Glow.a * (.16 + .84 * edge * edge);
+                shine += studio * studio * tint * lerp(fresnel, .5 + fresnel, _Metal) * 1.5 * _Glossiness * lerp(.4, 1, ao);
+                // Metal mirrors the sky above and the ground below in its own colour, with a broad sheen.
+                if (_Metal > 0)
+                {
+                    half3 mirror = reflect(-view, n);
+                    shine += tint * lerp(_ToyBounce, _ToySky, saturate(mirror.y * .5 + .5)) * .5 * _Metal * ao;
+                    shine += _ToyKey * tint * pow(nh, 8) * .32 * _Metal * lit;
+                }
+                shine += (albedo * .7 + .06) * edge * edge * edge * up * .26 * ao;
+                shine += _Glow.rgb * _Glow.a * (.16 + .84 * edge * edge);
+
+                // Glitter: about half of the tiny cells hold a flake turned its own way.
+                if (_Sparkle > 0)
+                {
+                    float3 cell = floor(i.local * 15);
+                    float3 r = frac(sin(float3(dot(cell, float3(127.1, 311.7, 74.7)), dot(cell, float3(269.5, 183.3, 246.1)), dot(cell, float3(113.5, 271.9, 124.6)))) * 43758.5453);
+                    half3 flake = normalize(n + (half3(r) - .5) * 1.7);
+                    half glint = pow(saturate(dot(flake, h)), 40) * step(.5, r.x) * (.65 + .35 * sin(_Time.y * 2.6 + r.y * 40));
+                    half3 room = texCUBElod(_ToyStudio, half4(reflect(-view, flake), 2)).rgb;
+                    shine += (_ToyKey * glint * 2.4 * lit + room * room * step(.82, r.z) * .5 * ao) * _Sparkle * (albedo * .6 + .55);
+                }
+
+                // Clear: the body lets the scene through; edges and glints stay.
+                half alpha = lerp(1, saturate(.22 + .55 * edge * edge), _Clear);
+                half3 c = body * alpha + shine * lerp(1, 1.25, _Clear);
 
                 // Soft shoulder: white keeps its shape, colours keep their hue.
                 half peak = max(c.r, max(c.g, c.b)); half over = max(0, peak - .72);
                 c *= peak > .72 ? (.72 + .28 * (1 - exp(-over / .28))) / peak : 1;
-                return fixed4(LinearToGammaSpace(c), 1);
+                return fixed4(LinearToGammaSpace(c), alpha);
             }
             ENDCG
         }

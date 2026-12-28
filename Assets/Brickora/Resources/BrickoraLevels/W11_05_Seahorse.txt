@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Seahorse
+Tail|PlateSix,Tan,300,0,100,18;Wide,Yellow,350,32,200,18;RoundOne,Green,550,32,50,0;RoundOne,Pink,50,32,150,0;PlateSix,Tan,300,0,300,18;Two,Yellow,250,128,200,0;Two,Yellow,450,128,200,0;RoundOne,Green,550,128,50,0;Cone,Pink,50,128,150,0;Cone,Lime,550,224,50,0
+Body|Two,Yellow,450,224,200,0;SlopeSquare,Orange,500,320,200,18;Square,Yellow,400,416,200,0;Square,Tan,300,320,200,0;Two,Tan,350,224,200,0
+Head|Square,Yellow,400,512,200,0;Square,Yellow,400,608,200,0;PlateWide,Yellow,350,704,200,18;Eye,Yellow,250,608,150,18;One,Yellow,250,608,250,0;Cone,Orange,350,736,150,0;Cone,Orange,450,736,250,0;Three,Yellow,150,512,150,18;One,Yellow,250,512,250,0

@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Fossil Dig
+Sand|Wide,Brown,700,32,450,0;Square,Brown,700,128,500,0;PlateHuge,Tan,400,0,300,18;RoundPlate,Lime,750,128,350,0;Cone,Lime,650,224,450,0
+Jaw|WideFive,White,250,32,400,22;Square,White,500,128,400,0;Cone,White,50,128,350,0;Cone,White,150,128,350,0;Cone,White,250,128,350,0;Cone,White,350,128,350,0
+Skull|WideSix,White,300,224,400,22;Square,White,300,320,400,0;Two,White,550,320,400,0;One,White,450,320,450,0;One,Black,450,320,350,0;RoundPlate,Black,50,320,350,0;CurveSquare,White,300,416,400,22;PlateSquare,White,500,416,400,0
+Treasure|Dome,Gold,500,32,200,0;PlateThree,White,150,32,150,18;RoundOne,Brown,750,32,150,0;PlateTwo,White,300,32,50,18;PlateThree,White,650,32,50,18;RoundPlate,White,50,64,150,0;RoundPlate,White,250,64,150,0;RoundOne,Brown,750,128,150,0;RoundPlate,White,550,64,50,0;RoundPlate,White,750,64,50,0;PlateThree,Gray,650,224,150,18

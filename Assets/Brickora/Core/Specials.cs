@@ -43,6 +43,13 @@ namespace Brickora.Core
             return lastDay == today - 1 ? Math.Max(0, streak) + 1 : 1;
         }
 
+        // Every seventh day in a row brings three more stars.
+        public const int BonusEvery = 7, BonusStars = 3;
+        public static int StreakBonus(int streak) => streak > 0 && streak % BonusEvery == 0 ? BonusStars : 0;
+        // The streak still to be kept on `today`: the one that ended yesterday.
+        public static int Alive(int lastDay, int streak, int today) =>
+            lastDay == today || lastDay == today - 1 ? Math.Max(0, streak) : 0;
+
         // The copy played as the daily figure: same parts and steps, own name.
         public static Puzzle Copy(Puzzle source)
         {
@@ -65,6 +72,46 @@ namespace Brickora.Core
         }
     }
 
+    // The daily reminder, only when the player turns it on: one note a day
+    // in the early evening for the next few days, none on a day already
+    // done. The game plans the notes again each time it goes to the
+    // background, so a player who keeps coming back never sees a stale one.
+    public static class DailyReminder
+    {
+        public const int Hour = 18, Days = 3;
+
+        public readonly struct Note
+        {
+            public readonly DateTime At;
+            public readonly string Title, Text;
+            public Note(DateTime at, string title, string text) { At = at; Title = title; Text = text; }
+        }
+
+        public static IReadOnlyList<Note> Plan(DateTime now, int lastDone, int streak)
+        {
+            var notes = new List<Note>();
+            int today = DailyFigure.Day(now);
+            for (int d = 0; notes.Count < Days && d <= Days; d++)
+            {
+                var at = now.Date.AddDays(d).AddHours(Hour);
+                if (d == 0 && (lastDone == today || at <= now.AddMinutes(1))) continue;
+                // Only the first day after one done still has a streak to keep.
+                int alive = lastDone == today + d - 1 ? Math.Max(0, streak) : 0;
+                notes.Add(Words(at, alive));
+            }
+            return notes;
+        }
+
+        static Note Words(DateTime at, int alive)
+        {
+            const string Ready = "Today's figure is ready";
+            if (alive <= 0) return new Note(at, Ready, "A short build and a bonus star. Come and build it!");
+            int next = alive + 1, bonus = DailyFigure.StreakBonus(next);
+            return new Note(at, alive > 1 ? $"Keep your {alive}-day streak" : Ready,
+                bonus > 0 ? $"Build today's figure for {next} days in a row and {bonus} bonus stars." : $"Build today's figure to make it {next} days in a row.");
+        }
+    }
+
     // Free build: no model, a box with plenty of every kind of brick in every
     // colour. The tray shows one colour at a time.
     public static class FreeBuild
@@ -82,14 +129,21 @@ namespace Brickora.Core
             Shape.TileOne, Shape.TileTwo, Shape.TileFour, Shape.TileSquare, Shape.TileLong,
             Shape.SlopeTwo, Shape.SlopeSquare, Shape.SlopeWide, Shape.SlopeLong, Shape.CurveTwo, Shape.CurveSquare, Shape.CurveWide,
             Shape.RoundOne, Shape.RoundPlate, Shape.RoundTwo, Shape.RoundTwoPlate, Shape.Cone, Shape.ConeTwo, Shape.Dome, Shape.Barrel, Shape.BarrelSquare,
-            Shape.Arch, Shape.ArchSix, Shape.Window, Shape.Eye, Shape.Lamp, Shape.Wheels,
+            Shape.Arch, Shape.ArchSix, Shape.Window, Shape.Eye, Shape.Lamp, Shape.Wheels, Shape.Stand, Shape.TallStand,
         };
+
+        // A stand is clear whatever colour the tray shows.
+        public static bool IsStand(Shape shape) => shape == Shape.Stand || shape == Shape.TallStand;
+        public static Ink InkFor(Shape shape, Ink ink) => IsStand(shape) ? Ink.Clear : ink;
 
         public static IEnumerable<SpatialStock> Supply()
         {
             foreach (var shape in Shapes)
+            {
+                if (IsStand(shape)) { yield return new SpatialStock(shape.ToString(), Ink.Clear, Each); continue; }
                 foreach (Ink ink in Enum.GetValues(typeof(Ink)))
                     yield return new SpatialStock(shape.ToString(), ink, Each);
+            }
         }
 
         // A sandbox is a puzzle that can never be complete: its one target

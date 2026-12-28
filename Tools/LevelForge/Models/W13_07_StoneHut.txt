@@ -1,0 +1,45 @@
+name: Stone Hut
+file: W13_07_StoneHut
+stage: Walls
+part PlateSix T 1 0 @0
+part PlateSix T 3 0 @0
+part PlateSix T 5 0 @0
+part RoundTwoPlate A 4 0 @1
+bricks @1
+.......
+.......
+.A..A..
+.A..A..
+.A..A..
+.AAAA..
+bricks @4
+.......
+.......
+.A..W..
+.W..A..
+.A..A..
+.AWAA..
+bricks @7
+.......
+.......
+.AAAA..
+.A..A..
+.A..A..
+.AAAA..
+stage: Roof
+part SlopeSquare T 1 1 @10 N
+part SlopeSquare T 3 1 @10 N
+part SlopeSquare T 1 5 @10 S
+part SlopeSquare T 3 5 @10 S
+part SlopeSquare T 0 3 @10 W
+part SlopeSquare T 4 3 @10 E
+part CurveSquare Y 1 2 @13 N
+part CurveSquare Y 3 2 @13 E
+part CurveSquare Y 3 4 @13 S
+part CurveSquare Y 1 4 @13 W
+part ConeTwo N 2 3 @16
+stage: Campfire
+part Cone O 4 0 @2
+part Cone Y 5 1 @2
+part Cone R 5 0 @2
+part Two N 1 0 @1 E

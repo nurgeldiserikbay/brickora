@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Anglerfish
+Jaw|PlateSix,Blue,100,0,300,0;WideSix,Purple,400,32,200,18;WideSix,Purple,400,32,400,18;RoundPlate,Gold,150,32,50,0;CurveTwo,Purple,50,32,300,0;PlateSix,Blue,300,0,300,0;PlateSix,Blue,500,0,300,0;PlateSix,Blue,700,0,300,0;RoundPlate,Gold,250,32,50,0;TileTwo,Gold,600,32,50,18;CurveTwo,Purple,750,32,300,0
+Mouth|Cone,White,150,128,150,0;Cone,White,350,128,150,0;Cone,White,550,128,150,0;Six,Red,400,128,250,18;WideSix,Purple,400,128,400,18;WideSix,Purple,400,224,200,18;WideSix,Purple,400,224,400,18;PlateOne,White,250,192,150,0;PlateOne,White,450,192,150,0;PlateOne,White,650,192,150,0
+Head|Two,Purple,200,320,150,18;Eye,Purple,350,320,150,18;Eye,Purple,450,320,150,18;Two,Purple,600,320,150,18;Six,Purple,400,320,250,18;WideSix,Purple,400,320,400,18;CurveSquare,Purple,200,416,200,0;CurveSquare,Purple,400,416,200,0;CurveSquare,Purple,600,416,200,0;CurveSquare,Purple,200,416,400,4;CurveSquare,Purple,400,416,400,4;CurveSquare,Purple,600,416,400,4
+Lure|RoundOne,Purple,350,512,350,0;RoundOne,Purple,350,608,350,0;PlateFour,Purple,350,704,200,0;Lamp,Yellow,350,608,50,18

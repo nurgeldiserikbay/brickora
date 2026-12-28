@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Candy Train
+Chassis|Wheels,White,150,0,100,18;PlateEight,Pink,400,96,50,18;PlateEight,Pink,400,96,150,18;Wheels,White,350,0,100,18;Wheels,White,550,0,100,18;Wheels,White,750,0,100,18
+Engine|Lamp,Yellow,50,128,50,0;Lamp,Yellow,50,128,150,0;Square,Azure,200,128,100,0;Square,Red,400,128,100,0;CurveSquare,Azure,100,224,100,22;Two,Azure,250,224,100,0;Window,Red,400,224,50,18;Window,Red,400,224,150,18;RoundOne,Red,150,320,50,0;Cone,Gold,150,320,150,0;PlateWide,Red,350,320,100,18;RoundPlate,White,150,416,50,0;RoundPlate,Gold,450,352,150,0
+Wagon|Wide,Yellow,650,128,100,18;Cone,Red,550,224,50,0;Cone,Lime,650,224,50,0;Cone,Azure,750,224,50,0;Cone,Purple,550,224,150,0;Cone,Orange,650,224,150,0;Cone,Glitter,750,224,150,0
+Steam|Stand,Clear,150,448,50,0;PlateLong,White,200,736,100,18;CurveSquare,White,100,768,100,22;CurveSquare,White,300,768,100,18;Dome,White,200,864,100,0

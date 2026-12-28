@@ -1,0 +1,37 @@
+name: Candy Train
+file: W12_09_CandyTrain
+stage: Chassis
+part Wheels W 1 0 @0 E
+part Wheels W 3 0 @0 E
+part Wheels W 5 0 @0 E
+part Wheels W 7 0 @0 E
+part PlateEight I 0 0 @3 E
+part PlateEight I 0 1 @3 E
+stage: Engine
+part Lamp Y 0 0 @4 N
+part Lamp Y 0 1 @4 N
+part Square C 1 0 @4
+part Square R 3 0 @4
+part CurveSquare C 0 0 @7 W
+part Two C 2 0 @7
+part Window R 3 0 @7 E
+part Window R 3 1 @7 E
+part PlateWide R 2 0 @10 E
+part RoundOne R 1 0 @10
+part RoundPlate W 1 0 @13
+part Cone U 1 1 @10
+part RoundPlate U 4 1 @11
+stage: Wagon
+part Wide Y 5 0 @4 E
+part Cone R 5 0 @7
+part Cone L 6 0 @7
+part Cone C 7 0 @7
+part Cone P 5 1 @7
+part Cone O 6 1 @7
+part Cone S 7 1 @7
+stage: Steam
+part Stand X 1 0 @14
+part PlateLong W 0 0 @23 E
+part CurveSquare W 0 0 @24 W
+part CurveSquare W 2 0 @24 E
+part Dome W 1 0 @27

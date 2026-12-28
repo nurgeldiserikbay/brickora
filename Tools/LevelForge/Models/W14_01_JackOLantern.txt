@@ -1,0 +1,22 @@
+name: Jack-o-Lantern
+file: W14_01_JackOLantern
+stage: Pumpkin
+part One O 0 0 @0
+part Three K 1 0 @0 E
+part One O 4 0 @0
+part WideFive O 0 1 @0 E
+part Five O 0 3 @0 E
+part Two O 0 0 @3
+part Two O 2 0 @3
+part Two O 4 0 @3
+part WideFive O 0 2 @3 E
+stage: Face and Stem
+part Lamp O 1 0 @3 E
+part Lamp O 3 0 @3 E
+part CurveSquare O 0 0 @6 N
+part CurveTwo O 2 0 @6 N
+part CurveSquare O 3 0 @6 N
+part CurveSquare O 0 2 @6 S
+part CurveTwo O 2 2 @6 S
+part CurveSquare O 3 2 @6 S
+part RoundOne G 2 1 @9

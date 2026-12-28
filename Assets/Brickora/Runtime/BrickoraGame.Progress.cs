@@ -112,9 +112,13 @@ namespace Brickora
             if(DailyLevel)
             {
                 int streak=DailyStreak;finishTitle.text="Daily figure built!";
-                finishCaption.text=streak>1?$"+1 star. {streak} days in a row!":"+1 star. A new figure comes tomorrow!";
+                int bonus=DailyFigure.StreakBonus(streak);
+                finishCaption.text=bonus>0?$"+{1+bonus} stars. {streak} days in a row!":streak>1?$"+1 star. {streak} days in a row!":DailyBest>1?$"+1 star. Your best: {DailyBest} days in a row":"+1 star. A new figure comes tomorrow!";
                 if(first&&finishGained)Voice("fanfare",.4f);
             }
+            // Stars that open a special colour say so, once.
+            if(first)inkNews=InkNews();
+            if(inkNews!=null&&!StarOffer)finishCaption.text=inkNews;
             // Only a fresh result plays the stars one by one.
             if(first){if(reducedMotion||Time.unscaledTime-celebrationStart>60f)celebrationNotes=StarRating.Max;starsAtOnce=celebrationNotes>=StarRating.Max;}
             float t=starsAtOnce?10f:Time.unscaledTime-finishOpened;

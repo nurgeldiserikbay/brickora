@@ -45,6 +45,7 @@ namespace Brickora.Editor
             PrototypeSetup.PrepareForBuild();
             ProjectVerification.ValidatePreparedProject();
             AndroidBranding.Configure(release);
+            AndroidBranding.ConfigureNotifications();
             // Release builds refuse Google's sample ad IDs.
             AdMobSetup.Apply(release);
             string extension=release?".aab":".apk";

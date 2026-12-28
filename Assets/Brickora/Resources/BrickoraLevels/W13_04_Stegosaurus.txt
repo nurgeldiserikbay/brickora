@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Stegosaurus
+Body|Two,Green,250,0,100,0;WideFour,Green,200,96,100,18;Wide,Green,450,192,100,18;WideFour,Green,600,96,100,18;Two,Green,550,0,100,0;SlopeSquare,Green,700,192,100,18
+Head|WideFour,Green,400,288,100,22;CurveSquare,Green,100,192,100,22;Eye,Green,250,192,50,18;Eye,Green,250,192,150,18
+Plates|Cone,White,650,288,50,0;Cone,White,650,288,150,0;SlopeTwo,Orange,300,384,50,18;SlopeTwo,Orange,500,384,50,18;SlopeTwo,Yellow,300,384,150,22;SlopeTwo,Yellow,500,384,150,22;Cone,Orange,250,480,50,0;Cone,Orange,450,480,50,0;Cone,Yellow,350,480,150,0;Cone,Yellow,550,480,150,0

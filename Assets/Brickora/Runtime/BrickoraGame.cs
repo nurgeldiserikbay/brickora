@@ -185,6 +185,7 @@ namespace Brickora
             haptics=PlayerPrefs.GetInt("Brickora.Haptics",1)!=0;
             volume=Mathf.Clamp01(PlayerPrefs.GetFloat("Brickora.Volume",.65f));
             reducedMotion=PlayerPrefs.GetInt("Brickora.ReducedMotion",0)!=0;
+            LoadReminder();PlanReminders();
             LoadLevel(progress.active);
             // Coming back after a finished level: offer the next one, not the old one.
             if(completed&&HasNextLevel&&level<unlocked&&!IsCollected(level+1))LoadLevel(level+1);
@@ -614,7 +615,8 @@ namespace Brickora
             if(removeMode){removeMode=false;removeIndex=-1;RestoreMaterials();message="Choose a brick, then tap a connection.";return;}
             if(RetainedHudActive)OpenPause();else homeOpen=true;
         }
-        void OnApplicationPause(bool paused){if(paused){CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
+        void OnApplicationQuit()=>PlanReminders();
+        void OnApplicationPause(bool paused){if(paused){PlanReminders();CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;CancelEffects();if(audioSource!=null)audioSource.Stop();if(game!=null){foreach(var pair in displayedBricks.Select((brick,i)=>(brick,i))){var b=pair.brick;placed[pair.i].transform.localPosition=new Vector3(b.X,b.Y*LayerHeight,b.Z);}}PlayerPrefs.Save();}}
         Vector2 TouchToUi(Vector2 p)=>new Vector2((p.x-uiOrigin.x)/uiScale,(Screen.height-p.y-uiOrigin.y)/uiScale);
         const float MinZoom=1.5f;
         bool zoomTouched,zoomSnap=true;Vector2 pinchMiddle;

@@ -1,0 +1,4 @@
+BRICKORA-LEVEL-2
+Cupcake
+Wrapper|PlateBig,Azure,200,0,200,0;RoundOne,Azure,50,32,50,0;RoundOne,White,150,32,50,0;RoundOne,Azure,250,32,50,0;RoundOne,White,350,32,50,0;RoundOne,White,50,32,150,0;RoundOne,Azure,350,32,150,0;RoundOne,Azure,50,32,250,0;RoundOne,White,350,32,250,0;RoundOne,White,50,32,350,0;RoundOne,Azure,150,32,350,0;RoundOne,White,250,32,350,0;RoundOne,Azure,350,32,350,0
+Frosting|PlateBig,White,200,128,200,0;CurveSquare,Pink,100,160,100,0;CurveSquare,Pink,300,160,100,0;CurveSquare,Pink,100,160,300,4;CurveSquare,Pink,300,160,300,4;RoundTwo,White,200,256,200,0;RoundPlate,Glitter,50,256,150,0;RoundPlate,Yellow,350,256,150,0;RoundPlate,Azure,50,256,250,0;RoundPlate,Lime,350,256,250,0;Dome,Red,200,352,200,0

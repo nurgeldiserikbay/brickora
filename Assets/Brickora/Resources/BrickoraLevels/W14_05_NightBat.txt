@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Night Bat
+Graveyard|PlateBig,Lime,400,0,300,0;Stand,Clear,350,32,350,0;Lamp,Orange,250,32,150,18;RoundOne,Orange,550,32,450,0;Square,Gray,500,32,200,0;PlateOne,Green,250,128,150,0;RoundPlate,Green,550,128,450,0;BarrelSquare,Gray,500,128,200,18
+Body|Square,Black,400,320,300,0;RoundPlate,Black,350,288,250,0;RoundPlate,Black,450,288,250,0;PlateLong,Purple,200,416,300,18;PlateLong,Purple,600,416,300,18
+Wings|SlopeSquare,Purple,100,448,300,22;SlopeSquare,Purple,700,448,300,18;Two,Black,250,448,300,0;Two,Black,550,448,300,0;SlopeSquare,Black,200,544,300,22;SlopeSquare,Black,600,544,300,18
+Head|Eye,Black,350,448,250,18;Eye,Black,450,448,250,18;Two,Black,400,448,350,18;Cone,Black,350,544,350,0;Cone,Black,450,544,350,0

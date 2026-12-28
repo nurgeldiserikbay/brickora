@@ -7,13 +7,13 @@ namespace Brickora.Core
     public static class StarRating
     {
         public const int Max = 3;
-        // Big figures include a few hints that do not cost a star.
-        public static int FreeHints(int bricks) => Math.Max(0, bricks) / 20;
+        // Every hint costs: none for three stars; one or two keep two stars on
+        // a figure of 16 bricks or more, one on a smaller one; more give one.
+        public static int TwoStarHints(int bricks) => bricks >= 16 ? 2 : 1;
         public static int Compute(int hints, int bricks)
         {
-            int paid = hints - FreeHints(bricks);
-            if (paid <= 0) return 3;
-            return paid <= Math.Max(1, bricks / 8) ? 2 : 1;
+            if (hints <= 0) return 3;
+            return hints <= TwoStarHints(bricks) ? 2 : 1;
         }
     }
 

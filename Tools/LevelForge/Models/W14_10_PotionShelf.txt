@@ -1,0 +1,43 @@
+name: Potion Shelf
+file: W14_10_PotionShelf
+stage: Shelf
+part PlateSix N 0 0 @0 E
+part Two N 0 0 @1
+part Two N 5 0 @1
+part Four P 1 1 @1 E
+part Two N 0 0 @4
+part Two N 5 0 @4
+part Four P 1 1 @4 E
+part PlateSix N 0 0 @7 E
+part Two N 0 0 @8
+part Two N 5 0 @8
+part Four P 1 1 @8 E
+part Two N 0 0 @11
+part Two N 5 0 @11
+part Four P 1 1 @11 E
+part PlateSix N 0 0 @14 E
+stage: Potions
+part RoundOne X 1 0 @1
+part RoundOne X 1 0 @4
+part Cone L 2 0 @1
+part RoundPlate N 2 0 @4
+part RoundOne S 3 0 @1
+part RoundPlate N 3 0 @4
+part Eye X 4 0 @1 E
+part RoundPlate N 4 0 @4
+part Cone P 1 0 @8
+part RoundPlate N 1 0 @11
+part RoundOne O 2 0 @8
+part RoundOne X 2 0 @11
+part RoundOne L 3 0 @8
+part Cone X 3 0 @11
+part Cone S 4 0 @8
+part RoundPlate N 4 0 @11
+stage: Top
+part RoundTwoPlate U 2 0 @15
+part Dome X 2 0 @16
+part Lamp O 0 0 @15 E
+part PlateOne G 0 0 @18
+part RoundOne W 5 0 @15
+part RoundOne W 5 0 @18
+part Cone O 5 0 @21

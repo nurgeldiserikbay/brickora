@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Witch Hat
+Brim|PlateSix,Purple,200,0,300,0;PlateLong,Purple,100,32,300,0;PlateLong,Purple,300,32,300,0;PlateFour,Purple,50,0,300,0;PlateSix,Purple,400,0,300,0;PlateLong,Purple,500,32,300,0;PlateFour,Purple,550,0,300,0
+Band|One,Black,150,64,150,0;Two,Gold,300,64,150,18;One,Black,450,64,150,0;Wide,Black,200,64,350,0;Wide,Black,400,64,350,0
+Cone|SlopeSquare,Purple,200,160,200,0;SlopeSquare,Purple,400,160,200,18;SlopeSquare,Purple,400,160,400,4;SlopeSquare,Purple,200,160,400,22;Square,Purple,300,256,300,0;SlopeSquare,Purple,300,352,300,0;One,Purple,350,448,350,0;SlopeTwo,Purple,400,544,350,18

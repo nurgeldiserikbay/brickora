@@ -93,6 +93,7 @@ namespace Brickora.Core
                 case PartStyle.Arch: mesh = Arch(width, depth, part.Height, segments); break;
                 case PartStyle.Face: mesh = Face(part.Shape == Shape.Eye, part.Height, segments); break;
                 case PartStyle.Window: mesh = Window(width, depth, part.Height, segments); break;
+                case PartStyle.Stand: mesh = Stand(part.Height, segments); break;
                 default: mesh = Shell(width, depth, part.Height, segments, _ => true); break;
             }
             // Stud layout for the shader: 0 none, 1 every cell, 2 the back row only.
@@ -220,6 +221,19 @@ namespace Brickora.Core
             var stud = Stud(segments);
             for (int x = 0; x < size; x++) for (int z = 0; z < size; z++)
                 body.Append(stud, new Vector3(x + .5f - size * .5f, h - .008f, z + .5f - size * .5f));
+            return body;
+        }
+
+        // A clear stand: a round foot, a thin pole and a round cap with one
+        // stud, so a figure seems to float above the floor.
+        static BrickMesh Stand(int layers, int segments)
+        {
+            segments = Math.Clamp(segments, 8, 48);
+            float r = (1 - Gap) * .5f, h = Top(layers), pole = .12f;
+            var body = Lathe(new[]{ new Vector2(0,0), new Vector2(r-.01f,0), new Vector2(r,.015f), new Vector2(r,.09f), new Vector2(r-.06f,.13f),
+                new Vector2(pole+.05f,.17f), new Vector2(pole,.24f), new Vector2(pole,h-.24f), new Vector2(pole+.05f,h-.17f), new Vector2(r-.06f,h-.13f),
+                new Vector2(r,h-.09f), new Vector2(r,h-.015f), new Vector2(r-.01f,h), new Vector2(0,h) }, (Quarters(segments) + 7) / 8 * 8);
+            body.Append(Stud(segments), new Vector3(0, h - .008f, 0));
             return body;
         }
 

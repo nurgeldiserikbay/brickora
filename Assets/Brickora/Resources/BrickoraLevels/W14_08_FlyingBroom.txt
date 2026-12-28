@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Flying Broom
+Pumpkin Patch|PlateBig,Purple,400,0,300,0;Stand,Clear,450,32,250,0;TallStand,Clear,550,32,450,0;Square,Gray,300,32,200,0;Lamp,Orange,450,32,450,18;RoundOne,Orange,350,32,450,0;BarrelSquare,Gray,300,128,200,18;PlateOne,Green,450,128,450,0;RoundPlate,Green,350,128,450,0
+Broom|Eight,Brown,400,320,250,18;PlateWide,Tan,100,288,250,0;PlateThree,Purple,250,288,250,0;PlateThree,Purple,250,416,250,0;CurveTwo,Tan,100,320,150,22;CurveTwo,Tan,100,320,350,22;One,Purple,250,320,150,0;One,Purple,250,320,350,0
+Riders|Square,Black,500,416,200,0;Lamp,Orange,350,416,250,18;CurveTwo,Black,700,416,250,18;Lamp,Black,450,512,150,18;Lamp,Black,550,512,150,18;Two,Black,500,512,250,18;PlateOne,Green,350,512,250,0;Cone,Black,450,608,250,0;Cone,Black,550,608,250,0
+Moon|CurveTwo,Yellow,600,608,450,18;One,Yellow,550,704,450,0;Two,Yellow,600,800,450,18;RoundPlate,Glitter,650,896,450,0

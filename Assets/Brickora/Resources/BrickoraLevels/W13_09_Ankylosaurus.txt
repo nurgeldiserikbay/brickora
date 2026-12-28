@@ -1,0 +1,6 @@
+BRICKORA-LEVEL-2
+Ankylosaurus
+Body|Two,Tan,200,0,350,22;WideFive,Tan,450,96,300,22;Two,Tan,200,0,250,22;WideThreeFour,Brown,350,192,300,0;Four,Brown,550,192,300,0;Four,Tan,400,96,150,22;Four,Tan,400,96,450,22;One,Tan,550,0,150,0;One,Tan,250,0,150,0;One,Tan,550,0,450,0;One,Tan,250,0,450,0
+Head|Eye,Tan,150,96,250,18;Eye,Tan,150,96,350,18;PlateSquare,Tan,100,192,300,0;Two,Tan,50,96,300,0;Cone,Brown,150,224,250,0;Cone,Brown,150,224,350,0
+Armour|PlateSix,Brown,300,288,300,0;PlateSix,Brown,500,288,300,0;CurveSquare,Brown,300,320,200,0;CurveSquare,Brown,300,320,400,4;Cone,Tan,250,320,50,0;Cone,Tan,350,320,550,0;CurveSquare,Brown,500,320,200,0;CurveSquare,Brown,500,320,400,4;Cone,Tan,450,320,50,0;Cone,Tan,550,320,550,0;Cone,Tan,250,416,250,0;Cone,Tan,350,416,350,0;Cone,Tan,450,416,250,0;Cone,Tan,550,416,350,0
+Club|RoundTwo,Gray,700,192,300,0;Dome,Gray,700,288,300,0

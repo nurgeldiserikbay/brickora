@@ -1,0 +1,5 @@
+BRICKORA-LEVEL-2
+Starfish
+Legs|Square,Orange,600,0,100,0;Five,Orange,350,96,150,22;Two,Orange,500,96,50,22;Square,Orange,100,0,100,0;Two,Orange,200,96,50,22
+Arms|Two,Orange,350,192,100,0;One,Orange,250,192,150,0;One,Orange,450,192,150,0;Eye,Orange,250,192,50,18;Eye,Orange,450,192,50,18;SlopeSquare,Orange,100,192,100,22;SlopeSquare,Orange,600,192,100,18;One,Red,350,96,50,0
+Top|Wide,Orange,350,288,100,22;RoundPlate,Yellow,150,288,50,0;RoundPlate,Yellow,550,288,50,0;One,Orange,350,384,50,0;Cone,Orange,350,480,50,0
