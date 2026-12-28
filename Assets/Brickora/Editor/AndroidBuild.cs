@@ -69,6 +69,9 @@ namespace Brickora.Editor
             string previousStore=PlayerSettings.Android.keystoreName,previousAlias=PlayerSettings.Android.keyaliasName;
             string previousStorePass=PlayerSettings.Android.keystorePass,previousKeyPass=PlayerSettings.Android.keyaliasPass;
             string previousVersion=PlayerSettings.bundleVersion;int previousCode=PlayerSettings.Android.bundleVersionCode;
+#if UNITY_ANDROID
+            var previousSymbols=UnityEditor.Android.UserBuildSettings.DebugSymbols.level;var previousFormat=UnityEditor.Android.UserBuildSettings.DebugSymbols.format;
+#endif
             try{
                 EditorUserBuildSettings.buildAppBundle=release;
                 PlayerSettings.Android.useCustomKeystore=release;
@@ -81,6 +84,14 @@ namespace Brickora.Editor
                 PlayerSettings.Android.targetSdkVersion=release?(AndroidSdkVersions)36:AndroidSdkVersions.AndroidApiLevelAuto;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+#if UNITY_ANDROID
+                // Function names for native crash reports travel inside the AAB;
+                // Google Play keeps them and never sends them to phones.
+                if(release){
+                    UnityEditor.Android.UserBuildSettings.DebugSymbols.level=Unity.Android.Types.DebugSymbolLevel.SymbolTable;
+                    UnityEditor.Android.UserBuildSettings.DebugSymbols.format=Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+                }
+#endif
                 if(File.Exists(path))File.Delete(path);
                 var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
                     scenes=new[]{PrototypeSetup.ScenePath},locationPathName=path,target=BuildTarget.Android,
@@ -96,6 +107,9 @@ namespace Brickora.Editor
                 PlayerSettings.Android.useCustomKeystore=previousCustom;
                 PlayerSettings.bundleVersion=previousVersion;PlayerSettings.Android.bundleVersionCode=previousCode;
                 EditorUserBuildSettings.buildAppBundle=previousBundle;
+#if UNITY_ANDROID
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.level=previousSymbols;UnityEditor.Android.UserBuildSettings.DebugSymbols.format=previousFormat;
+#endif
             }
         }
     }
