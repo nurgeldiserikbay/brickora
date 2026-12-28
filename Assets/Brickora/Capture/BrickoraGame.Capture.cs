@@ -581,15 +581,31 @@ namespace Brickora
                 Expect(g.catalogCount==120&&worlds==10&&Enumerable.Range(0,worlds).All(w=>Core.Worlds.Length(w,g.catalogCount)==12),$"120 levels in 10 worlds of 12 (got {g.catalogCount})");
                 var planned=Core.WorldPlan.Names.ToArray();int misplaced=Enumerable.Range(0,Mathf.Min(planned.Length,g.catalogCount)).Count(i=>g.levels[i].Name!=planned[i]);
                 Expect(misplaced==0,$"every figure stands in its planned world ({misplaced} misplaced)");
-                // A fresh result passes the scene the first time: the figure lands.
-                g.CloseScene();PlayerPrefs.DeleteKey("Brickora.SceneSeen.v1");int at=Core.Worlds.Start(1)+3;PlayerPrefs.DeleteKey(g.CollectionKey(at));
+                // Every fresh result passes the scene: the figure lands.
+                g.CloseScene();int at=Core.Worlds.Start(1)+3;PlayerPrefs.DeleteKey(g.CollectionKey(at));
                 for(int i=Core.Worlds.Start(1);i<at;i++)PlayerPrefs.SetInt(g.CollectionKey(i),1);g.unlocked=Mathf.Max(g.unlocked,at);
                 g.LoadLevel(at);g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
                 yield return Shot("finish-scene-button",1.2f);
-                g.PlayNextLevel();Expect(g.sceneOpen&&g.sceneWorld==1&&g.sceneArrival==at,$"the first figure ever lands in its scene on the way to the next level (open {g.sceneOpen}, world {g.sceneWorld}, arrival {g.sceneArrival})");
+                g.PlayNextLevel();Expect(g.sceneOpen&&g.sceneWorld==1&&g.sceneArrival==at,$"a new figure lands in its scene on the way to the next level (open {g.sceneOpen}, world {g.sceneWorld}, arrival {g.sceneArrival})");
                 yield return Shot("scene-arrival",.25f);yield return Shot("scene-arrived",1.6f);
                 Expect(g.sceneSpots.Count==12&&g.sceneSpots.Count(s=>s.built)==4,"four figures of Toy Room stand in colour, eight as shadows");
                 g.SceneGo();Expect(!g.sceneOpen&&g.level==at+1,"Continue goes on to the next level");
+                // So does the next one, and Continue may be tapped before it lands.
+                for(int i=at+1;i<at+3;i++)PlayerPrefs.DeleteKey(g.CollectionKey(i));
+                g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
+                g.PlayNextLevel();Expect(g.sceneOpen&&g.sceneArrival==at+1&&CaptionOf(g.sceneGo)!=null,$"the next new figure lands too (open {g.sceneOpen}, arrival {g.sceneArrival})");yield return null;yield return null;
+                Expect(CaptionOf(g.sceneGo)=="Continue"&&g.sceneSpots.Count(s=>s.built)==5,"five figures stand in colour, the button says Continue");
+                g.SceneGo();Expect(!g.sceneOpen&&g.level==at+2,"Continue works while the figure still falls");
+                // Watched from the result already: not shown twice.
+                g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
+                g.OpenScene(g.CurrentWorld,g.level);g.CloseScene();g.PlayNextLevel();Expect(!g.sceneOpen&&g.level==at+3,"a landing watched from the result is not shown again");
+                // Back leaves the scene for the result; the way on stays open.
+                PlayerPrefs.DeleteKey(g.CollectionKey(at));g.LoadLevel(at);g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
+                g.PlayNextLevel();g.BackNavigation();Expect(!g.sceneOpen&&g.level==at&&g.completed,"Back returns to the result");
+                g.PlayNextLevel();Expect(!g.sceneOpen&&g.level==at+1,"and Next level goes on");
+                // An old figure built again goes straight on.
+                g.LoadLevel(at);g.EnterBuild();g.CloseModelCard();Build(99);yield return null;while(g.Celebrating)yield return null;
+                g.PlayNextLevel();Expect(!g.sceneOpen&&g.level==at+1,"a figure built again does not stop at the scene");
                 // Every world's scene, with the time it takes to set up.
                 var slow=new System.Collections.Generic.List<string>();
                 for(int w=0;w<worlds;w++)

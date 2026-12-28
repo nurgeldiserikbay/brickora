@@ -362,7 +362,7 @@ namespace Brickora
             CancelEffects();if(audioSource!=null)audioSource.Stop();
             CancelAllPointers();pinching=false;pinchRejected=false;previousPinch=0;restartConfirm=false;goalOrbit=false;
             modelOverlayOpen=modelIntro=peekWhole=pauseOpen=false;brickMenuOpen=paletteOpen=false;trayPicked=orientationChosen=viewTouched=false;stageBoundsKey=-1;CloseConfirm();lastEditAt=Time.unscaledTime;
-            modelOpened=pauseOpened=finishOpened=-1;combo=0;finishGained=starOffered=false;burst.Cancel();yaw=42;pitch=34;
+            modelOpened=pauseOpened=finishOpened=-1;combo=0;finishGained=finishLanded=starOffered=false;burst.Cancel();yaw=42;pitch=34;
             zoomTouched=false;zoomSnap=true;
             level=Mathf.Clamp(index,0,levels.Length-1);if(level<catalogCount)campaignLevel=level;paletteOpen=false;game=new Assembly(levels[level]);LoadHints();
             PrepareSpatialMode();if(TryLoadSpatialLevel())return;

@@ -13,7 +13,7 @@ namespace Brickora
     // level added, and what comes next.
     public sealed partial class BrickoraGame
     {
-        int hintsUsed;bool finishGained;
+        int hintsUsed;bool finishGained,finishLanded;
         string StarsKey(int index)=>"Brickora.Stars.v1."+levels[index].Name;
         string HintsKey(int index)=>"Brickora.Hints.v1."+levels[index].Name;
         // Levels finished before stars were rated keep the three they showed.

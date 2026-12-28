@@ -133,7 +133,7 @@ namespace Brickora
         void OpenScene(int world,int arrival=-1,Action then=null)
         {
             if(world<0||world>=Worlds.Count(catalogCount))return;
-            CancelAllPointers();sceneOpen=true;sceneThen=then;sceneArrival=arrival;sceneArrivalAt=Time.unscaledTime+.45f;sceneOpened=-1;
+            CancelAllPointers();sceneOpen=true;sceneThen=then;if(arrival>=0&&arrival==level)finishLanded=true;sceneArrival=arrival;sceneArrivalAt=Time.unscaledTime+.45f;sceneOpened=-1;
             sceneYaw=24;scenePitch=30;sceneZoom=1;sceneSpin=0;sceneTouched=false;sceneFingers.Clear();
             BuildScene(world);Curtain(.35f);
             if(arrival>=0&&SceneComplete(world))Voice("fanfare",.4f);
@@ -151,15 +151,13 @@ namespace Brickora
             if(then!=null){then();return;}
             if(next>=0){LoadLevel(next);EnterBuild();}else OpenLibrary(false);
         }
-        int sceneCelebrated=-1;
-        // After the first figure ever, and when a world's scene is whole, the
-        // way to the next level passes the scene once.
+        // Every new figure lands in its scene on the way to the next level: once,
+        // and not again if the player already watched it from the result. The
+        // way on is always a tap, as an ad break may follow.
         bool SceneOnTheWay()
         {
-            if(!completed||!finishGained||level>=catalogCount||sceneOpen)return false;
-            int world=CurrentWorld;bool teach=PlayerPrefs.GetInt("Brickora.SceneSeen.v1",0)==0,whole=SceneComplete(world)&&sceneCelebrated!=world;
-            if(!teach&&!whole)return false;
-            sceneCelebrated=world;PlayerPrefs.SetInt("Brickora.SceneSeen.v1",1);PlayerPrefs.Save();OpenScene(world,level,PlayNextLevel);return true;
+            if(!completed||!finishGained||finishLanded||level>=catalogCount||sceneOpen)return false;
+            OpenScene(CurrentWorld,level,PlayNextLevel);return true;
         }
         // The first figure of the world still to build that the player may play.
         int NextInWorld(int world)
