@@ -80,10 +80,14 @@ namespace Brickora.Core
             var d = desired.Position;
             var candidates = new List<(SpatialPoint position, double distance)>();
             var seen = new HashSet<SpatialPoint>();
-            foreach (var a in world)
+            bool open = Window(d.X, minX, maxX, reach, out long lowX, out long highX) &
+                Window(d.Y, minY, maxY, reach, out long lowY, out long highY) &
+                Window(d.Z, minZ, maxZ, reach, out long lowZ, out long highZ);
+            for (int w = 0; open && w < world.Count; w++)
             {
-                if (!Near(a.Position.X, d.X, minX, maxX, reach) || !Near(a.Position.Y, d.Y, minY, maxY, reach) ||
-                    !Near(a.Position.Z, d.Z, minZ, maxZ, reach)) continue;
+                var a = world[w];
+                if (a.Position.X < lowX || a.Position.X > highX || a.Position.Y < lowY || a.Position.Y > highY ||
+                    a.Position.Z < lowZ || a.Position.Z > highZ) continue;
                 foreach (var b in local)
                 {
                     if (!a.Compatible(b)) continue;
@@ -111,9 +115,8 @@ namespace Brickora.Core
                 if (original != null && original.Pose.Equals(pose))
                 { preview = original; return true; }
                 if (!definition.TryCreate(id, ink, pose, out var part)) continue;
-                // Cheap collision rejection first; full validation (ambiguous
-                // mates, connectivity after a move) only for survivors.
-                if (assembly.CollidesWithOthers(part, moving)) continue;
+                // Collisions, mates and connectivity, checked against what the
+                // assembly keeps about the rest of the figure for this drag.
                 if (moving < 0 ? assembly.CanPlace(part) : assembly.CanMove(id, part))
                 { preview = part; return true; }
             }
@@ -163,22 +166,33 @@ namespace Brickora.Core
         }
         static long Mod(long value, long step) { long m = value % step; return m < 0 ? m + step : m; }
 
-        // Is world coordinate w inside [desired+lo-reach, desired+hi+reach]?
-        // Computed in decimal so extreme lattice coordinates cannot overflow.
-        static bool Near(long w, long desired, long lo, long hi, long reach)
+        // The world coordinates w with desired+lo-reach <= w <= desired+hi+reach,
+        // as a range of longs. Computed once per search, in decimal so extreme
+        // lattice coordinates cannot overflow; false when no long is inside.
+        static bool Window(long desired, long lo, long hi, long reach, out long low, out long high)
         {
-            decimal value = w, centre = desired;
-            return value >= centre + lo - reach && value <= centre + hi + reach;
+            decimal from = (decimal)desired + lo - reach, to = (decimal)desired + hi + reach;
+            low = long.MinValue; high = long.MaxValue;
+            if (from > to || from > long.MaxValue || to < long.MinValue) return false;
+            if (from > long.MinValue) low = (long)from;
+            if (to < long.MaxValue) high = (long)to;
+            return true;
         }
 
         static double DistanceSquared(SpatialPoint a, SpatialPoint b)
         {
-            // Subtract in decimal before conversion: no signed overflow or
-            // loss of short-distance precision at extreme lattice coordinates.
-            double x = (double)((decimal)a.X - b.X);
-            double y = (double)((decimal)a.Y - b.Y);
-            double z = (double)((decimal)a.Z - b.Z);
+            double x = Difference(a.X, b.X), y = Difference(a.Y, b.Y), z = Difference(a.Z, b.Z);
             return x*x + y*y + z*z;
+        }
+        // a-b as a double. Within 2^53 the long difference is exact; beyond
+        // that, or on signed overflow, subtract in decimal before converting.
+        const long Exact = 1L << 53;
+        static double Difference(long a, long b)
+        {
+            long d = unchecked(a - b);
+            bool overflow = ((a ^ b) & (a ^ d)) < 0;
+            if (!overflow && d > -Exact && d < Exact) return d;
+            return (double)((decimal)a - b);
         }
     }
 }

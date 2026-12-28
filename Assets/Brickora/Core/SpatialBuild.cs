@@ -41,26 +41,40 @@ namespace Brickora.Core
             Supply = entries.AsReadOnly();
         }
 
+        // Parts in use per kind and the next free ID, counted once per
+        // snapshot (a drag asks for both on every preview).
+        IReadOnlyList<SpatialPart> countedFor;
+        readonly Dictionary<(string, Ink), int> used = new Dictionary<(string, Ink), int>();
+        int nextId;
+        void Count()
+        {
+            var parts = Parts;
+            if (ReferenceEquals(parts, countedFor)) return;
+            used.Clear();
+            var ids = new HashSet<int>();
+            foreach (var part in parts)
+            {
+                var kind = (part.Definition.Key, part.Ink);
+                used.TryGetValue(kind, out int n);
+                used[kind] = n + 1;
+                ids.Add(part.Id);
+            }
+            nextId = 0;
+            if (parts.Count < SpatialAssembly.MaxParts) { nextId = 1; while (ids.Contains(nextId)) nextId++; }
+            countedFor = parts;
+        }
+
         public int Remaining(string key, Ink ink)
         {
             if (!stock.TryGetValue((key, ink), out int count)) return 0;
-            foreach (var part in Parts)
-                if (part.Definition.Key == key && part.Ink == ink) count--;
-            return count;
+            Count();
+            return used.TryGetValue((key, ink), out int taken) ? count - taken : count;
         }
 
         // Smallest unused positive ID; preview doesn't reserve anything.
         public int NextId
         {
-            get
-            {
-                if (Parts.Count >= SpatialAssembly.MaxParts) return 0;
-                var used = new HashSet<int>();
-                foreach (var part in Parts) used.Add(part.Id);
-                int id = 1;
-                while (used.Contains(id)) id++;
-                return id;
-            }
+            get { Count(); return nextId; }
         }
         bool Canonical(SpatialPart part) => part != null && part.Definition != null &&
             Catalog.TryGet(part.Definition.Key, out var known) && ReferenceEquals(known, part.Definition);

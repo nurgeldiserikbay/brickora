@@ -11,6 +11,9 @@ from pathlib import Path
 
 PAGE = 16384
 MACHINES = {"arm64-v8a": 183, "x86_64": 62}
+# 32-bit ARM, for devices such as the Galaxy Tab A 10.1 (2019) that run a
+# 32-bit Android. Those use 4 KiB pages only, so no 16 KiB check applies.
+MACHINES_32 = {"armeabi-v7a": 40}
 
 
 def check_elf(stream, size, machine):
@@ -41,6 +44,17 @@ def check_elf(stream, size, machine):
         raise ValueError("no load segments")
 
 
+def check_elf32(stream, size, machine):
+    header = stream.read(52)
+    if len(header) != 52 or header[:4] != b"\x7fELF" or header[4:7] != b"\x01\x01\x01":
+        raise ValueError("expected little-endian ELF32")
+    elf_type, elf_machine, version, _, phoff, _, _, ehsize, phentsize, phnum = struct.unpack("<HHIIIIIHHH", header[16:46])
+    if elf_type != 3 or elf_machine != machine or version != 1 or ehsize != 52:
+        raise ValueError("unexpected ELF type, architecture or header")
+    if phoff < 52 or phentsize != 32 or not 0 < phnum <= 4096 or phoff + phentsize * phnum > size:
+        raise ValueError("invalid program header table")
+
+
 def check_archive(path):
     bundle = path.suffix.lower() == ".aab"
     if not bundle and path.suffix.lower() != ".apk":
@@ -50,13 +64,14 @@ def check_archive(path):
         if len(names) != len(set(names)):
             raise ValueError("duplicate archive entries")
         expected = (
-            ("BundleConfig.pb", "base/manifest/AndroidManifest.xml", "base/lib/arm64-v8a/libil2cpp.so")
-            if bundle else ("AndroidManifest.xml", "lib/arm64-v8a/libil2cpp.so")
+            ("BundleConfig.pb", "base/manifest/AndroidManifest.xml", "base/lib/arm64-v8a/libil2cpp.so",
+             "base/lib/armeabi-v7a/libil2cpp.so")
+            if bundle else ("AndroidManifest.xml", "lib/arm64-v8a/libil2cpp.so", "lib/armeabi-v7a/libil2cpp.so")
         )
         for name in expected:
             if name not in names or archive.getinfo(name).file_size == 0:
                 raise ValueError("missing or empty " + name)
-        checked = 0
+        checked = checked32 = 0
         for entry in archive.infolist():
             parts = entry.filename.split("/")
             if not entry.filename.endswith(".so"):
@@ -67,17 +82,23 @@ def check_archive(path):
                 abi = parts[1]
             else:
                 continue
-            if abi not in MACHINES:
-                raise ValueError("unexpected non-64-bit ABI: " + abi)
+            if abi not in MACHINES and abi not in MACHINES_32:
+                raise ValueError("unexpected ABI: " + abi)
             try:
                 with archive.open(entry) as stream:
-                    check_elf(stream, entry.file_size, MACHINES[abi])
+                    if abi in MACHINES:
+                        check_elf(stream, entry.file_size, MACHINES[abi])
+                    else:
+                        check_elf32(stream, entry.file_size, MACHINES_32[abi])
             except ValueError as error:
                 raise ValueError(entry.filename + ": " + str(error)) from error
-            checked += 1
+            if abi in MACHINES:
+                checked += 1
+            else:
+                checked32 += 1
         if not checked:
             raise ValueError("no native libraries checked")
-    print(f"PASS ELF 16 KiB PT_LOAD alignment: {checked} libraries")
+    print(f"PASS ELF 16 KiB PT_LOAD alignment: {checked} libraries; 32-bit ARM: {checked32} libraries")
 
 
 def run_bundletool(java, jar, *args):

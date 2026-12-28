@@ -84,7 +84,12 @@ namespace Brickora.Editor
                 PlayerSettings.Android.minSdkVersion=AndroidSdkVersions.AndroidApiLevel26;
                 PlayerSettings.Android.targetSdkVersion=release?(AndroidSdkVersions)36:AndroidSdkVersions.AndroidApiLevelAuto;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
-                PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+                // Every architecture Unity 6.6 still builds: 32-bit ARM too, for
+                // tablets that run a 32-bit Android on a 64-bit chip (Galaxy Tab A
+                // 10.1 2019). Play hands each device only its own part, so downloads
+                // do not grow. (x86-64 is gone from Unity 6.6; Intel Chromebooks
+                // run the ARM build through their own translation.)
+                PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64|AndroidArchitecture.ARMv7;
 #if UNITY_ANDROID
                 // Function names for native crash reports travel inside the AAB;
                 // Google Play keeps them and never sends them to phones.

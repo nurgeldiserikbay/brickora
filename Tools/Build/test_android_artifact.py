@@ -17,6 +17,12 @@ def elf(alignment=16384, machine=183, kind=1, offset=0, vaddr=0):
             + struct.pack("<IIQQQQQQ", kind, 5, offset, vaddr, vaddr, 120, 120, alignment))
 
 
+def elf32(machine=40, phnum=1):
+    ident = b"\x7fELF\x01\x01\x01" + bytes(9)
+    return (struct.pack("<16sHHIIIIIHHHHHH", ident, 3, machine, 1, 0, 52, 0, 0, 52, 32, phnum, 0, 0, 0)
+            + struct.pack("<IIIIIIII", 1, 0, 0, 0, 120, 120, 5, 4096))
+
+
 class ArtifactChecks(unittest.TestCase):
     def test_good_elf(self):
         data = elf()
@@ -33,7 +39,7 @@ class ArtifactChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "sample.aab"
             base = {"BundleConfig.pb": b"x", "base/manifest/AndroidManifest.xml": b"x",
-                    "base/lib/arm64-v8a/libil2cpp.so": elf()}
+                    "base/lib/arm64-v8a/libil2cpp.so": elf(), "base/lib/armeabi-v7a/libil2cpp.so": elf32()}
             def write(entries):
                 with zipfile.ZipFile(path, "w") as z:
                     for key, data in entries.items():
@@ -42,8 +48,16 @@ class ArtifactChecks(unittest.TestCase):
             check_archive(path)
             for extra in ({"feature/lib/arm64-v8a/libplugin.so": elf(4096)},
                           {"base/lib/armeabi-v7a/libplugin.so": elf()},
+                          {"base/lib/armeabi-v7a/libplugin.so": elf32(machine=3)},
+                          {"base/lib/armeabi-v7a/libplugin.so": elf32(phnum=0)},
+                          {"base/lib/x86/libplugin.so": elf32(machine=3)},
                           {"base/lib/arm64-v8a/libil2cpp.so": b""}):
                 write({**base, **extra})
+                with self.assertRaises(ValueError):
+                    check_archive(path)
+            # Without its 32-bit half the bundle would miss 32-bit tablets.
+            for missing in ("base/lib/armeabi-v7a/libil2cpp.so", "base/lib/arm64-v8a/libil2cpp.so"):
+                write({key: data for key, data in base.items() if key != missing})
                 with self.assertRaises(ValueError):
                     check_archive(path)
             write({"BundleConfig.pb": b"x"})

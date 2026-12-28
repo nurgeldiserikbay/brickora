@@ -579,7 +579,7 @@ namespace Brickora
         void Update()
         {
             try{if(Input.GetKeyDown(KeyCode.Escape))BackNavigation();else KeyboardShortcuts();}catch(InvalidOperationException){}
-            DrawPictures();UpdateReview();
+            FitOrientation();DrawPictures();UpdateReview();
             safeArea=Screen.safeArea;
             if(safeArea.width<1||safeArea.height<1)safeArea=new Rect(0,0,Screen.width,Screen.height);
             uiOrigin=new Vector2(safeArea.x,Screen.height-safeArea.yMax);

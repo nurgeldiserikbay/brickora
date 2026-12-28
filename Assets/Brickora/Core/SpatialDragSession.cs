@@ -20,10 +20,14 @@ namespace Brickora.Core
         public SpatialPart Preview { get; private set; }
         public SpatialDragSession(SpatialBuild build) { this.build=build??throw new ArgumentNullException(nameof(build)); }
 
+        // Recent answers for this gesture: the search is deterministic for a
+        // snapshot, and one finger move asks for the same pose more than once.
+        const int Remembered=8;
+        readonly List<(SpatialPose desired,double radius,SpatialPart preview)> recent=new List<(SpatialPose,double,SpatialPart)>(Remembered);
         public bool BeginPlace(int pointerId,string partKey,Ink color)
         {
             if(Active || build.NextId==0 || build.Remaining(partKey,color)<=0)return false;
-            baseline=build.Parts;pointer=pointerId;key=partKey;ink=color;movingId=0;Preview=null;
+            baseline=build.Parts;pointer=pointerId;key=partKey;ink=color;movingId=0;Preview=null;recent.Clear();
             return true;
         }
         public bool BeginMove(int pointerId,int id)
@@ -31,7 +35,7 @@ namespace Brickora.Core
             if(Active||id<=0)return false;
             foreach(var part in build.Parts)if(part.Id==id)
             {
-                baseline=build.Parts;pointer=pointerId;movingId=id;key=part.Definition.Key;ink=part.Ink;Preview=null;
+                baseline=build.Parts;pointer=pointerId;movingId=id;key=part.Definition.Key;ink=part.Ink;Preview=null;recent.Clear();
                 return true;
             }
             return false;
@@ -40,11 +44,15 @@ namespace Brickora.Core
         {
             if(!Active||pointerId!=pointer)return false;
             if(!ReferenceEquals(baseline,build.Parts)){Cancel();return false;}
+            foreach(var seen in recent)
+                if(seen.desired.Equals(desired)&&seen.radius.Equals(radius)){Preview=seen.preview;return Preview!=null;}
             SpatialPart candidate;
             bool valid=IsMoving
                 ?build.TryPreviewMove(movingId,desired,radius,out candidate)
                 :build.TryPreviewPlace(key,ink,desired,radius,out candidate);
             Preview=valid?candidate:null;
+            if(recent.Count==Remembered)recent.RemoveAt(0);
+            recent.Add((desired,radius,Preview));
             return valid;
         }
         // Clear an invalid projection (e.g. finger outside the scene), not the
@@ -72,6 +80,6 @@ namespace Brickora.Core
             Cancel();return true;
         }
         public void Cancel()
-        { baseline=null;key=null;movingId=0;Preview=null; }
+        { baseline=null;key=null;movingId=0;Preview=null;recent.Clear(); }
     }
 }

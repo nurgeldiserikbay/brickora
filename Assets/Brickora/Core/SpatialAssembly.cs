@@ -78,6 +78,7 @@ namespace Brickora.Core
         }
         // The rest of the snapshot is already known to be valid: only the
         // changed part needs collision tests, then connectivity is rebuilt.
+        // Commits use this; previews use the quicker Fits, which agrees.
         static bool ValidateChanged(SpatialPart[] candidate,int changed,out SpatialConnectivity result)
         {
             result=null;
@@ -131,6 +132,164 @@ namespace Brickora.Core
         {
             parts=candidate;view=Array.AsReadOnly(parts);graph=next;
             freeCache=null;freeCacheMoving=int.MinValue;
+            whole=null;without=null;
+        }
+
+        // What a placement check needs to know about the snapshot without
+        // one part (the dragged one; -1 for none): where its connectors are
+        // and which are taken, its separate pieces and which of them stand
+        // on the floor, and its volumes sorted along X. Built once per
+        // snapshot and drag, so a candidate pose only looks at itself.
+        sealed class Surroundings
+        {
+            public int Excluded,Count,Pieces,Floating;
+            public long Floor=long.MaxValue;
+            public SpatialConnectivity Graph;
+            public Dictionary<SpatialPoint,int> Head;
+            public int[] Next,Owner,Index;
+            public SpatialConnector[] Entry;
+            public bool[] Stands;
+            public HashSet<int> Ids;
+            public SpatialBounds[] Volumes;
+            public long[] VolumeMinX;
+            public long Widest;
+            public bool Sorted;
+            public readonly List<int> Joined=new List<int>();
+            // Does q overlap any volume? Only the slab of volumes that can
+            // reach q along X is tested.
+            public bool Hits(SpatialBounds q)
+            {
+                int start=0;
+                if(Sorted)
+                {
+                    long from;
+                    try{from=checked(q.Min.X-Widest);}catch(OverflowException){from=long.MinValue;}
+                    int lo=0,hi=VolumeMinX.Length;
+                    while(lo<hi){int mid=(lo+hi)>>1;if(VolumeMinX[mid]<from)lo=mid+1;else hi=mid;}
+                    start=lo;
+                }
+                for(int i=start;i<Volumes.Length;i++)
+                {
+                    if(Sorted&&VolumeMinX[i]>=q.Max.X)break;
+                    if(q.Intersects(Volumes[i]))return true;
+                }
+                return false;
+            }
+        }
+        Surroundings whole,without;
+        Surroundings Around(int excluded)
+        {
+            var cached=excluded<0?whole:without;
+            if(cached!=null&&cached.Excluded==excluded)return cached;
+            var graphOf=graph;
+            if(excluded>=0)
+            {
+                // The dragged part keeps its slot without connectors, so part
+                // indices stay those of the snapshot; it is a piece of its own.
+                var lists=new IReadOnlyList<SpatialConnector>[parts.Length];
+                for(int i=0;i<parts.Length;i++)lists[i]=i==excluded?(IReadOnlyList<SpatialConnector>)Array.Empty<SpatialConnector>():parts[i].Connectors;
+                if(!SpatialConnectivity.TryBuild(lists,out graphOf))return null;
+            }
+            var s=new Surroundings{Excluded=excluded,Graph=graphOf,Count=parts.Length-(excluded>=0?1:0),
+                Pieces=graphOf.ComponentCount-(excluded>=0?1:0),Ids=new HashSet<int>(),Stands=new bool[parts.Length]};
+            var bottoms=new long[parts.Length];
+            int connectors=0;
+            var volumes=new List<SpatialBounds>();
+            for(int i=0;i<parts.Length;i++)
+            {
+                if(i==excluded)continue;
+                var part=parts[i];
+                s.Ids.Add(part.Id);
+                bottoms[i]=Bottom(part);s.Floor=Math.Min(s.Floor,bottoms[i]);
+                connectors+=part.Connectors.Count;
+                volumes.AddRange(part.Bounds);
+            }
+            for(int i=0;i<parts.Length;i++)if(i!=excluded&&bottoms[i]==s.Floor)s.Stands[graphOf.ComponentOf(i)]=true;
+            var counted=new bool[parts.Length];
+            for(int i=0;i<parts.Length;i++)
+            {
+                if(i==excluded)continue;
+                int piece=graphOf.ComponentOf(i);
+                if(counted[piece])continue;
+                counted[piece]=true;
+                if(!s.Stands[piece])s.Floating++;
+            }
+            s.Head=new Dictionary<SpatialPoint,int>(connectors);
+            s.Next=new int[connectors];s.Owner=new int[connectors];s.Index=new int[connectors];s.Entry=new SpatialConnector[connectors];
+            int k=0;
+            for(int i=0;i<parts.Length;i++)
+            {
+                if(i==excluded)continue;
+                var list=parts[i].Connectors;
+                for(int j=0;j<list.Count;j++,k++)
+                {
+                    var c=list[j];
+                    s.Owner[k]=i;s.Index[k]=j;s.Entry[k]=c;
+                    s.Next[k]=s.Head.TryGetValue(c.Position,out int head)?head:-1;
+                    s.Head[c.Position]=k;
+                }
+            }
+            volumes.Sort((a,b)=>a.Min.X.CompareTo(b.Min.X));
+            s.Volumes=volumes.ToArray();
+            s.VolumeMinX=new long[s.Volumes.Length];
+            s.Sorted=true;
+            for(int i=0;i<s.Volumes.Length;i++)
+            {
+                s.VolumeMinX[i]=s.Volumes[i].Min.X;
+                try{s.Widest=Math.Max(s.Widest,checked(s.Volumes[i].Max.X-s.Volumes[i].Min.X));}
+                catch(OverflowException){s.Sorted=false;}
+            }
+            if(excluded<0)whole=s;else without=s;
+            return s;
+        }
+        // The same answer as ValidateChanged on the snapshot with the part
+        // added (or put in place of the excluded one), without rebuilding the
+        // connections of the whole figure: the rest is known to be valid, so
+        // only the new part's own connectors, volumes and pieces matter.
+        bool Fits(SpatialPart part,int excluded)
+        {
+            if(part==null||part.Bounds.Count==0)return false;
+            var s=Around(excluded);
+            if(s==null)return ValidateChanged(excluded<0?Added(part):Replaced(excluded,part),excluded<0?parts.Length:excluded,out _);
+            if(s.Count+1>MaxParts||s.Ids.Contains(part.Id))return false;
+            foreach(var volume in part.Bounds)if(!volume.IsValid||s.Hits(volume))return false;
+            var own=part.Connectors;
+            for(int i=0;i<own.Count;i++)
+            {
+                var c=own[i];
+                if(!c.IsValid)return false;
+                for(int j=0;j<i;j++)
+                {
+                    var o=own[j];
+                    if(o.Face==c.Face&&o.Kind==c.Kind&&o.Position.Equals(c.Position))return false;
+                }
+            }
+            // A connector takes at most one mate, and only a free one.
+            var joined=s.Joined;joined.Clear();
+            for(int i=0;i<own.Count;i++)
+            {
+                var c=own[i];
+                if(!s.Head.TryGetValue(c.Position,out int k))continue;
+                int mate=-1;
+                for(;k>=0;k=s.Next[k])
+                {
+                    if(!c.Mates(s.Entry[k]))continue;
+                    if(mate>=0)return false;
+                    mate=k;
+                }
+                if(mate<0)continue;
+                if(s.Graph.IsOccupied(s.Owner[mate],s.Index[mate]))return false;
+                int piece=s.Graph.ComponentOf(s.Owner[mate]);
+                if(!joined.Contains(piece))joined.Add(piece);
+            }
+            // The new part joins the pieces it touches into one.
+            if(s.Pieces-joined.Count+1<=1)return true;
+            // Otherwise every piece must stand on the floor (see Grounded).
+            long bottom=Bottom(part);
+            if(bottom<s.Floor)return false;
+            int floating=0;bool standing=false;
+            foreach(int piece in joined)if(s.Stands[piece])standing=true;else floating++;
+            return floating==s.Floating&&(bottom==s.Floor||standing);
         }
         List<SpatialConnector> freeCache;
         int freeCacheMoving=int.MinValue;
@@ -155,13 +314,7 @@ namespace Brickora.Core
             freeCache=world;freeCacheMoving=moving;
             return world;
         }
-        // Cheap broad test used by drag previews before full validation.
-        internal bool CollidesWithOthers(SpatialPart part,int ignoreIndex)
-        {
-            for(int i=0;i<parts.Length;i++)
-                if(i!=ignoreIndex&&Collides(part,parts[i]))return true;
-            return false;
-        }
+
         static void Push(List<SpatialPart[]> stack,SpatialPart[] state)
         {
             if(stack.Count==HistoryLimit)stack.RemoveAt(0);
@@ -203,7 +356,9 @@ namespace Brickora.Core
             Array.Copy(parts,0,next,0,index);
             Array.Copy(parts,index+1,next,index,parts.Length-index-1);return next;
         }
-        public bool CanPlace(SpatialPart part)=>parts.Length<MaxParts&&part!=null&&ValidateChanged(Added(part),parts.Length,out _);
+        public bool CanPlace(SpatialPart part)=>parts.Length<MaxParts&&part!=null&&Fits(part,-1);
+        // The full rebuild Fits stands in for; kept to check one against the other.
+        internal bool CanPlaceFull(SpatialPart part)=>parts.Length<MaxParts&&part!=null&&ValidateChanged(Added(part),parts.Length,out _);
         public bool Place(SpatialPart part)=>parts.Length<MaxParts&&part!=null&&Commit(Added(part),parts.Length);
         bool ValidReplacement(int index,SpatialPart replacement)
         {
@@ -224,6 +379,11 @@ namespace Brickora.Core
             return index>=0&&parts[index].Definition!=null&&parts[index].Definition.TryCreate(id,parts[index].Ink,pose,out var replacement)&&Move(id,replacement);
         }
         public bool CanMove(int id,SpatialPart replacement)
+        {
+            int index=Find(id);
+            return ValidReplacement(index,replacement)&&Fits(replacement,index);
+        }
+        internal bool CanMoveFull(int id,SpatialPart replacement)
         {
             int index=Find(id);
             return ValidReplacement(index,replacement)&&ValidateChanged(Replaced(index,replacement),index,out _);

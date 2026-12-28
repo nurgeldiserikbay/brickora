@@ -46,8 +46,10 @@ namespace Brickora.Editor
             PlayerSettings.productName="Brickora";
             PlayerSettings.companyName="The Light Come";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android,"com.thelightcome.brickora");
-            // S1 mobile-first UI uses portrait; responsive landscape remains for larger views.
-            PlayerSettings.defaultInterfaceOrientation=UIOrientation.Portrait;
+            // Free rotation in the manifest, so Play also offers the game to
+            // devices that cannot stand upright; at run time phones are held
+            // upright and wide devices may turn (BrickoraGame.Orientation).
+            PlayerSettings.defaultInterfaceOrientation=UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;
             PlayerSettings.allowedAutorotateToLandscapeRight=true;
             PlayerSettings.allowedAutorotateToPortrait=true;

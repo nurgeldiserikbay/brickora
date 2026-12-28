@@ -70,6 +70,8 @@ namespace Brickora
             // Only where ad consent has to stay changeable (EEA, UK, ...).
             privacyButton=Press(list,"Privacy options","Lock",ShowAdPrivacy,Kit.Sand,0,48,24,16);privacyButton.style.marginTop=12;privacyButton.style.marginBottom=8;privacyButton.style.display=DisplayStyle.None;
             CreateShop(list);
+            // Rows keep their height and scroll instead (a tablet held sideways).
+            foreach(var child in list.Children())child.style.flexShrink=0;
         }
         void UpdateRetainedSettings(float w,float h)
         {

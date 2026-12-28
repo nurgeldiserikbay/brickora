@@ -657,6 +657,8 @@ namespace Brickora
                 Expect(!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Snap,3).name.StartsWith("Brickora-")&&!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Complete).name.StartsWith("Brickora-"),"recorded sounds are in the build");
                 yield return CheckMusic();
                 g.settingsOpen=true;yield return Shot("settings");
+                var qualityRow=g.qualityButtons[0].parent.layout;
+                Expect(qualityRow.height>=47&&qualityRow.yMax<=g.qualityNote.layout.yMin+1,$"settings rows keep their height and scroll when the screen is short (row {qualityRow.height:0} high)");
                 Expect(g.privacyButton!=null&&g.privacyButton.style.display.value==UnityEngine.UIElements.DisplayStyle.None,"no privacy button without ads");
                 var consent=new TestAds();Ads=consent;yield return Shot("settings-privacy",.8f);
                 Expect(g.privacyButton.style.display.value==UnityEngine.UIElements.DisplayStyle.Flex,"privacy options show where consent asks for them");
