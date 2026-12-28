@@ -4,6 +4,7 @@ Brickora shows ads through Google AdMob on Android. Two kinds only, no banners:
 
 - **Video for a star** (rewarded): offered on the level-complete card only when a hint cost a star; watching it gives the star back once.
 - **Break between levels** (interstitial): only on the way to the next level, never while building. Rules in `Assets/Brickora/Core/AdPolicy.cs`: none in the first world (12 levels), at least 3 finished levels and 4 minutes apart, not in the first 2 minutes of a session, not within 5 minutes of a rewarded video, at most 5 per session.
+- **Break on the way into a build** (interstitial): in free build, once the player keeps at least two builds, opening a build or making a new one may first show a full-screen ad. At least 90 seconds apart (`SecondsBetweenBuildBreaks`), not within 5 minutes of a rewarded video; it does not use up the 5 level breaks of a session, but the next level break waits its 4 minutes. Never while building.
 
 ## Where things are
 

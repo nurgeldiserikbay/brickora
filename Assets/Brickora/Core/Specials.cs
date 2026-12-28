@@ -94,6 +94,32 @@ namespace Brickora.Core
 
         // A sandbox is a puzzle that can never be complete: its one target
         // part is only there because a puzzle needs one.
+        // What the player calls a build: at most this many letters.
+        public const int NameLength = 20;
+        // A name as typed, made safe to show: one line, no markup, only letters
+        // the game's fonts draw (Latin and Cyrillic), single spaces, not too long.
+        // Empty when nothing is left, which means the build keeps its number.
+        public static string CleanName(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            var text = new System.Text.StringBuilder(raw.Length);
+            foreach (char c in raw)
+            {
+                char k = char.IsWhiteSpace(c) || char.IsControl(c) ? ' ' : c;
+                if (!Drawn(k)) continue;
+                if (k == ' ' && (text.Length == 0 || text[text.Length - 1] == ' ')) continue;
+                text.Append(k);
+            }
+            string name = text.ToString().Trim();
+            return name.Length > NameLength ? name.Substring(0, NameLength).TrimEnd() : name;
+        }
+        // A letter a name may have: printable Latin without markup brackets,
+        // the Latin-1 letters and the Russian and Ukrainian alphabet.
+        public static bool Drawn(char k) =>
+            k >= ' ' && k <= '~' && k != '<' && k != '>'
+            || k >= '\u00a1' && k <= '\u00ff' && k != '\u00ad'
+            || k >= '\u0400' && k <= '\u045f' || k == '\u0490' || k == '\u0491';
+
         // Each of the player's builds is its own sandbox under its own name,
         // which is also what its save is kept under.
         public static Puzzle Create(SpatialCatalog catalog, string name = Name)

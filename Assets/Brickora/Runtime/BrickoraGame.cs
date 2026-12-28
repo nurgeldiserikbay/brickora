@@ -597,6 +597,7 @@ namespace Brickora
         {
             CancelAllPointers();restartConfirm=false;
             if(ConfirmOpen){CloseConfirm();return;}
+            if(NameOpen){CloseName();return;}
             if(sceneOpen){CloseScene();return;}
             if(Celebrating&&RetainedHudActive){SkipCelebration();return;}
             if(helpOpen){CloseHelp();return;}

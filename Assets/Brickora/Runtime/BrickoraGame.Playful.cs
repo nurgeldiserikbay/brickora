@@ -402,7 +402,7 @@ namespace Brickora
         void UpdatePlayfulHud(float w,float h)
         {
             LayoutPlayfulHud(w,h,PlayfulFooterHeight);
-            if(hudName.text!=ShownName)hudName.text=ShownName;hudName.parent.style.opacity=1;
+            if(hudName.text!=ShownName){hudName.text=ShownName;HeadingFont(hudName);}hudName.parent.style.opacity=1;
             UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);UpdateBrickMenu(w,h);
             if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
             UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();

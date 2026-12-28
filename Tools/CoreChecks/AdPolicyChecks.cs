@@ -22,6 +22,17 @@ internal static class AdPolicyChecks
         p.AdsRemoved = true; Require(!p.MayShowBreak(Worlds.Size + 4, 9999), "ads can be removed"); p.AdsRemoved = false;
         int shown = 0; for (double now = 1000; now < 90000; now += 60) { p.LevelFinished(); if (p.MayShowBreak(Worlds.Size + 20, now)) { p.BreakShown(now); shown++; } }
         Require(shown == AdPolicy.PerSession - 1, "a session has a limit");
+        var b = new AdPolicy(0);
+        Require(!b.MayShowBuildBreak(1, 9999) && b.MayShowBuildBreak(2, 10), "a build break comes with the second build, not the first");
+        b.BuildBreakShown(10);
+        Require(!b.MayShowBuildBreak(3, 10 + AdPolicy.SecondsBetweenBuildBreaks - 1) && b.MayShowBuildBreak(3, 10 + AdPolicy.SecondsBetweenBuildBreaks), "build breaks keep a gap");
+        for (int i = 0; i < AdPolicy.LevelsBetween; i++) b.LevelFinished();
+        Require(!b.MayShowBreak(Worlds.Size, 200) && b.MayShowBreak(Worlds.Size, 10 + AdPolicy.SecondsBetween), "a build break keeps a level break away for a while");
+        b.RewardWatched(1000); Require(!b.MayShowBuildBreak(2, 1100) && b.MayShowBuildBreak(2, 1000 + AdPolicy.SecondsAfterReward), "no build break soon after a rewarded video");
+        b.AdsRemoved = true; Require(!b.MayShowBuildBreak(5, 99999), "Remove ads removes build breaks too");
+        int builds = 0; var c = new AdPolicy(0); for (double now = 0; now < 1000; now += 30) if (c.MayShowBuildBreak(2, now)) { c.BuildBreakShown(now); builds++; }
+        for (int i = 0; i < AdPolicy.LevelsBetween; i++) c.LevelFinished();
+        Require(builds > 0 && c.MayShowBreak(Worlds.Size, 1000 + AdPolicy.SecondsBetween), $"build breaks ({builds}) do not use up the level breaks");
         Require(!AdPolicy.MayOfferStar(3, false) && AdPolicy.MayOfferStar(2, false) && !AdPolicy.MayOfferStar(1, true) && !AdPolicy.MayOfferStar(0, false), "a star video is offered only when a star is missing");
     }
 

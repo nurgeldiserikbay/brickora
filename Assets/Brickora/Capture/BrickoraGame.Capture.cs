@@ -347,8 +347,18 @@ namespace Brickora
                 int firstBricks=BricksIn(g.BuildSave(0));
                 g.OpenBuilds();for(int f=0;f<8;f++)yield return null;yield return Shot("my-builds-one",1f);
                 Expect(g.libraryOpen&&g.buildsMode&&Shown(g.buildsHud)&&!Shown(g.libraryHud)&&g.buildTiles.Count==1&&g.buildTiles[0].art.image!=null&&g.buildTiles[0].detail.text==$"{firstBricks} bricks",$"My builds lists Build 1 with its picture ({firstBricks} bricks)");
-                g.NewBuild();yield return null;yield return null;
-                Expect(g.Sandbox&&!g.libraryOpen&&g.BuildCount==0&&g.buildIds.Count==2&&g.ShownName=="Build 2"&&g.hudName.text=="Build 2",$"a new build opens empty ({g.ShownName})");
+                // One build: no ad on the way in.
+                var ads=new TestAds();Ads=ads;g.adPolicy=new Core.AdPolicy(Time.realtimeSinceStartupAsDouble);
+                g.AskOpenBuild(0);yield return null;
+                Expect(ads.Breaks==0&&g.Sandbox&&g.ShownName=="Build 1","the only build opens without an ad");
+                Ads=null;g.OpenBuilds();for(int f=0;f<4;f++)yield return null;
+                // A new build is named first; the number is offered.
+                g.AskNewBuild();for(int f=0;f<6;f++)yield return null;
+                Expect(g.NameOpen&&g.nameField.value=="Build 2"&&g.buildIds.Count==1&&g.nameField.panel!=null&&g.nameField.worldBound.height>40,$"New build asks for a name, Build 2 offered ({g.nameField.value})");
+                yield return Shot("name-new-build",.6f);
+                Expect(g.nameField.focusController?.focusedElement!=null,"the name is ready to type over");
+                g.SubmitName();yield return null;yield return null;
+                Expect(!g.NameOpen&&g.Sandbox&&!g.libraryOpen&&g.BuildCount==0&&g.buildIds.Count==2&&g.ShownName=="Build 2"&&g.hudName.text=="Build 2",$"a new build opens empty ({g.ShownName})");
                 // The new kinds of brick go in.
                 int second=g.buildId,placed=PlaceAt(Core.Shape.PlateHuge,Core.Ink.Green,0,0,0)+PlaceAt(Core.Shape.Eight,Core.Ink.Red,-250,32,0)+PlaceAt(Core.Shape.ArchSix,Core.Ink.Yellow,250,32,0)
                     +PlaceAt(Core.Shape.SlopeLong,Core.Ink.Blue,0,32,-200)+PlaceAt(Core.Shape.TileLong,Core.Ink.White,0,32,200);
@@ -360,10 +370,22 @@ namespace Brickora
                 yield return Shot("build-pause",.5f);g.ClosePause();
                 g.OpenBuilds();for(int f=0;f<10;f++)yield return null;yield return Shot("my-builds",1f);
                 Expect(g.buildTiles.Count==2&&g.buildTiles[0].id==second&&g.buildTiles.All(t=>t.art.image!=null)&&g.buildTiles[0].detail.text==$"{bricks} bricks","both builds are listed, newest first, each with its picture");
+                // Renaming: Cyrillic is kept, markup and emoji are not; Back cancels.
+                g.AskRenameBuild(second);for(int f=0;f<4;f++)yield return null;
+                g.nameField.value="Nope";g.BackNavigation();yield return null;
+                Expect(!g.NameOpen&&BuildTitle(second)=="Build 2"&&g.libraryOpen,"Back closes the name, nothing renamed");
+                g.AskRenameBuild(second);for(int f=0;f<4;f++)yield return null;
+                g.nameField.value="  Красный  <i>замок \U0001F680";yield return null;yield return null;
+                Expect(g.nameField.value=="  Красный  iзамок ","no emoji or markup brackets get into the field: "+g.nameField.value);
+                g.nameField.value="  Красный  замок ";g.SubmitName();for(int f=0;f<6;f++)yield return null;
+                var named=g.buildTiles.First(t=>t.id==second);
+                Expect(BuildTitle(second)=="Красный замок"&&named.title.text=="Красный замок"&&named.title.style.unityFontDefinition.keyword!=UnityEngine.UIElements.StyleKeyword.Null,$"a build takes a name in any of its letters ({BuildTitle(second)})");
+                g.RenameBuild(0,"Garden");Expect(BuildTitle(0)=="Garden","Build 1 renamed");
+                g.RenameBuild(0,"   ");Expect(BuildTitle(0)=="Build 1","an empty name gives the number back");
                 // A copy keeps every brick, and changing it leaves the first alone.
                 g.CopyBuild(second);for(int f=0;f<10;f++)yield return null;
                 int copy=g.buildIds[0];
-                Expect(g.buildIds.Count==3&&copy!=second&&g.BuildSave(copy)==g.BuildSave(second)&&g.buildTiles.Count==3&&g.buildTiles.All(t=>t.art.image!=null),$"a copy keeps every brick ({BuildTitle(copy)})");
+                Expect(g.buildIds.Count==3&&copy!=second&&g.BuildSave(copy)==g.BuildSave(second)&&g.buildTiles.Count==3&&g.buildTiles.All(t=>t.art.image!=null)&&BuildTitle(copy)=="Красный замок copy",$"a copy keeps every brick and is named after its source ({BuildTitle(copy)})");
                 yield return Shot("my-builds-copy",.6f);
                 g.OpenBuild(copy);yield return null;yield return null;
                 Expect(g.Sandbox&&g.BuildCount==bricks&&g.ShownName==BuildTitle(copy),"the copy opens with its bricks");
@@ -379,7 +401,19 @@ namespace Brickora
                 g.OpenBuild(0);yield return null;yield return null;
                 Expect(g.Sandbox&&g.BuildCount==firstBricks&&g.ShownName=="Build 1",$"Build 1 is as it was ({g.BuildCount} bricks)");
                 g.OpenBuild(second);yield return null;yield return null;
-                Expect(g.BuildCount==bricks&&g.ShownName=="Build 2","each build opens with its own bricks");
+                Expect(g.BuildCount==bricks&&g.ShownName=="Красный замок"&&g.hudName.text=="Красный замок","each build opens with its own bricks and name");
+                yield return Shot("build-named",.8f);
+                // Two builds: the way into one may pass an ad break, kept apart.
+                Ads=ads;g.adPolicy=new Core.AdPolicy(Time.realtimeSinceStartupAsDouble);
+                g.OpenBuilds();yield return null;g.AskOpenBuild(0);yield return null;
+                Expect(ads.Breaks==1&&g.Sandbox&&g.ShownName=="Build 1"&&!g.adOpen,$"with two builds, opening one may show an ad first (breaks {ads.Breaks})");
+                g.OpenBuilds();yield return null;g.AskOpenBuild(second);yield return null;
+                Expect(ads.Breaks==1&&g.ShownName=="Красный замок","not again right away");
+                g.adPolicy=new Core.AdPolicy(Time.realtimeSinceStartupAsDouble);
+                g.OpenBuilds();yield return null;g.AskNewBuild();for(int f=0;f<4;f++)yield return null;g.SubmitName();yield return null;
+                Expect(ads.Breaks==2&&g.buildIds.Count==3&&g.Sandbox&&g.BuildCount==0,$"making a new build may show one too (breaks {ads.Breaks})");
+                Ads=null;g.DeleteBuild(g.buildId);yield return null;
+                g.OpenBuild(second);yield return null;yield return null;
                 // Up to twenty builds.
                 while(g.buildIds.Count<MaxBuilds){int before=g.buildIds.Count;g.NewBuild();if(g.buildIds.Count==before)break;}
                 g.OpenBuilds();for(int f=0;f<6;f++)yield return null;

@@ -26,7 +26,7 @@ Explore 120 models in 10 worlds, from small towers and colorful objects to vehic
 - Ask for a hint when you need help finding the next piece.
 - Collect completed models and return to unfinished puzzles.
 - Build a new daily figure every day for a bonus star and keep your streak going.
-- Free build: 52 kinds of brick in every color. Keep up to 20 builds and come back to any of them.
+- Free build: 52 kinds of brick in every color. Keep up to 20 builds, give them names and come back to any of them.
 - Adjust sound, haptics and motion effects to suit your preferences.
 
 Build at your own pace. There is no timer to beat.

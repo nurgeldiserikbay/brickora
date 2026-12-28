@@ -50,6 +50,9 @@ internal static class SpecialsChecks
         // A save read for a picture lists its parts without a build to check them against.
         var drawn = new List<SpatialPart>();
         Require(SpatialBuildSave.TryReadParts("2|", SpatialCatalog.Standard, drawn) && drawn.Count == 0 && !SpatialBuildSave.TryReadParts("2|1,!!!!,0,0,0,0,0", SpatialCatalog.Standard, drawn) && drawn.Count == 0, "a save reads into parts, and a broken one into none");
+        Require(FreeBuild.CleanName("  My   castle ") == "My castle" && FreeBuild.CleanName("Замок №1") == "Замок 1" && FreeBuild.CleanName("Café") == "Café", "a build name keeps letters the fonts draw, with single spaces");
+        Require(FreeBuild.CleanName("<b>Big</b>\nhouse\t!") == "bBig/b house !" && FreeBuild.CleanName("Rocket \U0001F680") == "Rocket" && FreeBuild.CleanName(" \n ") == "" && FreeBuild.CleanName(null) == "", "a build name has no markup, line breaks or emoji");
+        Require(FreeBuild.CleanName(new string('a', 40)).Length == FreeBuild.NameLength && FreeBuild.CleanName("abcdefghijklmnopqrs tuvw") == "abcdefghijklmnopqrs", "a build name is at most " + FreeBuild.NameLength + " letters, with no space left at the end");
         var labels = FreeBuild.Shapes.Select(s => new Part(s, Ink.Red).TrayLabel).ToList();
         Require(labels.Distinct().Count() == labels.Count, "every kind in free build has its own caption: " + string.Join(", ", labels.GroupBy(l => l).Where(g => g.Count() > 1).Select(g => g.Key)));
         var sandbox = free.Spatial.CreateBuild();
