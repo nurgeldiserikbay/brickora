@@ -71,12 +71,18 @@ namespace Brickora.Core
     {
         public const string Name = "Free build";
         public const int Each = 99;
+        // Every kind there is, grouped as the All bricks sheet shows them:
+        // bricks, plates, tiles, slopes, round parts, then the special ones.
         public static readonly Shape[] Shapes =
         {
-            Shape.One, Shape.Two, Shape.Three, Shape.Four, Shape.Six, Shape.Square, Shape.Wide, Shape.WideFour,
-            Shape.PlateOne, Shape.PlateTwo, Shape.PlateFour, Shape.PlateSix, Shape.PlateSquare, Shape.PlateWide, Shape.PlateLong,
-            Shape.TileOne, Shape.TileTwo, Shape.TileSquare, Shape.SlopeTwo, Shape.SlopeSquare, Shape.CurveTwo,
-            Shape.RoundOne, Shape.RoundTwo, Shape.Cone, Shape.Dome, Shape.Arch, Shape.Window, Shape.Eye, Shape.Wheels, Shape.Barrel,
+            Shape.One, Shape.Two, Shape.Three, Shape.Four, Shape.Five, Shape.Six, Shape.Eight,
+            Shape.Square, Shape.Wide, Shape.WideFour, Shape.WideFive, Shape.WideSix, Shape.SquareThree, Shape.WideThreeFour,
+            Shape.PlateOne, Shape.PlateTwo, Shape.PlateThree, Shape.PlateFour, Shape.PlateEight,
+            Shape.PlateSquare, Shape.PlateWide, Shape.PlateLong, Shape.PlateSix, Shape.PlateBig, Shape.PlateHuge,
+            Shape.TileOne, Shape.TileTwo, Shape.TileFour, Shape.TileSquare, Shape.TileLong,
+            Shape.SlopeTwo, Shape.SlopeSquare, Shape.SlopeWide, Shape.SlopeLong, Shape.CurveTwo, Shape.CurveSquare, Shape.CurveWide,
+            Shape.RoundOne, Shape.RoundPlate, Shape.RoundTwo, Shape.RoundTwoPlate, Shape.Cone, Shape.ConeTwo, Shape.Dome, Shape.Barrel, Shape.BarrelSquare,
+            Shape.Arch, Shape.ArchSix, Shape.Window, Shape.Eye, Shape.Lamp, Shape.Wheels,
         };
 
         public static IEnumerable<SpatialStock> Supply()
@@ -88,11 +94,13 @@ namespace Brickora.Core
 
         // A sandbox is a puzzle that can never be complete: its one target
         // part is only there because a puzzle needs one.
-        public static Puzzle Create(SpatialCatalog catalog)
+        // Each of the player's builds is its own sandbox under its own name,
+        // which is also what its save is kept under.
+        public static Puzzle Create(SpatialCatalog catalog, string name = Name)
         {
             catalog ??= SpatialCatalog.Standard;
             if (!catalog.TryCreate(Shape.One.ToString(), 1, Ink.White, new SpatialPose(new SpatialPoint(50, 0, 50), 0), out var seed)) return null;
-            var puzzle = SpatialPuzzle.Sandbox(Name, catalog, seed, Supply());
+            var puzzle = SpatialPuzzle.Sandbox(name, catalog, seed, Supply());
             return puzzle == null ? null : new Puzzle(puzzle);
         }
     }

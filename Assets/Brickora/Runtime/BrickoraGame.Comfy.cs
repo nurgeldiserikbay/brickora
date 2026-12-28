@@ -323,7 +323,7 @@ namespace Brickora
             var track=Track(pauseCard,10,out pauseBarFill);track.style.marginTop=10;
             var keep=Press(pauseCard,"Keep building","Play",ClosePause,Kit.Sun,0,64,27,23);keep.style.marginTop=20;
             var tools=HudRow();tools.style.marginTop=18;tools.style.justifyContent=Justify.SpaceBetween;pauseCard.Add(tools);
-            Tool(tools,"Levels","Levels",()=>{ClosePause();OpenLibrary(false);});Tool(tools,"Settings","Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;});
+            pauseLevels=Tool(tools,"Levels","Levels",()=>{ClosePause();if(Sandbox)OpenBuilds();else OpenLibrary(false);});Tool(tools,"Settings","Settings",()=>{settingsScroll=Vector2.zero;settingsOpen=true;});
             Tool(tools,"Help","How to play",()=>helpOpen=true);Tool(tools,"Start over","Restart",AskRestart);
             var menu=Press(pauseCard,"Main menu","Home",()=>{ClosePause();CloseModelCard();CancelAllPointers();homeOpen=true;},Kit.Sand,0,50,22,17);menu.style.marginTop=16;
         }
@@ -331,13 +331,14 @@ namespace Brickora
         void AskRestart()
         {
             if(BuildCount==0){ClosePause();return;}
-            Confirm("Start over?",$"All {BuildCount} bricks of {game.Puzzle.Name} go back in the tray. Your stars stay.","Start over",RestartLevel);
+            Confirm("Start over?",Sandbox?$"All {BuildCount} bricks of {ShownName} go back in the tray.":$"All {BuildCount} bricks of {game.Puzzle.Name} go back in the tray. Your stars stay.","Start over",RestartLevel);
         }
         void RestartLevel()
         {
             ClosePause();CancelAllPointers();CloseModelCard();ClearPreview();homeOpen=false;removeMode=false;removeIndex=-1;restartConfirm=true;CancelOrRestart();
         }
 
+        UiButton pauseLevels;
         VisualElement confirmOverlay;Label confirmTitle,confirmText;UiButton confirmYes;Action confirmAction;
         bool ConfirmOpen=>confirmOverlay!=null&&confirmOverlay.style.display.value==DisplayStyle.Flex;
         void CloseConfirm(){if(confirmOverlay!=null)confirmOverlay.style.display=DisplayStyle.None;}
@@ -365,7 +366,9 @@ namespace Brickora
             pauseOverlay.style.display=pauseOpen?DisplayStyle.Flex:DisplayStyle.None;float k=Entrance(ref pauseOpened,pauseOpen);if(!pauseOpen)return;Appear(pauseCard,k);
             float cardW=Mathf.Min(w-36,390),cardH=374;HudPosition(pauseCard,40+(w-cardW)*.5f,300+Mathf.Max(12,(h-cardH)*.44f),cardW,cardH);
             int total=Mathf.Max(1,TargetCount),built=Mathf.Min(BuildCount,total);
-            pauseInfo.text=Sandbox?$"Free build: {BuildCount} bricks":$"{LevelTag}, {game.Puzzle.Name}: {built} of {total} bricks";pauseBarFill.style.width=Length.Percent(Sandbox?0:100f*built/total);pauseBarFill.parent.style.display=Sandbox?DisplayStyle.None:DisplayStyle.Flex;
+            // In free build the levels button leads to the player's builds.
+            ShowGlyph(pauseLevels.Q<Label>("Glyph"),Sandbox?"Bricks":"Levels");if(pauseLevels.parent[1] is Label pauseLevelsCaption&&pauseLevelsCaption.text!=(Sandbox?"My builds":"Levels"))pauseLevelsCaption.text=Sandbox?"My builds":"Levels";pauseLevels.tooltip=Sandbox?"My builds":"Levels";
+            pauseInfo.text=Sandbox?$"{ShownName}: {BuildCount} bricks":$"{LevelTag}, {game.Puzzle.Name}: {built} of {total} bricks";pauseBarFill.style.width=Length.Percent(Sandbox?0:100f*built/total);pauseBarFill.parent.style.display=Sandbox?DisplayStyle.None:DisplayStyle.Flex;
         }
 
         void DestroyComfy()

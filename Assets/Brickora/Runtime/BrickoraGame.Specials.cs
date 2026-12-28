@@ -77,11 +77,7 @@ namespace Brickora
             if(!DailyLevel)RefreshDaily();if(!DailyReady)return;
             Play(false);if(!DailyLevel)LoadLevel(DailyIndex);EnterBuild();
         }
-        void OpenFreeBuild()
-        {
-            if(adOpen)return;
-            Play(false);if(!Sandbox)LoadLevel(FreeIndex);EnterBuild();
-        }
+
         // Home always belongs to the path: leaving a special goes back to the
         // level the player was on. The special keeps its own save.
         void ReturnToCampaign(){if(Special)LoadLevel(Mathf.Clamp(campaignLevel,0,catalogCount-1));}
@@ -190,18 +186,36 @@ namespace Brickora
             brickMenuScroll=new ScrollView(ScrollViewMode.Vertical);brickMenuScroll.style.flexGrow=1;brickMenuScroll.style.flexBasis=0;brickMenuScroll.style.marginTop=4;ClipScroll(brickMenuScroll);
             brickMenuScroll.verticalScrollerVisibility=ScrollerVisibility.Hidden;brickMenuScroll.horizontalScrollerVisibility=ScrollerVisibility.Hidden;brickMenuCard.Add(brickMenuScroll);
             var grid=brickMenuScroll.contentContainer;grid.style.flexShrink=0;grid.style.flexDirection=FlexDirection.Row;grid.style.flexWrap=Wrap.Wrap;grid.style.paddingLeft=8;grid.style.paddingRight=8;grid.style.paddingBottom=8;
-            brickCells.Clear();
+            brickCells.Clear();string group=null;
             foreach(var kind in FreeBuild.Shapes)
             {
+                // A heading over each kind of part, so a brick is found by what it is.
+                string next=BrickGroup(kind);
+                if(next!=group)
+                {
+                    var head=ToyLabel(next,18,Kit.Ink);head.name="Group "+next;head.pickingMode=PickingMode.Ignore;head.style.width=Length.Percent(100);head.style.height=32;head.style.paddingLeft=12;head.style.marginTop=group==null?0:10;head.style.unityTextAlign=TextAnchor.MiddleLeft;grid.Add(head);group=next;
+                }
                 var shape=kind;var cell=new BrickCell{shape=shape};
                 var b=new UiButton(()=>PickBrick(shape)){text=""};b.tooltip=new Part(shape,Ink.Red).TrayLabel;b.name="Brick "+shape;Margins(b,0);Pad(b,0);Border(b,0,Color.clear);b.style.backgroundColor=Color.clear;b.style.backgroundImage=StyleKeyword.None;b.style.flexShrink=0;b.style.overflow=Overflow.Visible;
                 cell.slot=new VisualElement{pickingMode=PickingMode.Ignore};Fill(cell.slot,4,4,4,4);RoundElement(cell.slot,20);b.Add(cell.slot);
                 cell.image=new UnityEngine.UIElements.Image{scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};cell.image.style.position=Position.Absolute;b.Add(cell.image);
-                cell.label=Text(b.tooltip,12,Kit.Soft);cell.label.style.position=Position.Absolute;cell.label.style.left=0;cell.label.style.right=0;cell.label.style.height=18;b.Add(cell.label);
+                cell.label=Text(b.tooltip,b.tooltip.Length>13?10.5f:12,Kit.Soft);cell.label.style.position=Position.Absolute;cell.label.style.left=0;cell.label.style.right=0;cell.label.style.height=18;b.Add(cell.label);
                 Springy(b,false);cell.button=b;grid.Add(b);brickCells.Add(cell);
             }
         }
 
+        static string BrickGroup(Shape shape)
+        {
+            var part=new Part(shape,Ink.Red);
+            switch(part.Style)
+            {
+                case PartStyle.Brick:return part.Height==1?"Plates":"Bricks";
+                case PartStyle.Tile:return "Tiles";
+                case PartStyle.Slope:case PartStyle.Curve:return "Slopes";
+                case PartStyle.Round:case PartStyle.Cone:case PartStyle.Dome:case PartStyle.Barrel:return "Round";
+                default:return "Special";
+            }
+        }
         void OpenBrickMenu()
         {
             if(!Sandbox||completed||brickMenuOpen)return;

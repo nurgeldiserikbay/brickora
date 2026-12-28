@@ -50,10 +50,21 @@ namespace Brickora.Core
 
         public static bool TryLoad(string raw, SpatialBuild build)
         {
-            if (build == null || raw == null || raw.Length > MaxLength ||
-                !raw.StartsWith("2|", StringComparison.Ordinal)) return false;
+            if (build == null) return false;
             var staged = new List<SpatialPart>();
-            if (raw.Length == 2) return build.TryRestore(staged);
+            // Atomic stock, unique ID, volume and connectivity validation.
+            // Only successful load replaces the snapshot and clears history.
+            return TryReadParts(raw, build.Catalog, staged) && build.TryRestore(staged);
+        }
+
+        // The parts a save lists, read but not checked against a build: enough
+        // to draw a picture of it or count its bricks.
+        public static bool TryReadParts(string raw, SpatialCatalog catalog, List<SpatialPart> staged)
+        {
+            if (catalog == null || staged == null || raw == null || raw.Length > MaxLength ||
+                !raw.StartsWith("2|", StringComparison.Ordinal)) return false;
+            staged.Clear();
+            if (raw.Length == 2) return true;
             int rows = 1;
             for (int i = 2; i < raw.Length; i++)
                 if (raw[i] == ';' && ++rows > SpatialAssembly.MaxParts) return false;
@@ -74,12 +85,10 @@ namespace Brickora.Core
                 catch (FormatException) { return false; }
                 catch (DecoderFallbackException) { return false; }
                 var pose = new SpatialPose(new SpatialPoint(x, y, z), orientation);
-                if (!build.Catalog.TryCreate(key, id, (Ink)color, pose, out var part)) return false;
+                if (!catalog.TryCreate(key, id, (Ink)color, pose, out var part)) { staged.Clear(); return false; }
                 staged.Add(part);
             }
-            // Atomic stock, unique ID, volume and connectivity validation.
-            // Only successful load replaces the snapshot and clears history.
-            return build.TryRestore(staged);
+            return true;
         }
     }
 }

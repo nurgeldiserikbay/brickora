@@ -46,7 +46,7 @@ namespace Brickora
             homeRestart=Press(homeSafe,null,"Restart",AskRestart,Kit.Cream,56,56);homeRestart.tooltip="Start over";
             // Beside the path: a new figure every day, and building anything.
             homeDaily=Press(homeSafe,"Daily figure","Star",OpenDaily,Kit.Cream,0,48,24,17);
-            homeFree=Press(homeSafe,"Free build","Bricks",OpenFreeBuild,Kit.Cream,0,48,24,17);
+            homeFree=Press(homeSafe,"Free build","Bricks",OpenBuilds,Kit.Cream,0,48,24,17);
             foreach(var e in new VisualElement[]{homeSettings,homeHelp,homeGo,homeLevels,homeRestart,homeDaily,homeFree})e.style.position=Position.Absolute;
         }
         void HomeGo()

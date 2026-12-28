@@ -345,7 +345,7 @@ namespace Brickora
                 item.glow=new VisualElement{pickingMode=PickingMode.Ignore};HudPosition(item.glow,4,4,TrayCell-8,TrayHeight-28);item.glow.style.backgroundColor=Toy.Hex(0xffe7a6);RoundElement(item.glow,24);Ease(item.glow,.2f,EasingMode.EaseOutBack,"scale","opacity");b.Add(item.glow);
                 var shade=new UiImage{image=SoftDot(),scaleMode=ScaleMode.StretchToFill,pickingMode=PickingMode.Ignore};HudPosition(shade,15,74,TrayCell-30,24);b.Add(shade);
                 item.image=new UiImage{image=Thumbnail(p),scaleMode=ScaleMode.ScaleToFit,pickingMode=PickingMode.Ignore};HudPosition(item.image,5,6,TrayCell-10,TrayCell-10);Ease(item.image,.22f,EasingMode.EaseOutBack,"scale","translate");b.Add(item.image);
-                var size=Text(p.TrayLabel,p.TrayLabel.Length>9?11:13,Kit.Soft);HudPosition(size,0,100,TrayCell,18);b.Add(size);
+                var size=Text(p.TrayLabel,p.TrayLabel.Length>13?10:p.TrayLabel.Length>9?11:13,Kit.Soft);HudPosition(size,0,100,TrayCell,18);b.Add(size);
                 item.count=ToyLabel("",15,Kit.Ink);item.count.style.position=Position.Absolute;item.count.style.top=6;item.count.style.right=6;item.count.style.height=24;item.count.style.minWidth=30;item.count.style.paddingLeft=7;item.count.style.paddingRight=7;item.count.style.backgroundColor=Color.white;RoundElement(item.count,12);b.Add(item.count);
                 hudTray.Add(b);hudParts[p]=item;RegisterSpatialTray(b,p);
             }
@@ -402,7 +402,7 @@ namespace Brickora
         void UpdatePlayfulHud(float w,float h)
         {
             LayoutPlayfulHud(w,h,PlayfulFooterHeight);
-            if(hudName.text!=game.Puzzle.Name)hudName.text=game.Puzzle.Name;hudName.parent.style.opacity=1;
+            if(hudName.text!=ShownName)hudName.text=ShownName;hudName.parent.style.opacity=1;
             UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);UpdateBrickMenu(w,h);
             if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
             UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();

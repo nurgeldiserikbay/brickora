@@ -917,7 +917,7 @@ namespace Brickora
         void OpenLibrary(bool collectedOnly)
         {
             // The Collection menu was removed (user request): the library always lists levels.
-            CancelAllPointers();collectionOnly=false;libraryScroll=Vector2.zero;libraryOpen=true;libraryDirty=true;
+            CancelAllPointers();collectionOnly=false;libraryScroll=Vector2.zero;libraryOpen=true;libraryDirty=true;buildsMode=false;
         }
         static void RoundElement(VisualElement e,float radius)
         {

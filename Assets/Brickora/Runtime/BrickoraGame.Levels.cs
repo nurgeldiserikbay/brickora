@@ -42,8 +42,11 @@ namespace Brickora
             if(retainedHomeFailed||retainedLibraryFailed)return;
             try
             {
-                if(!libraryOpen||sceneOpen){if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;return;}
+                if(!libraryOpen||sceneOpen){if(libraryHud!=null)libraryHud.style.display=DisplayStyle.None;if(buildsHud!=null)buildsHud.style.display=DisplayStyle.None;return;}
                 if(homeDocument==null)CreateRetainedHome();if(libraryHud==null)CreateLibraryScreen();
+                // My builds is a page of this screen.
+                if(buildsMode){libraryHud.style.display=DisplayStyle.None;UpdateBuildsScreen(w,h);return;}
+                if(buildsHud!=null)buildsHud.style.display=DisplayStyle.None;
                 libraryHud.style.display=DisplayStyle.Flex;HudPosition(libraryHud,uiOrigin.x/uiScale,uiOrigin.y/uiScale,w,h);
                 string key=$"{Mathf.RoundToInt(w)} {unlocked} {CompletedCount} {Stars} {level}";
                 if(libraryDirty||key!=libraryKey){libraryDirty=false;libraryKey=key;libraryStars.text=Stars.ToString();BuildLevelList(Mathf.Min(w-20,900));libraryScrollTries=4;}

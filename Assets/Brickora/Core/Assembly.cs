@@ -10,7 +10,9 @@ namespace Brickora.Core
     public enum Shape { One, Two, Three, Four, Square, Wide, PlateTwo, PlateSquare, Five, Six, WideFour, WideFive, WideSix, SquareThree, WideThreeFour, PlateOne, PlateThree, PlateFour, PlateWide, PlateLong,
         TileTwo, TileSquare, SlopeTwo, SlopeSquare, RoundOne, RoundPlate, TileOne, SlopeWide,
         // Character parts (append only): each one makes a model readable at a glance.
-        Wheels, RoundTwo, RoundTwoPlate, Cone, ConeTwo, Dome, CurveTwo, CurveSquare, CurveWide, Barrel, BarrelSquare, Arch, Eye, Lamp, Window, PlateSix }
+        Wheels, RoundTwo, RoundTwoPlate, Cone, ConeTwo, Dome, CurveTwo, CurveSquare, CurveWide, Barrel, BarrelSquare, Arch, Eye, Lamp, Window, PlateSix,
+        // Free build extras (append only): long beams, big bases, smooth floors, a long roof, a wide arch.
+        Eight, PlateEight, PlateBig, PlateHuge, TileFour, TileLong, SlopeLong, ArchSix }
     public enum Ink { Red, Blue, Yellow, Green, White, Orange, Purple, Black, Tan, Gray, Azure, Lime, Brown, Pink }
     // Brick: studs on every cell. Tile: smooth top. Slope: studs on the back
     // row (+Z) only, sloping down to the front. Round: a 1x1 cylinder.
@@ -19,7 +21,7 @@ namespace Brickora.Core
     public enum PartStyle { Brick, Tile, Slope, Round, Wheels, Cone, Dome, Curve, Barrel, Arch, Face, Window }
     public static class PartRange
     {
-        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.PlateSix;
+        public const Shape LastClassicShape = Shape.PlateLong, LastShape = Shape.ArchSix;
         public const Ink LastClassicInk = Ink.Black, LastInk = Ink.Pink;
         public static bool ValidInk(Ink ink) => (uint)ink <= (uint)LastInk;
     }
@@ -36,26 +38,30 @@ namespace Brickora.Core
         public int Width => Shape switch {
             Shape.Square or Shape.Wide or Shape.PlateSquare or Shape.WideFour or Shape.WideFive or Shape.WideSix or Shape.PlateWide or Shape.PlateLong
                 or Shape.TileSquare or Shape.SlopeSquare or Shape.SlopeWide or Shape.Wheels or Shape.RoundTwo or Shape.RoundTwoPlate or Shape.ConeTwo
-                or Shape.Dome or Shape.CurveSquare or Shape.CurveWide or Shape.Barrel or Shape.BarrelSquare or Shape.PlateSix => 2,
-            Shape.SquareThree or Shape.WideThreeFour => 3, _ => 1 };
+                or Shape.Dome or Shape.CurveSquare or Shape.CurveWide or Shape.Barrel or Shape.BarrelSquare or Shape.PlateSix
+                or Shape.TileLong or Shape.SlopeLong => 2,
+            Shape.SquareThree or Shape.WideThreeFour => 3, Shape.PlateBig => 4, Shape.PlateHuge => 6, _ => 1 };
         public int Depth => Shape switch {
             Shape.One or Shape.PlateOne or Shape.RoundOne or Shape.RoundPlate or Shape.TileOne or Shape.Wheels or Shape.Cone or Shape.Eye or Shape.Lamp => 1,
             Shape.Three or Shape.Wide or Shape.SquareThree or Shape.PlateThree or Shape.PlateWide or Shape.SlopeWide or Shape.CurveWide or Shape.Barrel => 3,
-            Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong or Shape.Arch => 4,
-            Shape.Five or Shape.WideFive => 5, Shape.Six or Shape.WideSix or Shape.PlateSix => 6, _ => 2 };
+            Shape.Four or Shape.WideFour or Shape.WideThreeFour or Shape.PlateFour or Shape.PlateLong or Shape.Arch
+                or Shape.PlateBig or Shape.TileFour or Shape.TileLong or Shape.SlopeLong => 4,
+            Shape.Five or Shape.WideFive => 5, Shape.Six or Shape.WideSix or Shape.PlateSix or Shape.ArchSix => 6,
+            Shape.Eight or Shape.PlateEight or Shape.PlateHuge => 8, _ => 2 };
         public int Height => Shape switch {
             Shape.PlateTwo or Shape.PlateSquare or Shape.PlateOne or Shape.PlateThree or Shape.PlateFour or Shape.PlateWide or Shape.PlateLong
-                or Shape.TileTwo or Shape.TileSquare or Shape.TileOne or Shape.RoundPlate or Shape.RoundTwoPlate or Shape.PlateSix => 1, _ => 3 };
+                or Shape.TileTwo or Shape.TileSquare or Shape.TileOne or Shape.RoundPlate or Shape.RoundTwoPlate or Shape.PlateSix
+                or Shape.PlateEight or Shape.PlateBig or Shape.PlateHuge or Shape.TileFour or Shape.TileLong => 1, _ => 3 };
         public PartStyle Style => Shape switch {
-            Shape.TileOne or Shape.TileTwo or Shape.TileSquare => PartStyle.Tile,
-            Shape.SlopeTwo or Shape.SlopeSquare or Shape.SlopeWide => PartStyle.Slope,
+            Shape.TileOne or Shape.TileTwo or Shape.TileSquare or Shape.TileFour or Shape.TileLong => PartStyle.Tile,
+            Shape.SlopeTwo or Shape.SlopeSquare or Shape.SlopeWide or Shape.SlopeLong => PartStyle.Slope,
             Shape.RoundOne or Shape.RoundPlate or Shape.RoundTwo or Shape.RoundTwoPlate => PartStyle.Round,
             Shape.Wheels => PartStyle.Wheels,
             Shape.Cone or Shape.ConeTwo => PartStyle.Cone,
             Shape.Dome => PartStyle.Dome,
             Shape.CurveTwo or Shape.CurveSquare or Shape.CurveWide => PartStyle.Curve,
             Shape.Barrel or Shape.BarrelSquare => PartStyle.Barrel,
-            Shape.Arch => PartStyle.Arch,
+            Shape.Arch or Shape.ArchSix => PartStyle.Arch,
             Shape.Eye or Shape.Lamp => PartStyle.Face,
             Shape.Window => PartStyle.Window,
             _ => PartStyle.Brick };
@@ -80,9 +86,9 @@ namespace Brickora.Core
         public bool Equals(Part other) => Shape == other.Shape && Ink == other.Ink;
         public override bool Equals(object obj) => obj is Part p && Equals(p);
         public override int GetHashCode() => ((int)Shape * 397) ^ (int)Ink;
-        // Compact tray caption, e.g. "2×4", "2×2 plate", "1×2 slope", "1×1 round".
-        public string TrayLabel => Style == PartStyle.Wheels || Style == PartStyle.Face || Style == PartStyle.Dome || Style == PartStyle.Window || Style == PartStyle.Arch ? char.ToUpperInvariant(Kind[0]) + Kind.Substring(1)
-            : Width + "\u00d7" + Depth + (Style == PartStyle.Round ? " round" : Style == PartStyle.Brick && Height == 3 ? "" : " " + Kind);
+        // Compact tray caption, e.g. "2×4", "2×2 plate", "1×2 slope", "1×1 round", "1×6 arch".
+        public string TrayLabel => Style == PartStyle.Wheels || Style == PartStyle.Face || Style == PartStyle.Dome || Style == PartStyle.Window ? char.ToUpperInvariant(Kind[0]) + Kind.Substring(1)
+            : Width + "\u00d7" + Depth + (Style == PartStyle.Round ? (Height == 1 ? " round plate" : " round") : Style == PartStyle.Brick && Height == 3 ? "" : " " + Kind);
         public override string ToString() => Ink + " " + Width + "x" + Depth + " " + Kind;
     }
 

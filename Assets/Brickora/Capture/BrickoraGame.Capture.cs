@@ -303,6 +303,8 @@ namespace Brickora
                 Expect(Shown(g.hudAllBricksCell)&&g.hudTray.style.right.value.value>0&&g.hudFooter.worldBound.Contains(g.hudAllBricks.worldBound.center),"free build: an All bricks button at the end of the tray");
                 g.OpenBrickMenu();for(int f=0;f<6;f++)yield return null;yield return Shot("free-build-all-bricks",1f);
                 var cells=g.brickCells;var sheet=g.brickMenuCard.worldBound;
+                var groups=g.brickMenuScroll.contentContainer.Children().Where(c=>c.name.StartsWith("Group ")).Select(c=>c.name.Substring(6)).ToList();
+                Expect(string.Join(",",groups)=="Bricks,Plates,Tiles,Slopes,Round,Special","the sheet groups the bricks: "+string.Join(", ",groups));
                 Expect(Shown(g.brickMenu)&&cells.Count==Core.FreeBuild.Shapes.Length&&cells.All(c=>c.button.worldBound.width>60&&c.image.image!=null),$"All bricks shows every kind ({cells.Count}) with its picture");
                 int across=cells.Count(c=>Mathf.Abs(c.button.worldBound.y-cells[0].button.worldBound.y)<1);
                 Expect(across>=4&&sheet.Contains(cells[across-1].button.worldBound.center)&&sheet.Contains(cells[0].button.worldBound.center),$"{across} bricks to a row, inside the sheet");
@@ -329,6 +331,68 @@ namespace Brickora
                 g.OpenFreeBuild();yield return Shot("free-build-again",1f);
                 Expect(g.Sandbox&&g.BuildCount==count,$"free build is saved ({g.BuildCount} of {count} bricks back)");
                 Expect(g.selected.Shape==pick.shape&&g.hudParts.TryGetValue(g.selected,out var again)&&g.hudTray.worldBound.Contains(again.button.worldBound.center),"free build comes back with the brick taken last, shown in the tray");
+                g.homeOpen=true;yield return null;yield return null;
+            }
+            int PlaceAt(Core.Shape shape,Core.Ink ink,int x,int y,int z)
+            {
+                var key=shape.ToString();var pose=new SpatialPose(new SpatialPoint(x,y,z),0);SpatialPart part;
+                bool ok=g.spatialBuild.Parts.Count==0?g.spatialPuzzle.Catalog.TryCreate(key,g.spatialBuild.NextId,ink,pose,out part)&&g.spatialBuild.Place(part):g.spatialBuild.TryPreviewPlace(key,ink,pose,300,out part)&&g.spatialBuild.Place(part);
+                if(ok)g.AfterSpatialEdit(VisualPart(part));return ok?1:0;
+            }
+            // My builds: several free builds side by side, each with its own save.
+            IEnumerator CheckBuilds()
+            {
+                int campaign=g.level;g.LoadBuilds();
+                Expect(g.buildIds.Count==1&&g.buildIds[0]==0,$"the first free build is Build 1 ({string.Join(",",g.buildIds)})");
+                int firstBricks=BricksIn(g.BuildSave(0));
+                g.OpenBuilds();for(int f=0;f<8;f++)yield return null;yield return Shot("my-builds-one",1f);
+                Expect(g.libraryOpen&&g.buildsMode&&Shown(g.buildsHud)&&!Shown(g.libraryHud)&&g.buildTiles.Count==1&&g.buildTiles[0].art.image!=null&&g.buildTiles[0].detail.text==$"{firstBricks} bricks",$"My builds lists Build 1 with its picture ({firstBricks} bricks)");
+                g.NewBuild();yield return null;yield return null;
+                Expect(g.Sandbox&&!g.libraryOpen&&g.BuildCount==0&&g.buildIds.Count==2&&g.ShownName=="Build 2"&&g.hudName.text=="Build 2",$"a new build opens empty ({g.ShownName})");
+                // The new kinds of brick go in.
+                int second=g.buildId,placed=PlaceAt(Core.Shape.PlateHuge,Core.Ink.Green,0,0,0)+PlaceAt(Core.Shape.Eight,Core.Ink.Red,-250,32,0)+PlaceAt(Core.Shape.ArchSix,Core.Ink.Yellow,250,32,0)
+                    +PlaceAt(Core.Shape.SlopeLong,Core.Ink.Blue,0,32,-200)+PlaceAt(Core.Shape.TileLong,Core.Ink.White,0,32,200);
+                yield return null;int bricks=g.BuildCount;
+                Expect(placed==5&&bricks==5,$"the new kinds build together: 6×8 plate, 1×8, 1×6 arch, 2×4 slope, 2×4 tile ({placed} of 5)");
+                g.FitSpatialView(g.spatialBuild.Parts);yield return Shot("build-new-kinds",1.2f);
+                g.OpenPause();yield return null;yield return null;
+                Expect(g.pauseLevels.tooltip=="My builds"&&g.pauseInfo.text==$"Build 2: {bricks} bricks","in free build the pause menu leads to My builds");
+                yield return Shot("build-pause",.5f);g.ClosePause();
+                g.OpenBuilds();for(int f=0;f<10;f++)yield return null;yield return Shot("my-builds",1f);
+                Expect(g.buildTiles.Count==2&&g.buildTiles[0].id==second&&g.buildTiles.All(t=>t.art.image!=null)&&g.buildTiles[0].detail.text==$"{bricks} bricks","both builds are listed, newest first, each with its picture");
+                // A copy keeps every brick, and changing it leaves the first alone.
+                g.CopyBuild(second);for(int f=0;f<10;f++)yield return null;
+                int copy=g.buildIds[0];
+                Expect(g.buildIds.Count==3&&copy!=second&&g.BuildSave(copy)==g.BuildSave(second)&&g.buildTiles.Count==3&&g.buildTiles.All(t=>t.art.image!=null),$"a copy keeps every brick ({BuildTitle(copy)})");
+                yield return Shot("my-builds-copy",.6f);
+                g.OpenBuild(copy);yield return null;yield return null;
+                Expect(g.Sandbox&&g.BuildCount==bricks&&g.ShownName==BuildTitle(copy),"the copy opens with its bricks");
+                PlaceAt(Core.Shape.One,Core.Ink.Orange,-150,32,350);yield return null;
+                Expect(g.BuildCount==bricks+1&&BricksIn(g.BuildSave(copy))==bricks+1&&BricksIn(g.BuildSave(second))==bricks,"changing the copy leaves the original alone");
+                // Deleting asks first; the open build gone, the list leads home.
+                g.OpenBuilds();for(int f=0;f<4;f++)yield return null;
+                g.AskDeleteBuild(copy);yield return Shot("delete-build",.6f);
+                Expect(g.ConfirmOpen,"deleting a build asks first");
+                g.CloseConfirm();g.confirmAction?.Invoke();for(int f=0;f<4;f++)yield return null;
+                Expect(!g.buildIds.Contains(copy)&&!PlayerPrefs.HasKey(BuildSaveKey(copy))&&!PlayerPrefs.HasKey(BuildSaveKey(copy)+".last-good")&&g.buildTiles.Count==2&&g.level==campaign&&g.homeOpen&&g.libraryOpen&&g.buildsMode,$"a deleted build and its save are gone; the list stays, Back leads home ({g.buildIds.Count} builds, {g.buildTiles.Count} tiles, level {g.level}, home {g.homeOpen}, list {g.libraryOpen})");
+                g.libraryOpen=false;yield return null;
+                g.OpenBuild(0);yield return null;yield return null;
+                Expect(g.Sandbox&&g.BuildCount==firstBricks&&g.ShownName=="Build 1",$"Build 1 is as it was ({g.BuildCount} bricks)");
+                g.OpenBuild(second);yield return null;yield return null;
+                Expect(g.BuildCount==bricks&&g.ShownName=="Build 2","each build opens with its own bricks");
+                // Up to twenty builds.
+                while(g.buildIds.Count<MaxBuilds){int before=g.buildIds.Count;g.NewBuild();if(g.buildIds.Count==before)break;}
+                g.OpenBuilds();for(int f=0;f<6;f++)yield return null;
+                int full=g.buildIds.Count;g.NewBuild();g.CopyBuild(second);
+                Expect(full==MaxBuilds&&g.buildIds.Count==MaxBuilds&&!g.buildsNew.enabledSelf&&g.libraryOpen&&g.buildIds.Max()==MaxBuilds-1&&g.buildTiles.All(t=>t.detail.text=="No bricks yet"||t.id==0||t.id==second),$"no more than {MaxBuilds} builds, Build 1 to Build {g.buildIds.Max()+1}: a deleted number is used again");
+                yield return Shot("my-builds-full",.6f);
+                foreach(int id in g.buildIds.Where(i=>i!=0&&i!=second).ToList())g.DeleteBuild(id);
+                for(int f=0;f<4;f++)yield return null;
+                Expect(g.buildIds.Count==2,"the extra builds are deleted");
+                // A player from before this list: the one free build becomes Build 1.
+                g.libraryOpen=false;g.homeOpen=true;yield return null;yield return null;
+                ForgetDaily(BuildName(second));PlayerPrefs.DeleteKey(BuildsKey);PlayerPrefs.DeleteKey(BuildsKey+".Next");PlayerPrefs.DeleteKey(BuildsKey+".Current");g.buildsLoaded=false;g.LoadBuilds();
+                Expect(g.buildIds.Count==1&&g.buildIds[0]==0&&g.buildNext==1&&BricksIn(g.BuildSave(0))==firstBricks,"an earlier free build becomes Build 1 of the list");
                 g.homeOpen=true;yield return null;yield return null;
             }
             sealed class TestStore:IBrickoraStore
@@ -486,6 +550,7 @@ namespace Brickora
                 g.homeOpen=true;yield return Shot("home-in-progress",1.5f);
                 yield return CheckDaily();
                 yield return CheckFreeBuild();
+                yield return CheckBuilds();
                 Expect(!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Snap,3).name.StartsWith("Brickora-")&&!g.feedback.Get(ParallelFeedback.FeedbackEnvelope.Cue.Complete).name.StartsWith("Brickora-"),"recorded sounds are in the build");
                 yield return CheckMusic();
                 g.settingsOpen=true;yield return Shot("settings");

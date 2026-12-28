@@ -44,6 +44,14 @@ internal static class SpecialsChecks
         int inks = Enum.GetValues(typeof(Ink)).Length;
         Require(free.Spatial.Supply.Count == FreeBuild.Shapes.Length * inks && free.Spatial.Supply.All(s => s.Count == FreeBuild.Each), $"free build has {FreeBuild.Each} of {FreeBuild.Shapes.Length} kinds in {inks} colours");
         Require(FreeBuild.Shapes.Distinct().Count() == FreeBuild.Shapes.Length, "free build lists each kind once");
+        Require(FreeBuild.Shapes.Length == Enum.GetValues(typeof(Shape)).Length, $"free build offers every kind of brick ({FreeBuild.Shapes.Length})");
+        var named = FreeBuild.Create(SpatialCatalog.Standard, FreeBuild.Name + " #2");
+        Require(named != null && named.Name == FreeBuild.Name + " #2" && named.Spatial.Supply.Count == free.Spatial.Supply.Count, "each of the player's builds is a sandbox under its own name");
+        // A save read for a picture lists its parts without a build to check them against.
+        var drawn = new List<SpatialPart>();
+        Require(SpatialBuildSave.TryReadParts("2|", SpatialCatalog.Standard, drawn) && drawn.Count == 0 && !SpatialBuildSave.TryReadParts("2|1,!!!!,0,0,0,0,0", SpatialCatalog.Standard, drawn) && drawn.Count == 0, "a save reads into parts, and a broken one into none");
+        var labels = FreeBuild.Shapes.Select(s => new Part(s, Ink.Red).TrayLabel).ToList();
+        Require(labels.Distinct().Count() == labels.Count, "every kind in free build has its own caption: " + string.Join(", ", labels.GroupBy(l => l).Where(g => g.Count() > 1).Select(g => g.Key)));
         var sandbox = free.Spatial.CreateBuild();
         int placed = 0;
         foreach (var shape in new[] { Shape.Four, Shape.Two, Shape.SlopeTwo })
