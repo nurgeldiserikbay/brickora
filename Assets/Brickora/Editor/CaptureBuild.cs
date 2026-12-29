@@ -18,6 +18,9 @@ namespace Brickora.Editor
             PlayerSettings.companyName="BrickoraCapture";PlayerSettings.productName="BrickoraCapture";
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.resizableWindow=true;PlayerSettings.runInBackground=true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
+            // Strip unused code as the Android build does, so the tour runs
+            // the same trimmed game code and engine libraries as a phone.
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone,ManagedStrippingLevel.High);
             // Draw shadows the way phones do: straight from the shadow map.
             foreach(var tier in new[]{UnityEngine.Rendering.GraphicsTier.Tier1,UnityEngine.Rendering.GraphicsTier.Tier2,UnityEngine.Rendering.GraphicsTier.Tier3})
             {

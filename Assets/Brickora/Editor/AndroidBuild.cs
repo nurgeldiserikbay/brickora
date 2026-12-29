@@ -90,6 +90,13 @@ namespace Brickora.Editor
                 // do not grow. (x86-64 is gone from Unity 6.6; Intel Chromebooks
                 // run the ARM build through their own translation.)
                 PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64|AndroidArchitecture.ARMv7;
+                // Size: keep only reachable code of the engine and the .NET
+                // libraries (Assets/Brickora/link.xml keeps the game and the
+                // ad, purchase and notification plugins whole), share generic
+                // code, and let the release link with whole-program optimisation.
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android,ManagedStrippingLevel.High);
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android,Il2CppCodeGeneration.OptimizeSize);
+                PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android,release?Il2CppCompilerConfiguration.Master:Il2CppCompilerConfiguration.Release);
 #if UNITY_ANDROID
                 // Function names for native crash reports travel inside the AAB;
                 // Google Play keeps them and never sends them to phones.

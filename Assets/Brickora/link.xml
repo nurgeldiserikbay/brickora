@@ -1,0 +1,47 @@
+<linker>
+  <!-- Kept whole when unused code is stripped (Android builds strip at High):
+       the game itself, and the ad, purchase and notification plugins,
+       which find their own types by name. Everything else (engine modules,
+       .NET libraries) keeps only what is reachable. -->
+  <assembly fullname="Assembly-CSharp" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Common" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Core" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Android" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Unity" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Ump" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Ump.Android" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="GoogleMobileAds.Ump.Unity" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Apple" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.AppleMacosStub" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.AppleStub" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Codeless" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.LiveContentAdapterService" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.PaymentProviderService" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Security" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.SecurityCore" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.SecurityStub" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Stores.XboxCloudServices" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Stores" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.Utilities" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing.WebshopService" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Purchasing" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Analytics" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Components" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Configuration" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Device" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Environments.Internal" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Environments" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Internal" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Networking" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Registration" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Releases.Internal" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Releases" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Scheduler" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Telemetry" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core.Threading" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Services.Core" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Notifications" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Notifications.Android" preserve="all" ignoreIfMissing="1" />
+  <assembly fullname="Unity.Notifications.Unified" preserve="all" ignoreIfMissing="1" />
+</linker>
