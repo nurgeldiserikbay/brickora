@@ -346,9 +346,92 @@ namespace Brickora
                 PlayerPrefs.SetInt(DailyKey+"Stars",daily);g.starsDirty=true;yield return null;
             }
             // Free build: every kind in every colour, nothing to finish, saved.
+            // The lesson hand never covers its own words: first while it
+            // carries a brick from the tray, then while it swipes.
+            IEnumerator CheckLessonHand()
+            {
+                g.message="";yield return null;g.message="Drag a brick from the tray.";
+                yield return HandClear("carries a brick");
+                Build(1);yield return null;
+                yield return HandClear("swipes");
+                g.Undo();yield return null;
+                Expect(g.BuildCount==0,"the lesson goes back to an empty island");
+            }
+            IEnumerator HandClear(string lesson)
+            {
+                float start=Time.unscaledTime,worst=0;int seen=0;bool shot=false;
+                while(Time.unscaledTime-start<3.4f)
+                {
+                    yield return null;
+                    if(!Shown(g.handCarry)||g.handCarry.resolvedStyle.opacity<.1f||!Shown(g.hudTip)||g.hudTip.resolvedStyle.opacity<.1f)continue;
+                    seen++;var tip=g.hudTip.worldBound;
+                    foreach(var child in g.handCarry.Children())
+                    {
+                        if(child.resolvedStyle.display!=UnityEngine.UIElements.DisplayStyle.Flex)continue;
+                        var b=child.worldBound;float w=Mathf.Min(b.xMax,tip.xMax)-Mathf.Max(b.xMin,tip.xMin),h=Mathf.Min(b.yMax,tip.yMax)-Mathf.Max(b.yMin,tip.yMin);
+                        if(w>0&&h>0)worst=Mathf.Max(worst,w*h);
+                    }
+                    float phase=Mathf.Repeat(Time.unscaledTime-g.handIdle-.8f,2.4f)/2.4f;
+                    if(!shot&&phase>.38f&&phase<.5f){shot=true;yield return Shot("lesson-hand-"+lesson.Split(' ')[0],0);}
+                }
+                Expect(seen>20&&worst==0,$"the lesson hand {lesson} clear of the words ({seen} frames, overlap {worst:0} px²)");
+            }
+            // Tiny Tower with the round brick and the round plate swapped. The
+            // red cone on top sits right, so a red mark would say nothing.
+            IEnumerator CheckWrongBricks()
+            {
+                Expect(g.level==0&&g.BuildCount==0,"Tiny Tower starts empty");
+                var order=new[]{(Core.Shape.Square,Core.Ink.Blue,0),(Core.Shape.RoundTwoPlate,Core.Ink.Yellow,96),(Core.Shape.RoundTwo,Core.Ink.White,128),(Core.Shape.ConeTwo,Core.Ink.Red,224)};
+                var ids=new int[order.Length];
+                for(int i=0;i<order.Length;i++)
+                {
+                    var (shape,ink,y)=order[i];var pose=new SpatialPose(new SpatialPoint(100,y,100),0);SpatialPart part;
+                    bool ok=g.spatialBuild.Parts.Count==0?g.spatialPuzzle.Catalog.TryCreate(shape.ToString(),g.spatialBuild.NextId,ink,pose,out part)&&g.spatialBuild.Place(part):g.spatialBuild.TryPreviewPlace(shape.ToString(),ink,pose,0,out part)&&g.spatialBuild.Place(part);
+                    if(!ok){Expect(false,"swapped tower: the "+shape+" goes in");yield break;}
+                    ids[i]=part.Id;g.AfterSpatialEdit(VisualPart(part));g.ReactToBrick(part.Id);g.spatialActiveId=0;
+                }
+                yield return null;
+                var wrong=g.wrongBricks.Select(b=>b.id).ToList();
+                Expect(!g.completed&&wrong.Count==2&&wrong.Contains(ids[1])&&wrong.Contains(ids[2])&&!wrong.Contains(ids[3]),$"all bricks in, two swapped: the plate and the round brick are pointed out at once, the red cone is not ({string.Join(",",wrong)})");
+                Expect(g.message=="All bricks are in, but the yellow round plate and the white round brick don't match the model. Move them.","the words name them: "+g.message);
+                Material Mat(int id){var view=g.spatialViews.View(id);var r=view!=null?view.GetComponentInChildren<Renderer>():null;return r!=null?r.sharedMaterial:null;}
+                bool lit=false,plain=false,steady=true;float t0=Time.unscaledTime;
+                while(Time.unscaledTime-t0<.8f)
+                {
+                    yield return null;var m=Mat(ids[1]);
+                    if(m==g.WrongMaterial(Core.Ink.Yellow))lit=true;else if(m==g.materials[Core.Ink.Yellow])plain=true;
+                    if(Mat(ids[3])!=g.materials[Core.Ink.Red]||Mat(ids[0])!=g.materials[Core.Ink.Blue])steady=false;
+                }
+                Expect(lit&&plain&&steady,$"the wrong bricks blink in a light of their own (lit {lit}, plain {plain}); the red cone and the blue brick keep their colour ({steady})");
+                var marks=g.wrongMarks.Where(Shown).ToList();bool beside=marks.Count==2;string where="";
+                for(int i=0;i<2&&beside;i++)
+                {
+                    var part=g.SpatialPartById(wrong[i]);var box=SpatialBoundsOf(new[]{part});
+                    var middle=g.HudPoint(g.buildCamera.WorldToScreenPoint(g.buildRoot.TransformPoint(box.center)));
+                    var mark=UnityEngine.UIElements.VisualElementExtensions.WorldToLocal(g.buildHud,g.wrongMarks[i].worldBound.center);
+                    bool right=mark.x>middle.x;
+                    beside=g.WrongMarkSpot(part,out var east,out var west)&&Mathf.Abs(mark.y-(right?east:west).y)<2&&Mathf.Abs((right?east:west).y-middle.y)<12&&(right?mark.x-22>=east.x-4:mark.x+22<=west.x+4);
+                    where+=$" {(right?"right":"left")} {mark.x:0},{mark.y:0} by {middle.x:0},{middle.y:0}";
+                }
+                bool apart=marks.Count==2&&!marks[0].worldBound.Overlaps(marks[1].worldBound);
+                Expect(beside&&apart,$"a pin beside each wrong brick at its height, pointing at it, pins clear of each other ({marks.Count} pins:{where})");
+                yield return Shot("wrong-bricks-all-in",.25f);
+                g.ShowHint();yield return null;
+                Expect(g.message=="The yellow round plate and the white round brick don't match the model. Move them."&&g.wrongBricks.Count==2&&g.hintsUsed==0,"the bulb names them again: "+g.message);
+                yield return Shot("wrong-bricks-hint",.4f);
+                g.Undo();yield return null;yield return null;
+                Expect(g.wrongBricks.Count==0&&!g.wrongMarks.Any(Shown)&&Mat(ids[1])==g.materials[Core.Ink.Yellow]&&Mat(ids[2])==g.materials[Core.Ink.White],"an edit ends the marks and gives the bricks their colour back");
+                g.Redo();yield return null;
+                g.homeOpen=true;for(int f=0;f<4;f++)yield return null;
+                Expect(g.homeInfo.text=="2 bricks to go",$"home counts the misplaced bricks as still to go: {g.homeInfo.text}");
+                yield return Shot("home-wrong-bricks",1f);
+                g.EnterBuild();g.RestartLevel();g.CloseModelCard();for(int f=0;f<3;f++)yield return null;
+                Expect(g.BuildCount==0&&!g.homeOpen,"Tiny Tower starts over");
+                g.message="Drag a brick from the tray.";
+            }
             IEnumerator CheckFreeBuild()
             {
-                int campaign=g.level;g.OpenFreeBuild();yield return Shot("free-build-start",1.4f);
+                int campaign=g.level,campaignBricks=g.BuildCount;g.OpenFreeBuild();yield return Shot("free-build-start",1.4f);
                 Expect(g.Sandbox&&Shown(g.hudColour)&&!Shown(g.hudHint)&&!Shown(g.hudSteps)&&!g.ModelWindowActive,"free build: a colour button, no hint, steps or model");
                 Expect(g.trayParts.Length==Core.FreeBuild.Shapes.Length&&g.trayParts.All(p=>p.Ink==Core.FreeBuild.InkFor(p.Shape,g.freeInk)),$"free build tray: {g.trayParts.Length} kinds in one colour, stands clear");
                 var inks=new[]{Core.Ink.Red,Core.Ink.Yellow,Core.Ink.Azure,Core.Ink.Lime,Core.Ink.Orange,Core.Ink.Purple};int placed=0;
@@ -395,7 +478,7 @@ namespace Brickora
                 Expect(PlayerPrefs.GetString("Brickora.Free.v1.Shape","")==pick.shape.ToString(),"the brick taken is kept");
                 g.OpenPause();yield return Shot("free-build-pause",.6f);g.ClosePause();
                 int count=g.BuildCount;g.homeOpen=true;yield return null;yield return null;
-                Expect(g.level==campaign&&!g.Special,$"Home from free build goes back to the path (level {g.level+1})");
+                Expect(g.level==campaign&&!g.Special&&g.BuildCount==campaignBricks,$"Home from free build goes back to the path (level {g.level+1}, {g.BuildCount} of its {campaignBricks} bricks kept)");
                 g.OpenFreeBuild();yield return Shot("free-build-again",1f);
                 Expect(g.Sandbox&&g.BuildCount==count,$"free build is saved ({g.BuildCount} of {count} bricks back)");
                 Expect(g.selected.Shape==pick.shape&&g.hudParts.TryGetValue(g.selected,out var again)&&g.hudTray.worldBound.Contains(again.button.worldBound.center),"free build comes back with the brick taken last, shown in the tray");
@@ -630,6 +713,8 @@ namespace Brickora
                 yield return Shot("home-first-launch",2f);
                 g.EnterBuild();yield return Shot("level-start");
                 g.CloseModelCard();yield return Shot("build-empty",2.35f);
+                yield return CheckLessonHand();
+                yield return CheckWrongBricks();
                 CheckControls();g.message="Drag a brick from the tray.";
                 g.ShowHint();yield return Shot("build-hint",.5f);
                 g.ClearPreview();Build(2);yield return Shot("build-progress",.3f);

@@ -116,7 +116,7 @@ namespace Brickora
 
         void CreatePlayfulHud()
         {
-            buildHud.Clear();
+            buildHud.Clear();wrongMarks.Clear();
             hudScene=new VisualElement();buildHud.Add(hudScene);RegisterBuildSceneInput();
 
             // Header, straight on the sky: pause, name with the steps, hint.
@@ -150,7 +150,7 @@ namespace Brickora
             // Tray: a sheet of cream paper with the parts lying on it.
             hudFooter=new VisualElement();buildHud.Add(hudFooter);var sheet=Sheet(hudFooter,30,Toy.Hex(0xf8f0e1));sheet.style.bottom=-320;
             hudTray=new TrayStrip();Fill(hudTray,0,10,0,0);hudFooter.Add(hudTray);
-            hudTrayEmpty=Text("All bricks are in. Something still differs from the model.",15,Kit.Soft);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;Fill(hudTrayEmpty,40,0,40,0);hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
+            hudTrayEmpty=Text("All bricks are in, but some don't match the model. Tap the bulb to see which.",15,Kit.Soft);hudTrayEmpty.style.whiteSpace=WhiteSpace.Normal;Fill(hudTrayEmpty,40,0,40,0);hudTrayEmpty.style.display=DisplayStyle.None;hudFooter.Add(hudTrayEmpty);
 
             CreateBrickBar();CreatePraise();
             hudCarry=new VisualElement{pickingMode=PickingMode.Ignore};hudCarry.style.position=Position.Absolute;hudCarry.style.width=112;hudCarry.style.height=112;hudCarry.style.display=DisplayStyle.None;buildHud.Add(hudCarry);
@@ -258,8 +258,16 @@ namespace Brickora
             bool on=!muted&&text.Length>0&&show>0&&!completed&&!modelOverlayOpen&&!pauseOpen&&brickBarShown<=0&&spatialPointer<0;
             hudTip.style.display=on?DisplayStyle.Flex:DisplayStyle.None;if(!on)return;
             if(hudTipText.text!=text)hudTipText.text=text;
-            hudTip.style.left=Kit.Edge;hudTip.style.bottom=TrayHeight+12;hudTip.style.maxWidth=w-Kit.Edge*2-112-(hudFit.resolvedStyle.display==DisplayStyle.Flex?54:0);hudTip.style.opacity=show;
-            hudTip.style.translate=new Translate(0,reducedMotion?0:(1-Mathf.Clamp01(age/.18f))*10,0);
+            // While the hand teaches, its path runs from the tray up into the
+            // scene, so the words wait at the top, beside the model.
+            if(learning)
+            {
+                float left=Kit.Edge+(ModelWindowActive?PipSize+10:0);
+                hudTip.style.left=left;hudTip.style.top=buildRect.y+2;hudTip.style.bottom=StyleKeyword.Auto;hudTip.style.maxWidth=w-left-Kit.Edge;
+            }
+            else{hudTip.style.left=Kit.Edge;hudTip.style.top=StyleKeyword.Auto;hudTip.style.bottom=TrayHeight+12;hudTip.style.maxWidth=w-Kit.Edge*2-112-(hudFit.resolvedStyle.display==DisplayStyle.Flex?54:0);}
+            hudTip.style.opacity=show;
+            hudTip.style.translate=new Translate(0,reducedMotion?0:(1-Mathf.Clamp01(age/.18f))*(learning?-10:10),0);
         }
 
         float toastAt=-10;
@@ -403,7 +411,7 @@ namespace Brickora
         {
             LayoutPlayfulHud(w,h,PlayfulFooterHeight);
             if(hudName.text!=ShownName){hudName.text=ShownName;HeadingFont(hudName);}hudName.parent.style.opacity=1;
-            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateFreeHud(w);UpdateBrickMenu(w,h);
+            UpdateSteps();UpdateToast(w);UpdateTip(w,h);UpdateBrickBar();UpdateWrong();UpdateFreeHud(w);UpdateBrickMenu(w,h);
             if(completed){hudCarry.style.display=DisplayStyle.None;praise.style.display=DisplayStyle.None;handCarry.style.display=DisplayStyle.None;return;}
             UpdateTray();UpdateCarry();UpdatePraise(w);UpdateHand();
             Usable(hudUndo,BuildCanUndo);Usable(hudRedo,BuildCanRedo);

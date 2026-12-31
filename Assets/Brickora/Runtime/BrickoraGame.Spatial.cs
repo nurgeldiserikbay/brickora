@@ -253,7 +253,7 @@ namespace Brickora
             trayReveal=true;
         }
         // Hint: place a ghost of the next part of the current step. When the
-        // build has drifted from the model, highlight the bricks that differ.
+        // build has drifted from the model, point out and name the bricks that differ.
         void ShowSpatialHint()
         {
             if(completed||spatialPointer>=0||spatialGuide==null)return;
@@ -263,8 +263,7 @@ namespace Brickora
             var state=spatialGuideState??spatialGuide.Evaluate(spatialBuild.Parts);
             if(!state.Aligned&&state.Misplaced.Count>0)
             {
-                foreach(int id in state.Misplaced)spatialViews.SetMaterial(id,removalMaterial);
-                message=state.Misplaced.Count==1?"The red brick looks different in the model. Turn it or move it.":$"{state.Misplaced.Count} red bricks look different in the model. Move them.";
+                ShowWrong(state.Misplaced);message=WrongMessage(state.Misplaced);
                 Cue(FeedbackEnvelope.Cue.Invalid);return;
             }
             if(!spatialGuide.TryHint(spatialBuild,state,out var hint))

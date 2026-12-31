@@ -1243,7 +1243,7 @@ namespace Brickora
             if(studioReflection!=null){if(RenderSettings.customReflectionTexture==studioReflection)RenderSettings.customReflectionTexture=null;Destroy(studioReflection);}
             foreach(var m in materials.Values)if(m!=null)Destroy(m);
             foreach(var m in ghostMaterials.Values)if(m!=null)Destroy(m);
-            DestroyComfy();DestroyWorld();DestroyJuice();DestroyBricko();
+            DestroyComfy();DestroyWorld();DestroyJuice();DestroyBricko();DestroyMistakes();
             foreach(var m in meshes.Values)if(m!=null)Destroy(m);
             foreach(var m in brickMeshes.Values)if(m!=null)Destroy(m);
             if(spatialOrientationThumbnail!=null){spatialOrientationThumbnail.Release();Destroy(spatialOrientationThumbnail);}

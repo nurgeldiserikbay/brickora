@@ -138,6 +138,12 @@ namespace Brickora
                 if(contactPulse!=null)contactPulse.Trigger(foot,radius*1.15f,false);
                 if(right)burst.Puff(foot,radius,materials[part.Ink],9);
             }
+            // Every brick is in and the model still differs: nothing is left
+            // in the tray to try, so show at once which bricks to move.
+            if(!completed&&BuildCount==TargetCount&&state!=null&&!state.Aligned&&state.Misplaced.Count>0)
+            {
+                combo=0;ShowWrong(state.Misplaced);message=AllInMessage(state.Misplaced);return;
+            }
             if(!right)
             {
                 combo=0;if(!completed)message="Hmm, the model looks different there. Turn it or move it.";return;

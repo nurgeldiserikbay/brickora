@@ -61,6 +61,14 @@ namespace Brickora
             return homeModel=new Rect(0,66+LogoHeight(w)+4,w,Mathf.Max(140,h-66-LogoHeight(w)-4-HomeFooter));
         }
         const float HomeFooter=324;
+        int RightCount
+        {
+            get
+            {
+                bool fresh=SpatialMode&&spatialGuideState!=null&&ReferenceEquals(spatialCachedSnapshot,spatialBuild.Parts);
+                return fresh?Mathf.Min(spatialGuideState.Matched,BuildCount):BuildCount;
+            }
+        }
         static float LogoHeight(float w)=>Mathf.Min(w-28,420)*LogoAspect;
 
         void UpdateRetainedHome(float w,float h)
@@ -89,8 +97,9 @@ namespace Brickora
                 ShowGlyph(homeDaily.Q<Label>("Glyph"),done?"Check":"Star");
 
                 homeStarCount.text=Stars.ToString();homeLevel.text=$"{Worlds.Name(CurrentWorld)}, level {level+1}";homeName.text=game.Puzzle.Name;
-                int left=TargetCount-BuildCount;homeInfo.text=completed?"Built! What's next?":can?left==1?"1 brick to go":$"{left} bricks to go":$"{TargetCount} bricks";
-                homeBar.style.display=can?DisplayStyle.Flex:DisplayStyle.None;homeBarFill.style.width=Length.Percent(100f*BuildCount/Mathf.Max(1,TargetCount));
+                // Bricks that sit where the model has them; a misplaced one still counts as to go.
+                int fitted=RightCount,left=TargetCount-fitted;homeInfo.text=completed?"Built! What's next?":can?left<=0?"Almost built!":left==1?"1 brick to go":$"{left} bricks to go":$"{TargetCount} bricks";
+                homeBar.style.display=can?DisplayStyle.Flex:DisplayStyle.None;homeBarFill.style.width=Length.Percent(100f*fitted/Mathf.Max(1,TargetCount));
                 Caption(homeGo,completed?HasNextLevel?"Next level":"All levels":can?"Continue":"Play");
                 SetScale(homeGo,reducedMotion?1f:1f+.014f*Mathf.Sin(Time.unscaledTime*2.6f));
             }
